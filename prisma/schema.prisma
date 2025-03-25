@@ -1,0 +1,114 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  name                                                        String?
+  email                                                       String                                      @unique
+  emailVerified                                               DateTime?
+  image                                                       String?
+  hashedPassword                                              String?
+  logs                                                        Logs[]
+  notifications                                               Notification[]
+  pushSubscriptions                                           PushSubscription[]
+  scans                                                       Scan[]
+
+  createdAt                                                   DateTime                                    @default(now())
+  updatedAt                                                   DateTime                                    @updatedAt
+}
+
+model Logs {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  title                                                       String
+  body                                                        String
+
+  createdAt                                                   DateTime                                    @default(now())
+  updatedAt                                                   DateTime                                   
+
+  // Relations
+  userId                                                      String                                      @db.ObjectId
+  user                                                        User                                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id                                                          String                                      @id @default(auto()) @map("_id") @db.ObjectId
+  title                                                       String
+  body                                                        String?
+  read                                                        Boolean                                     @default(false)
+  createdAt                                                   DateTime                                    @default(now())
+
+  userId                                                      String                                      @db.ObjectId
+  user                                                        User                                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushSubscription {
+  id                                                          String                                      @id @default(auto()) @map("_id") @db.ObjectId
+  endpoint                                                    String                                      @unique
+  p256dh                                                      String
+  auth                                                        String
+
+  userId                                                      String                                      @db.ObjectId
+  user                                                        User                                        @relation(fields: [userId], references: [id])
+  
+  createdAt                                                   DateTime                                    @default(now())
+}
+
+model Scan {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+
+  storeUrl                                                    String
+  status                                                      String        
+  completedAt                                                 DateTime?
+  errorMessage                                                String?
+  totalChecked                                                Int?
+  brokenLinks                                                 BrokenLink[]
+
+  createdAt                                                   DateTime                                    @default(now())
+
+  // Relations
+  userId                                                      String                                      @db.ObjectId
+  user                                                        User                                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BrokenLink {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  scanId                                                      String                                      @db.ObjectId
+  scan                                                        Scan                                        @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  brokenUrl                                                   String                 
+  errorCode                                                   String                  
+
+  occurrences                                                 BrokenLinkOccurrence[] 
+
+  createdAt                                                   DateTime                                    @default(now())
+}
+
+model BrokenLinkOccurrence {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  brokenLinkId                                                String                                      @db.ObjectId
+  brokenLink                                                  BrokenLink                                  @relation(fields: [brokenLinkId], references: [id], onDelete: Cascade)
+
+  pageTitle                                                   String        
+  pageUrl                                                     String       
+
+  createdAt                                                   DateTime                                    @default(now())
+}
+
+model IgnoredLink {
+  id                                                          String                                      @db.ObjectId @id @map("_id") @default(auto())
+  url                                                         String                                      @unique
+
+  createdAt                                                   DateTime                                    @default(now())
+}

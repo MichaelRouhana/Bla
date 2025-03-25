@@ -1,0 +1,119 @@
+"use client";
+
+import {
+  IconBraces,
+  IconDashboard,
+  IconDatabase,
+  IconFileWord,
+  IconHelp,
+  IconReport,
+  IconSettings,
+} from "@tabler/icons-react";
+
+import { NavMain } from "@/components/nav-main";
+import { NavSecondary } from "@/components/nav-secondary";
+import { NavUser } from "@/components/nav-user";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
+import { useSession } from "next-auth/react";
+import Image from "next/image";
+import Link from "next/link";
+
+const data = {
+  user: {
+    name: "shadcn",
+    email: "m@example.com",
+    avatar: "/placeholder.png",
+  },
+  navMain: [
+    {
+      title: "Scans",
+      url: "/scans",
+      icon: IconDashboard,
+    },
+    {
+      title: "Configuration",
+      url: "/config",
+      icon: IconBraces,
+    },
+  ],
+  navSecondary: [
+    {
+      title: "Settings",
+      url: "/settings",
+      icon: IconSettings,
+    },
+    {
+      title: "Get Help",
+      url: "#",
+      icon: IconHelp,
+    },
+  ],
+  documents: [
+    {
+      name: "Broken Links",
+      url: "#",
+      icon: IconDatabase,
+    },
+    {
+      name: "External Links",
+      url: "#",
+      icon: IconReport,
+    },
+    {
+      name: "Business Information",
+      url: "#",
+      icon: IconFileWord,
+    },
+  ],
+};
+
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { data: session, status } = useSession();
+  data.user.name = session?.user.username as string;
+  data.user.email = session?.user.email as string;
+
+  if (status === "unauthenticated") return null;
+
+  return (
+    <Sidebar collapsible="offcanvas" {...props}>
+      <Image
+        src="/logo.png"
+        alt="logo"
+        width={200}
+        height={200}
+        className="pl-8 pt-6"
+      />
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              className="data-[slot=sidebar-menu-button]:!p-1.5"
+            >
+              <Link href="/scans">
+                <span className="text-xs font-semibold ml-22">
+                  Adon GMC v2.0
+                </span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent>
+        <NavMain items={data.navMain} />
+        <NavSecondary items={data.navSecondary} className="mt-auto" />
+      </SidebarContent>
+      <SidebarFooter>
+        <NavUser user={data.user} />
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
