@@ -5,7 +5,7 @@ import axios from "axios";
 import { useSession } from "next-auth/react";
 import React from "react";
 
-const page = () => {
+const Page = () => {
   const { data: session } = useSession();
   if (!session?.user) return null;
 
@@ -24,4 +24,4 @@ const page = () => {
   );
 };
 
-export default page;
+export default Page;
