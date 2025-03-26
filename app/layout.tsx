@@ -6,6 +6,7 @@ import AuthContext from "@/context/AuthContext";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
+import { Toaster } from "@/components/ui/sonner";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -70,6 +71,7 @@ export default function RootLayout({
                 </div>
               </SidebarInset>
             </SidebarProvider>
+            <Toaster />
           </ThemeProvider>
         </AuthContext>
       </body>

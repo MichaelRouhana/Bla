@@ -1,0 +1,35 @@
+// /app/api/users/create/route.ts
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/authOptions";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+export async function POST(req: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { name, email, credits } = await req.json();
+
+  if (!email || credits == null || isNaN(credits)) {
+    return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  }
+
+  const exists = await prisma.user.findUnique({ where: { email } });
+  if (exists) {
+    return NextResponse.json({ error: "User already exists" }, { status: 409 });
+  }
+
+  const newUser = await prisma.user.create({
+    data: {
+      email,
+      name,
+      credits,
+    },
+  });
+
+  return NextResponse.json({ user: newUser });
+}

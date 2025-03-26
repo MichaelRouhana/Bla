@@ -9,7 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CopyIcon } from "lucide-react";
+import { Ban, CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import axios from "axios";
@@ -54,6 +54,42 @@ function getBadgeColor(status: LogEntry["status"]) {
   }
 }
 
+const statusCodeMessages: Record<string, string> = {
+  "400": "Bad Request",
+  "401": "Unauthorized",
+  "403": "Forbidden",
+  "404": "Not Found",
+  "408": "Request Timeout",
+  "429": "Too Many Requests",
+  "500": "Internal Server Error",
+  "502": "Bad Gateway",
+  "503": "Service Unavailable",
+  "504": "Gateway Timeout",
+
+  "9876": "Missing Href",
+};
+
+function getBadgeVariant(statusCode: string | number) {
+  const code =
+    typeof statusCode === "string" ? parseInt(statusCode) : statusCode;
+  switch (code) {
+    case 404:
+    case 9876:
+      return "destructive";
+    case 401:
+    case 403:
+    case 429:
+    case 500:
+      return "warning";
+    default:
+      return "secondary";
+  }
+}
+
+function getStatusMessage(code: string) {
+  return statusCodeMessages[code] ?? `Error ${code}`;
+}
+
 export default function ScanLogViewer({
   scanId,
   cachedBrokenLinks,
@@ -90,6 +126,11 @@ export default function ScanLogViewer({
     setTimeout(() => setCopiedLogId(null), 2000);
   };
 
+  const commonErrorCodes = ["401", "403", "404", "9876"];
+  const [filteredCodes, setFilteredCodes] = useState<string[]>([
+    ...commonErrorCodes,
+  ]);
+
   // Logs for each section
   const logs: LogEntry[] = [
     {
@@ -109,61 +150,77 @@ export default function ScanLogViewer({
       customOutput:
         brokenLinks.length > 0 ? (
           <div className="space-y-4">
-            {brokenLinks.map((b, i) => (
-              <div
-                key={i}
-                className="flex items-center flex-wrap gap-2 text-xs font-mono text-muted-foreground"
-              >
-                <Badge
-                  variant="destructive"
-                  className="text-[10px] py-0.5 px-1"
+            {brokenLinks
+              .filter((b) => {
+                if (filteredCodes.length === 0) return true; // show all if no filter selected
+                return filteredCodes.includes(b.errorCode);
+              })
+              .map((b, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-2 text-xs font-mono text-muted-foreground"
                 >
-                  {b.errorCode}
-                </Badge>
+                  <Badge
+                    variant={getBadgeVariant(b.errorCode)}
+                    className="text-[10px] py-0.5 px-1"
+                  >
+                    {getStatusMessage(b.errorCode)}
+                  </Badge>
 
-                <span className="text-white break-all text-sm">
-                  {b.brokenUrl}
-                </span>
+                  <span className="text-white break-all text-sm">
+                    {b.brokenUrl}
+                  </span>
 
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      className="text-sm underline underline-offset-4 text-primary h-auto p-0"
-                    >
-                      {b.occurrences?.length ?? 0} page
-                      {b.occurrences?.length === 1 ? "" : "s"}
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Occurrences of:</DialogTitle>
-                      <p className="font-mono text-xs break-all text-primary ml-2">
-                        {b.brokenUrl}
-                      </p>
-                    </DialogHeader>
-                    <ul className="mt-2 max-h-[300px] overflow-y-auto list-disc pl-5 space-y-2 text-sm">
-                      {b.occurrences?.map((occ, idx) => {
-                        const cleanTitle =
-                          occ.pageTitle
-                            ?.split(/[\|\-–—]/) // split on all known separators
-                            .slice(0, -1) // remove the last part (usually the site name)
-                            .join("-") // rejoin in case there are other dashes in title
-                            .trim() || "Home Page"; // fallback if result is empty
-                        return (
-                          <li key={idx} className="break-words">
-                            <Link href={occ.pageUrl}>{cleanTitle}</Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            ))}
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        className="text-sm underline underline-offset-4 text-primary h-auto p-0"
+                      >
+                        {b.occurrences?.length ?? 0} page
+                        {b.occurrences?.length === 1 ? "" : "s"}
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Occurrences of:</DialogTitle>
+                        <p className="font-mono text-xs break-all text-primary ml-2">
+                          {b.brokenUrl}
+                        </p>
+                      </DialogHeader>
+                      <ul className="mt-2 max-h-[300px] overflow-y-auto list-disc pl-5 space-y-2 text-sm">
+                        {b.occurrences?.map((occ, idx) => {
+                          const cleanTitle =
+                            occ.pageTitle
+                              ?.split(/[\|\-–—]/) // split on all known separators
+                              .slice(0, -1) // remove the last part (usually the site name)
+                              .join("-") // rejoin in case there are other dashes in title
+                              .trim() || "Home Page"; // fallback if result is empty
+                          return (
+                            <li key={idx} className="break-words">
+                              <Link href={occ.pageUrl} target="_blank">
+                                {cleanTitle}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              ))}
+            {filteredCodes.length > 0 &&
+              brokenLinks.length > 0 &&
+              brokenLinks.filter((b) => filteredCodes.includes(b.errorCode))
+                .length === 0 && (
+                <div className="text-sm text-muted-foreground italic flex flex-row content-center items-center gap-2">
+                  <Ban className="h-4 w-4" />
+                  <span>No broken links match the selected filters.</span>
+                </div>
+              )}
           </div>
         ) : (
-          <div className="text-green-500">✅ No broken links found.</div>
+          <div className="text-primary">No broken links found.</div>
         ),
 
       status: brokenLinks.length > 0 ? "Error" : "Pass",
@@ -205,19 +262,61 @@ export default function ScanLogViewer({
             </div>
           </AccordionTrigger>
           <AccordionContent className="p-0">
-            <Card className="rounded-t-none border-t-0">
-              <CardContent className="bg-background text-white text-sm p-1 whitespace-pre-wrap relative">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="absolute top-2 right-2"
-                  onClick={() => handleCopy(log)}
-                >
-                  <CopyIcon className="h-3 w-3 mr-1" />
-                  {copiedLogId === log.id ? "Copied" : "Copy"}
-                </Button>
-                {/* 🔥 Here's the fix — prioritize customOutput over raw output */}
-                {log.customOutput ?? <pre>{log.output}</pre>}
+            <Card className="rounded-t-none border-t-0 bg-background p-0">
+              <CardContent className="bg-background text-white text-sm p-0 whitespace-pre-wrap">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-muted px-3 py-2 border-b rounded-t-md">
+                  {/* Filter Buttons */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {commonErrorCodes.map((code) => {
+                      const isActive = filteredCodes.includes(code);
+                      return (
+                        <Button
+                          key={code}
+                          size="sm"
+                          variant={isActive ? "default" : "outline"}
+                          onClick={() =>
+                            setFilteredCodes((prev) =>
+                              isActive
+                                ? prev.filter((c) => c !== code)
+                                : [...prev, code]
+                            )
+                          }
+                          className="text-xs px-3"
+                        >
+                          {getStatusMessage(code)}
+                        </Button>
+                      );
+                    })}
+
+                    {/* Reset button if not all filters are active */}
+                    {filteredCodes.length < commonErrorCodes.length && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setFilteredCodes([...commonErrorCodes])}
+                        className="text-xs px-2"
+                      >
+                        Reset
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Copy Button */}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleCopy(log)}
+                    className="text-xs"
+                  >
+                    <CopyIcon className="h-3 w-3 mr-1" />
+                    {copiedLogId === log.id ? "Copied" : "Copy"}
+                  </Button>
+                </div>
+
+                {/* Main log content */}
+                <div className="p-3">
+                  {log.customOutput ?? <pre>{log.output}</pre>}
+                </div>
               </CardContent>
             </Card>
           </AccordionContent>

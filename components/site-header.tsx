@@ -13,6 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Notification } from "@prisma/client";
+import { Button } from "./ui/button";
 
 export function SiteHeader() {
   const { data: session, status } = useSession();
@@ -20,9 +21,18 @@ export function SiteHeader() {
   const pathname = usePathname();
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [credits, setCredits] = useState<number | null>(null);
 
   useEffect(() => {
     if (status !== "authenticated") return;
+
+    const fetchCredits = async () => {
+      const res = await fetch("/api/me");
+      const data = await res.json();
+      setCredits(data.user.credits);
+    };
+
+    fetchCredits();
 
     const fetchNotifications = async () => {
       const res = await fetch("/api/notifications");
@@ -47,7 +57,12 @@ export function SiteHeader() {
           Welcome, {session?.user.username || "Guest"}!
         </h1>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-4 justify-center">
+          {
+            <div className="text-md text-primary px-2 py-1 rounded-md border bg-background shadow-sm">
+              Credits: <span className="font-semibold">{credits}</span>
+            </div>
+          }
           {/* Notifications */}
           <Popover>
             <PopoverTrigger asChild>
@@ -55,8 +70,8 @@ export function SiteHeader() {
                 <Bell size={18} />
                 {notifications.some((n: Notification) => !n.read) && (
                   <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
                   </span>
                 )}
               </div>
@@ -69,8 +84,8 @@ export function SiteHeader() {
               <div className="flex justify-between items-center">
                 <h4 className="text-base font-semibold">Notifications</h4>
                 {notifications.some((n) => !n.read) && (
-                  <button
-                    className="text-xs text-blue-600 hover:underline"
+                  <Button
+                    className="text-sm"
                     onClick={async () => {
                       await fetch("/api/notifications/mark-all-read", {
                         method: "PATCH",
@@ -81,7 +96,7 @@ export function SiteHeader() {
                     }}
                   >
                     Mark all as read
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -98,7 +113,7 @@ export function SiteHeader() {
                       key={n.id}
                       className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                         !n.read
-                          ? "bg-muted hover:bg-muted/60 border-border"
+                          ? "bg-primary hover:bg-muted/60 border-border text-black hover:text-white"
                           : "bg-background hover:bg-muted/20 border-border text-muted-foreground"
                       }`}
                       onClick={async () => {
@@ -116,9 +131,15 @@ export function SiteHeader() {
                         }
                       }}
                     >
-                      <h5 className="font-medium">{n.title}</h5>
+                      <h5
+                        className={`font-medium ${
+                          n.read ? "text-primary" : "text-black font-extrabold"
+                        }`}
+                      >
+                        {n.title}
+                      </h5>
                       <p className="text-sm text-muted-foreground">{n.body}</p>
-                      <span className="text-xs text-muted-foreground block mt-1">
+                      <span className="text-xs text-muted-foreground block mt-1 ml-2">
                         {new Date(n.createdAt).toLocaleString()}
                       </span>
                     </div>

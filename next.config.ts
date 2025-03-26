@@ -1,11 +1,7 @@
-// next.config.js or next.config.ts
 import withPWA from "next-pwa";
 
 const nextConfig = {
   reactStrictMode: true,
-  experimental: {
-    serverActions: true,
-  },
 };
 
 export default withPWA({

@@ -6,8 +6,10 @@ import {
   IconDatabase,
   IconFileWord,
   IconHelp,
+  IconMoneybag,
   IconReport,
   IconSettings,
+  IconUsersGroup,
 } from "@tabler/icons-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -25,6 +27,7 @@ import {
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const data = {
   user: {
@@ -37,6 +40,16 @@ const data = {
       title: "Scans",
       url: "/scans",
       icon: IconDashboard,
+    },
+    {
+      title: "Topup",
+      url: "/topup",
+      icon: IconMoneybag,
+    },
+    {
+      title: "Users",
+      url: "/users",
+      icon: IconUsersGroup,
     },
     {
       title: "Configuration",
@@ -79,8 +92,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session, status } = useSession();
   data.user.name = session?.user.username as string;
   data.user.email = session?.user.email as string;
+  const pathname = usePathname();
 
-  if (status === "unauthenticated") return null;
+  if (pathname === "/" || status === "unauthenticated") return null;
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>

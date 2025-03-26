@@ -20,7 +20,7 @@ export async function GET() {
     return NextResponse.json(notifications);
   } catch {
     return NextResponse.json(
-      { error: "Failed to fetch transactions" },
+      { error: "Failed to fetch notifications" },
       { status: 500 }
     );
   }
@@ -57,13 +57,17 @@ export async function POST(req: Request) {
       where: { userId },
     });
 
+    console.log("Subscriptions found:", pushSubs.length);
+
     for (const sub of pushSubs) {
       try {
         const notificationPayload = JSON.stringify({
           title,
           body,
-          data: { url: "/scans" },
         });
+
+        console.log("Sending push notification to:", sub.endpoint);
+        console.log("Payload:", notificationPayload);
 
         await webpush.sendNotification(
           {
