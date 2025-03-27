@@ -41,7 +41,7 @@ export function SiteHeader() {
     };
 
     fetchNotifications();
-  }, [status]);
+  }, [session?.user.id, status]);
 
   if (pathname === "/") return null;
 

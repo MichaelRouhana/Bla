@@ -23,5 +23,5 @@ export default async function TopupPage() {
       </div>
     );
 
-  return <TopupForm currentUser={user} users={users} />;
+  return <TopupForm users={users} />;
 }

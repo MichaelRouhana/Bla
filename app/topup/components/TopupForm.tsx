@@ -9,7 +9,6 @@ import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 interface TopupFormProps {
-  currentUser: User;
   users: User[];
 }
 
@@ -18,7 +17,7 @@ interface UserOption {
   label: string;
 }
 
-const TopupForm: React.FC<TopupFormProps> = ({ currentUser, users }) => {
+const TopupForm: React.FC<TopupFormProps> = ({ users }) => {
   const [selectedUser, setSelectedUser] = useState<UserOption | null>(null);
   const [amount, setAmount] = useState("");
   const userOptions: UserOption[] = useMemo(() => {
@@ -26,7 +25,7 @@ const TopupForm: React.FC<TopupFormProps> = ({ currentUser, users }) => {
       value: user.id,
       label: user.name ?? user.email, // fallback in case name is null
     }));
-  }, [users, currentUser]);
+  }, [users]);
 
   const handleTopup = async () => {
     if (!selectedUser || !amount) return;

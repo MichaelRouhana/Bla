@@ -29,7 +29,6 @@ interface UserWithScans extends User {
 }
 
 interface DisplayUsersProps {
-  user: User;
   users: UserWithScans[];
 }
 
@@ -63,7 +62,7 @@ function getPaginationRange(
   return rangeWithDots;
 }
 
-const DisplayUsers: React.FC<DisplayUsersProps> = ({ user, users }) => {
+const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 5;
 

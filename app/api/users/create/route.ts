@@ -23,11 +23,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "User already exists" }, { status: 409 });
   }
 
+  const role = await prisma.role.findFirst({
+    where: {
+      name: "USER",
+    },
+  });
+
+  if (!role)
+    return NextResponse.json({ error: "Role not found" }, { status: 404 });
+
   const newUser = await prisma.user.create({
     data: {
       email,
       name,
       credits,
+      roleId: role.id,
     },
   });
 

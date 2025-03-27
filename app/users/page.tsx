@@ -23,5 +23,5 @@ export default async function UsersPage() {
     );
   }
 
-  return <DisplayUsers user={user} users={users} />;
+  return <DisplayUsers users={users} />;
 }
