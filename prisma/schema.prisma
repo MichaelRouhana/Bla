@@ -26,10 +26,13 @@ model User {
   scans                                                       Scan[]
   credits                                                     Int                                         @default(1)
   creditTransactions                                          CreditTransaction[]
-  isAdmin                                                     Boolean                                     @default(false)
 
   createdAt                                                   DateTime                                    @default(now())
   updatedAt                                                   DateTime                                    @updatedAt
+
+  // Relations
+  roleId                                                      String                                      @db.ObjectId
+  role                                                        Role                                        @relation(fields: [roleId], references: [id], onDelete: Cascade)
 }
 
 model Logs {
@@ -71,6 +74,7 @@ model PushSubscription {
 model Scan {
   id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
 
+  storeName                                                   String
   storeUrl                                                    String
   status                                                      String        
   completedAt                                                 DateTime?
@@ -78,12 +82,15 @@ model Scan {
   totalChecked                                                Int?
   brokenLinks                                                 BrokenLink[]
   brokenLinkErrors                                            Int                                         @default(0)
+  scans                                                       Int                                         @default(1)
 
   createdAt                                                   DateTime                                    @default(now())
 
   // Relations
   userId                                                      String                                      @db.ObjectId
   user                                                        User                                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, storeUrl]) 
 }
 
 model BrokenLink {
@@ -129,6 +136,32 @@ model CreditTransaction {
 
   createdAt                                                   DateTime                                    @default(now())
 }
+
+model Role {
+  id           String         @db.ObjectId @id @default(auto()) @map("_id")
+  name         String         @unique
+  users        User[]
+  permissions  RolePermission[]
+}
+
+model Permission {
+  id           String         @db.ObjectId @id @default(auto()) @map("_id")
+  name         String         @unique
+  description  String?
+  roles        RolePermission[]
+}
+
+model RolePermission {
+  id           String         @db.ObjectId @id @default(auto()) @map("_id")
+  roleId       String         @db.ObjectId
+  permissionId String         @db.ObjectId
+
+  role         Role           @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission     @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
 
 enum transactionType {
   SCAN

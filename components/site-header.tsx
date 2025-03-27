@@ -17,7 +17,7 @@ import { Button } from "./ui/button";
 
 export function SiteHeader() {
   const { data: session, status } = useSession();
-  const userImage = session?.user.avatar || "/placeholder.png";
+  const userImage = session?.user.image || "/placeholder.png";
   const pathname = usePathname();
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -27,9 +27,9 @@ export function SiteHeader() {
     if (status !== "authenticated") return;
 
     const fetchCredits = async () => {
-      const res = await fetch("/api/me");
+      const res = await fetch(`/api/user/get-by-id/${session.user.id}`);
       const data = await res.json();
-      setCredits(data.user.credits);
+      setCredits(data.credits);
     };
 
     fetchCredits();

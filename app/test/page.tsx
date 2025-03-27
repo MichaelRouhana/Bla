@@ -1,26 +1,19 @@
-"use client";
-
-import { Button } from "@/components/ui/button";
-import axios from "axios";
-import { useSession } from "next-auth/react";
+import getCurrentUser from "@/actions/getCurrentUser";
 import React from "react";
+import NotificationButton from "./components/NotificationButton";
+import UploadImage from "./components/UploadImage";
 
-const Page = () => {
-  const { data: session } = useSession();
-  if (!session?.user) return null;
+const Page = async () => {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser) return <>Loading...</>;
 
   return (
-    <Button
-      onClick={() =>
-        axios.post("/api/notifications", {
-          title: "test",
-          body: "this is a test",
-          userId: session.user.id,
-        })
-      }
-    >
-      Send notification
-    </Button>
+    <>
+      <span>Your role: {currentUser.role?.name}</span>
+      <UploadImage />
+      <NotificationButton userId={currentUser.id} />
+    </>
   );
 };
 

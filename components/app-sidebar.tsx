@@ -34,6 +34,7 @@ const data = {
     name: "shadcn",
     email: "m@example.com",
     avatar: "/placeholder.png",
+    permissions: [] as string[],
   },
   navMain: [
     {
@@ -92,6 +93,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session, status } = useSession();
   data.user.name = session?.user.username as string;
   data.user.email = session?.user.email as string;
+  data.user.avatar = session?.user.image as string;
+  data.user.permissions = session?.user.permissions as string[];
   const pathname = usePathname();
 
   if (pathname === "/" || status === "unauthenticated") return null;

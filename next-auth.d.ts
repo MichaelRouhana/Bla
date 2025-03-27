@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { DefaultSession } from "next-auth";
 
 declare module "next-auth" {
   interface DefaultJWT {
@@ -6,6 +6,8 @@ declare module "next-auth" {
     username?: string;
     sub?: string;
     email?: string | null;
+    image: string | "";
+    permissions: string[];
   }
 
   interface Session {
@@ -14,6 +16,8 @@ declare module "next-auth" {
       username?: string;
       email?: string;
       avatar?: string;
+      image: string | "";
+      permissions: string[];
     };
   }
 

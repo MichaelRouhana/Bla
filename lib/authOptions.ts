@@ -5,6 +5,14 @@ import GoogleProvider from "next-auth/providers/google";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import CredentialsProvider from "next-auth/providers/credentials";
 
+interface UserWithPermissions {
+  id: string;
+  name: string | null;
+  email: string;
+  image?: string | null;
+  permissions: string[];
+}
+
 export const authOptions: AuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
@@ -25,6 +33,21 @@ export const authOptions: AuthOptions = {
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email },
+          include: {
+            role: {
+              include: {
+                permissions: {
+                  select: {
+                    permission: {
+                      select: {
+                        name: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
         });
 
         if (!user) {
@@ -48,7 +71,10 @@ export const authOptions: AuthOptions = {
           id: user.id,
           name: user.name,
           email: user.email,
-        };
+          image: user.image,
+          permissions:
+            user.role.permissions.map((p) => p.permission.name) || [],
+        } as UserWithPermissions;
       },
     }),
   ],
@@ -62,14 +88,19 @@ export const authOptions: AuthOptions = {
         id: token.id as string,
         username: token.name as string,
         email: token.email as string,
+        image: token.image as string,
+        permissions: token.permissions as string[],
       };
       return session;
     },
     async jwt({ token, user }) {
       if (user) {
-        token.id = user.id;
-        token.name = user.name;
-        token.email = user.email;
+        const u = user as UserWithPermissions;
+        token.id = u.id;
+        token.name = u.name;
+        token.email = u.email;
+        token.image = u.image;
+        token.permissions = u.permissions;
       }
 
       return token;

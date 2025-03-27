@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { IconRefresh } from "@tabler/icons-react";
+import Link from "next/link";
 
 interface BrokenLinkWithOccurrences extends BrokenLink {
   occurrences: BrokenLinkOccurrence[];
@@ -91,7 +92,7 @@ export default function Page() {
         // Stop the running scan first
         try {
           await fetch(
-            `http://127.0.0.1:8000/stop-scan/${existingRunningScan.id}`,
+            `https://gmc-compliance-backend-677020874095.europe-west2.run.app/stop-scan/${existingRunningScan.id}`,
             {
               method: "POST",
             }
@@ -105,14 +106,17 @@ export default function Page() {
         }
       }
 
-      const res = await fetch("http://127.0.0.1:8000/start-scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          store_url: finalUrl,
-          user_id: session?.user.id, // Replace with real user ID
-        }),
-      });
+      const res = await fetch(
+        "https://gmc-compliance-backend-677020874095.europe-west2.run.app/start-scan",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            store_url: finalUrl,
+            user_id: session?.user.id, // Replace with real user ID
+          }),
+        }
+      );
 
       if (res.ok) {
         toast.success("Scan Started");
@@ -175,11 +179,14 @@ export default function Page() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Store URL</TableHead>
+            <TableHead>Store Name</TableHead>
+            <TableHead>URL</TableHead>
+            <TableHead>Scans</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Started</TableHead>
             <TableHead>Completed</TableHead>
             <TableHead>Links</TableHead>
+            <TableHead>Errors</TableHead>
             <TableHead>Action</TableHead>
           </TableRow>
         </TableHeader>
@@ -187,7 +194,7 @@ export default function Page() {
           {paginatedData.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={6}
+                colSpan={9}
                 className="text-center py-10 text-muted-foreground"
               >
                 No scans yet. Click the + button below to start your first scan.
@@ -210,7 +217,13 @@ export default function Page() {
                       )
                     }
                   >
-                    <TableCell>{scan.storeUrl}</TableCell>
+                    <TableCell>
+                      <Link href={scan.storeUrl}>{scan.storeName}</Link>
+                    </TableCell>
+                    <TableCell>
+                      <Link href={scan.storeUrl}>{scan.storeUrl}</Link>
+                    </TableCell>
+                    <TableCell>{scan.scans}</TableCell>
                     <TableCell>{scan.status}</TableCell>
                     <TableCell>
                       {new Date(scan.createdAt).toLocaleString()}
@@ -221,17 +234,18 @@ export default function Page() {
                         : "⏳ In Progress"}
                     </TableCell>
                     <TableCell>{scan.totalChecked || "-"}</TableCell>
+                    <TableCell>{scan.brokenLinkErrors}</TableCell>
                     <TableCell>
                       {scan.status === "running" ? (
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="p-0 flex items-center justify-center hover:!bg-transparent"
+                          className="hover:!bg-transparent"
                           onClick={async (e) => {
                             e.stopPropagation(); // prevent row toggle
                             try {
                               await fetch(
-                                `http://127.0.0.1:8000/stop-scan/${scan.id}`,
+                                `https://gmc-compliance-backend-677020874095.europe-west2.run.app//stop-scan/${scan.id}`,
                                 {
                                   method: "POST",
                                 }
@@ -254,7 +268,7 @@ export default function Page() {
                       ) : (
                         <Button
                           variant={"ghost"}
-                          className="p-0 flex items-center justify-center hover:!bg-transparent"
+                          className="hover:!bg-transparent"
                           onClick={async (e) => {
                             e.stopPropagation();
                             e.preventDefault();
@@ -268,7 +282,7 @@ export default function Page() {
                   </TableRow>
                   {expandedScanId === scan.id && (
                     <TableRow>
-                      <TableCell colSpan={5}>
+                      <TableCell colSpan={9}>
                         <ScanLogViewer
                           scanId={scan.id}
                           cachedBrokenLinks={logCache[scan.id]}
