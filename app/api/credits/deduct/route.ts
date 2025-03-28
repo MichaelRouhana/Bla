@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   await prisma.user.update({
     where: { id: userId },
     data: {
-      credits: { decrement: 1 },
+      credits: { decrement: amount },
       creditTransactions: {
         create: {
           type: "consume",
