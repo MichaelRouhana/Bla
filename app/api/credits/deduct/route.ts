@@ -1,9 +1,7 @@
 // app/api/credits/deduct/route.ts
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher";
-
-const prisma = new PrismaClient();
 
 export async function POST(req: Request) {
   const { userId, amount } = await req.json();
