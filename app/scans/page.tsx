@@ -92,7 +92,7 @@ export default function Page() {
         // Stop the running scan first
         try {
           await fetch(
-            `https://gmc-compliance-backend-677020874095.europe-west2.run.app/stop-scan/${existingRunningScan.id}`,
+            `https://gmc-compliance-backend-677020874095.europe-west3.run.app/stop-scan/${existingRunningScan.id}`,
             {
               method: "POST",
             }
@@ -107,7 +107,7 @@ export default function Page() {
       }
 
       const res = await fetch(
-        "https://gmc-compliance-backend-677020874095.europe-west2.run.app/start-scan",
+        "https://gmc-compliance-backend-677020874095.europe-west3.run.app/start-scan",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -245,7 +245,7 @@ export default function Page() {
                             e.stopPropagation(); // prevent row toggle
                             try {
                               await fetch(
-                                `https://gmc-compliance-backend-677020874095.europe-west2.run.app//stop-scan/${scan.id}`,
+                                `https://gmc-compliance-backend-677020874095.europe-west3.run.app/stop-scan/${scan.id}`,
                                 {
                                   method: "POST",
                                 }
