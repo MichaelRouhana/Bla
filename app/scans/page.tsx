@@ -229,7 +229,7 @@ export default function Page() {
                       {new Date(scan.createdAt).toLocaleString()}
                     </TableCell>
                     <TableCell>
-                      {scan.completedAt
+                      {scan.status === "completed" && scan.completedAt
                         ? new Date(scan.completedAt).toLocaleString()
                         : "⏳ In Progress"}
                     </TableCell>

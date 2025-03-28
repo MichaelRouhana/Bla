@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import webpush from "@/lib/webpush";
+import { pusherServer } from "@/lib/pusher";
 
 export async function GET() {
   try {
@@ -51,6 +52,14 @@ export async function POST(req: Request) {
         body,
         userId,
       },
+    });
+
+    await pusherServer.trigger(`private-user-${userId}`, "notification:new", {
+      id: notification.id,
+      title: notification.title,
+      body: notification.body,
+      createdAt: notification.createdAt,
+      read: false,
     });
 
     const pushSubs = await prisma.pushSubscription.findMany({

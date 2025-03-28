@@ -1,6 +1,7 @@
 // app/api/credits/deduct/route.ts
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { pusherServer } from "@/lib/pusher";
 
 const prisma = new PrismaClient();
 
@@ -21,6 +22,11 @@ export async function POST(req: Request) {
   }
 
   // Deduct 1 credit and log it
+
+  await pusherServer.trigger(`private-user-${userId}`, "credits:update", {
+    credits: user.credits - amount,
+  });
+
   await prisma.user.update({
     where: { id: userId },
     data: {

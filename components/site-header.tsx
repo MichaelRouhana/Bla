@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/popover";
 import { Notification } from "@prisma/client";
 import { Button } from "./ui/button";
+import { pusherClient } from "@/lib/pusher";
 
 export function SiteHeader() {
   const { data: session, status } = useSession();
@@ -22,6 +23,27 @@ export function SiteHeader() {
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [credits, setCredits] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    const channel = pusherClient.subscribe(`private-user-${session.user.id}`);
+
+    channel.bind("credits:update", (data: { credits: number }) => {
+      console.log("📩 Real-time credits received:", data.credits);
+      setCredits(data.credits);
+    });
+
+    channel.bind("notification:new", (newNotification: Notification) => {
+      console.log("📩 Real-time notification received:", newNotification);
+      setNotifications((prev) => [newNotification, ...prev]);
+    });
+
+    return () => {
+      channel.unbind_all();
+      pusherClient.unsubscribe(`private-user-${session.user.id}`);
+    };
+  }, [session?.user.id]);
 
   useEffect(() => {
     if (status !== "authenticated") return;
