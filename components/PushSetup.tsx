@@ -1,12 +1,21 @@
 "use client";
+
 import { useEffect } from "react";
+import { useSession } from "next-auth/react";
 
 const VAPID_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!;
 
 export default function PushSetup() {
+  const { data: session, status } = useSession();
+
   useEffect(() => {
-    if (!VAPID_KEY) {
-      console.error("Missing VAPID key");
+    if (
+      !VAPID_KEY ||
+      !("Notification" in window) ||
+      !("serviceWorker" in navigator) ||
+      status !== "authenticated" ||
+      !session?.user?.id
+    ) {
       return;
     }
 
@@ -19,9 +28,15 @@ export default function PushSetup() {
         }
 
         await navigator.serviceWorker.register("/sw.js");
-        const registration = await navigator.serviceWorker.ready;
+        const readyRegistration = await navigator.serviceWorker.ready;
 
-        const subscription = await registration.pushManager.subscribe({
+        const existing = await readyRegistration.pushManager.getSubscription();
+        if (existing) {
+          console.log("Already subscribed to push");
+          return;
+        }
+
+        const subscription = await readyRegistration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(VAPID_KEY),
         });
@@ -36,14 +51,14 @@ export default function PushSetup() {
           throw new Error("Failed to store push subscription");
         }
 
-        console.log("Push subscribed:", subscription);
+        console.log("✅ Push subscribed:", subscription);
       } catch (err) {
-        console.error("Push subscription error:", err);
+        console.error("❌ Push subscription error:", err);
       }
     };
 
     registerAndSubscribe();
-  }, []);
+  }, [session, status]);
 
   return null;
 }

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcrypt";
 
 const prisma = new PrismaClient();
 
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { name, email, credits } = await req.json();
+  const { name, email, credits, password } = await req.json();
 
   if (!email || credits == null || isNaN(credits)) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });
@@ -32,10 +33,13 @@ export async function POST(req: Request) {
   if (!role)
     return NextResponse.json({ error: "Role not found" }, { status: 404 });
 
+  const hashedPassword = await bcrypt.hash(password, 12);
+
   const newUser = await prisma.user.create({
     data: {
       email,
       name,
+      hashedPassword,
       credits,
       roleId: role.id,
     },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Table,
   TableBody,
@@ -22,6 +22,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import socket from "@/lib/socket";
 
 interface UserWithScans extends User {
   scans: Scan[];
@@ -64,21 +65,42 @@ function getPaginationRange(
 
 const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const pageSize = 5;
+  const [userList, setUsers] = useState<UserWithScans[]>(users);
+  const pageSize = 10;
 
-  const paginatedData = users.slice(
+  const paginatedData = userList.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize
   );
 
-  const totalPages = Math.ceil(users.length / pageSize);
+  const totalPages = Math.ceil(userList.length / pageSize);
 
   // Inside component
-  const [form, setForm] = useState({ name: "", email: "", credits: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    credits: "",
+    password: "",
+  });
   const [creating, setCreating] = useState(false);
 
+  useEffect(() => {
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    socket.on("user:created", (data: { user: UserWithScans }) => {
+      console.log("🔔 Received new user via socket:", data.user);
+      setUsers((prev) => [...prev, data.user]);
+    });
+
+    return () => {
+      socket.off("user:created");
+    };
+  }, []);
+
   const handleCreateUser = async () => {
-    if (!form.email || isNaN(Number(form.credits))) {
+    if (!form.email || isNaN(Number(form.credits)) || !form.password) {
       toast.error("Please fill all fields correctly");
       return;
     }
@@ -91,6 +113,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
         body: JSON.stringify({
           name: form.name,
           email: form.email,
+          password: form.password,
           credits: parseInt(form.credits),
         }),
       });
@@ -102,7 +125,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
       }
 
       toast.success("User created!");
-      setForm({ name: "", email: "", credits: "" });
+      setForm({ name: "", email: "", credits: "", password: "" });
     } catch {
       toast.error("Something went wrong");
     } finally {
@@ -112,7 +135,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
 
   return (
     <div className="p-8">
-      <h1 className="text-2xl font-bold mb-6">All Users</h1>
+      <h1 className="text-2xl font-bold mb-6 text-primary">All Users</h1>
       <Table>
         <TableHeader>
           <TableRow>
@@ -126,7 +149,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
         </TableHeader>
         <TableBody>
           {paginatedData.map((user) => (
-            <TableRow key={user.id}>
+            <TableRow key={user.id || user.email}>
               <TableCell>{user.name || "—"}</TableCell>
               <TableCell>{user.email}</TableCell>
               <TableCell>{user.credits}</TableCell>
@@ -217,9 +240,18 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
-                placeholder="Optional name"
+                placeholder="username"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                placeholder="password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
             </div>
             <div className="space-y-2">

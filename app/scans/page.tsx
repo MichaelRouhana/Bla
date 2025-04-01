@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -25,14 +25,21 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   CircleArrowLeft,
   CircleArrowRight,
+  Loader2,
   Plus,
   StopCircle,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { IconRefresh } from "@tabler/icons-react";
 import Link from "next/link";
+import { BACKEND_URL } from "@/lib/config";
+import socket from "@/lib/socket";
 
 interface BrokenLinkWithOccurrences extends BrokenLink {
   occurrences: BrokenLinkOccurrence[];
@@ -47,8 +54,13 @@ export default function Page() {
   const [logCache, setLogCache] = useState<
     Record<string, BrokenLinkWithOccurrences[]>
   >({});
+  const scansRef = useRef<Scan[]>([]);
+  scansRef.current = scans;
 
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [liveDurations, setLiveDurations] = useState<Record<string, number>>(
+    {}
+  );
   const pageSize = 5;
 
   const paginatedData = scans.slice(
@@ -91,12 +103,9 @@ export default function Page() {
       if (existingRunningScan) {
         // Stop the running scan first
         try {
-          await fetch(
-            `https://gmc-compliance-backend-677020874095.europe-west3.run.app/stop-scan/${existingRunningScan.id}`,
-            {
-              method: "POST",
-            }
-          );
+          await fetch(`${BACKEND_URL}/stop-scan/${existingRunningScan.id}`, {
+            method: "POST",
+          });
           toast.info("Existing scan found. Stopping and restarting...");
           // Wait a second to give the backend time to stop it
           await new Promise((r) => setTimeout(r, 1000));
@@ -106,24 +115,18 @@ export default function Page() {
         }
       }
 
-      const res = await fetch(
-        "https://gmc-compliance-backend-677020874095.europe-west3.run.app/start-scan",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            store_url: finalUrl,
-            user_id: session?.user.id, // Replace with real user ID
-          }),
-        }
-      );
+      const res = await fetch(`${BACKEND_URL}/start-scan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          store_url: finalUrl,
+          user_id: session?.user.id, // Replace with real user ID
+        }),
+      });
 
       if (res.ok) {
         toast.success("Scan Started");
         setStoreUrl("");
-        axios
-          .get(`/api/scans/${session?.user.id}`)
-          .then((res) => setScans(res.data));
       } else {
         toast.error("Failed to start scan");
       }
@@ -137,11 +140,61 @@ export default function Page() {
   };
 
   useEffect(() => {
+    if (!session?.user?.id) return;
+
+    socket.emit("join", { userId: session.user.id }); // join user-specific room
+
+    socket.on("scan:status", (data) => {
+      console.log("🧪 Scan status update:", data);
+      setScans((prev) =>
+        prev.map((scan) =>
+          scan.id === data.scanId
+            ? {
+                ...scan,
+                status: data.status,
+                completedAt: data.completedAt
+                  ? new Date(data.completedAt)
+                  : scan.completedAt,
+                brokenLinkErrors:
+                  data.brokenLinkErrors ?? scan.brokenLinkErrors,
+                totalChecked: data.totalChecked ?? scan.totalChecked,
+                // 🔥 add this line
+                createdAt: data.createdAt
+                  ? new Date(data.createdAt)
+                  : scan.createdAt,
+              }
+            : scan
+        )
+      );
+    });
+
+    return () => {
+      socket.off("scan:status");
+    };
+  }, [session?.user.id]);
+
+  useEffect(() => {
     if (session?.user.id)
       axios
         .get(`/api/scans/${session.user.id}`)
         .then((res) => setScans(res.data));
   }, [session?.user.id]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const updated: Record<string, number> = {};
+      for (const scan of scansRef.current) {
+        if (scan.status === "running" && scan.createdAt) {
+          const startedAt = new Date(scan.createdAt).getTime();
+          const now = Date.now();
+          updated[scan.id] = Math.floor((now - startedAt) / 1000);
+        }
+      }
+      setLiveDurations(updated);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []); // <- run ONCE, do not depend on scans
 
   function getPaginationRange(
     current: number,
@@ -179,12 +232,12 @@ export default function Page() {
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead />
             <TableHead>Store Name</TableHead>
             <TableHead>URL</TableHead>
             <TableHead>Scans</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Started</TableHead>
-            <TableHead>Completed</TableHead>
+            <TableHead>Duration</TableHead>
             <TableHead>Links</TableHead>
             <TableHead>Errors</TableHead>
             <TableHead>Action</TableHead>
@@ -211,27 +264,103 @@ export default function Page() {
                 <Fragment key={scan.id}>
                   <TableRow
                     key={scan.id}
+                    className={`${
+                      scan.status === "running"
+                        ? "animate-glow bg-background"
+                        : ""
+                    } transition-all rounded-md`}
                     onClick={() =>
                       setExpandedScanId(
                         scan.id === expandedScanId ? null : scan.id
                       )
                     }
                   >
-                    <TableCell>
-                      <Link href={scan.storeUrl}>{scan.storeName}</Link>
+                    <TableCell className="w-4">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="hover:bg-transparent"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedScanId(
+                            scan.id === expandedScanId ? null : scan.id
+                          );
+                        }}
+                      >
+                        {expandedScanId === scan.id ? (
+                          <ChevronUp className="w-4 h-4 hover:bg-transparent" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 hover:bg-transparent" />
+                        )}
+                      </Button>
                     </TableCell>
                     <TableCell>
-                      <Link href={scan.storeUrl}>{scan.storeUrl}</Link>
+                      <Link href={scan.storeUrl} target="_blank">
+                        {scan.storeName}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <Link href={scan.storeUrl} target="_blank">
+                        {scan.storeUrl}
+                      </Link>
                     </TableCell>
                     <TableCell>{scan.scans}</TableCell>
-                    <TableCell>{scan.status}</TableCell>
                     <TableCell>
-                      {new Date(scan.createdAt).toLocaleString()}
+                      {scan.status === "running" ? (
+                        <div className="flex items-center text-primary justify-center">
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                        </div>
+                      ) : scan.status === "completed" ? (
+                        <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                          <CheckCircle2 className="h-5 w-5" />
+                        </div>
+                      ) : scan.status === "stopped" ? (
+                        <div className="flex items-center gap-2 text-destructive justify-center">
+                          <XCircle className="h-5 w-5" />
+                        </div>
+                      ) : null}
                     </TableCell>
                     <TableCell>
                       {scan.status === "completed" && scan.completedAt
-                        ? new Date(scan.completedAt).toLocaleString()
-                        : "⏳ In Progress"}
+                        ? (() => {
+                            const durationMs =
+                              new Date(scan.completedAt).getTime() -
+                              new Date(scan.createdAt).getTime();
+                            const totalSeconds = Math.floor(durationMs / 1000);
+                            const hours = Math.floor(totalSeconds / 3600);
+                            const minutes = Math.floor(
+                              (totalSeconds % 3600) / 60
+                            );
+                            const seconds = totalSeconds % 60;
+
+                            const formattedHours = hours > 0 ? `${hours}h` : "";
+                            const formattedMinutes =
+                              minutes > 0 ? `${minutes}m` : "";
+                            const formattedSeconds = `${String(
+                              seconds
+                            ).padStart(2, "0")}s`;
+
+                            return `${formattedHours}${formattedMinutes}${formattedSeconds}`;
+                          })()
+                        : scan.status === "running"
+                        ? (() => {
+                            const totalSeconds = liveDurations[scan.id] || 0;
+                            const hours = Math.floor(totalSeconds / 3600);
+                            const minutes = Math.floor(
+                              (totalSeconds % 3600) / 60
+                            );
+                            const seconds = totalSeconds % 60;
+
+                            const formattedHours = hours > 0 ? `${hours}h` : "";
+                            const formattedMinutes =
+                              minutes > 0 ? `${minutes}m` : "";
+                            const formattedSeconds = `${String(
+                              seconds
+                            ).padStart(2, "0")}s`;
+
+                            return `${formattedHours}${formattedMinutes}${formattedSeconds}`;
+                          })()
+                        : "⏳"}
                     </TableCell>
                     <TableCell>{scan.totalChecked || "-"}</TableCell>
                     <TableCell>{scan.brokenLinkErrors}</TableCell>
@@ -245,19 +374,12 @@ export default function Page() {
                             e.stopPropagation(); // prevent row toggle
                             try {
                               await fetch(
-                                `https://gmc-compliance-backend-677020874095.europe-west3.run.app/stop-scan/${scan.id}`,
+                                `${BACKEND_URL}/stop-scan/${scan.id}`,
                                 {
                                   method: "POST",
                                 }
                               );
                               toast.success("Scan stopping...");
-                              await new Promise((r) => setTimeout(r, 3000));
-
-                              // 🔁 Fetch the updated scans list here
-                              const res = await axios.get(
-                                `/api/scans/${session?.user.id}`
-                              );
-                              setScans(res.data);
                             } catch {
                               toast.error("Failed to stop scan");
                             }

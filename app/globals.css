@@ -137,3 +137,57 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes pulse-glow {
+  0% {
+    box-shadow: 0 0 0px var(--color-ring);
+  }
+  50% {
+    box-shadow: 0 0 10px var(--color-ring);
+  }
+  100% {
+    box-shadow: 0 0 0px var(--color-ring);
+  }
+}
+
+.animate-glow {
+  animation: pulse-glow 1.5s ease-in-out infinite;
+}
+
+@keyframes creditUp {
+  0% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+}
+
+@keyframes creditDown {
+  0% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+}
+
+.animate-credit-up {
+  animation: creditUp 0.6s ease-in-out;
+}
+
+.animate-credit-down {
+  animation: creditDown 0.6s ease-in-out;
+}

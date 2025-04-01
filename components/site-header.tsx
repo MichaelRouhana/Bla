@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/popover";
 import { Notification } from "@prisma/client";
 import { Button } from "./ui/button";
-import { pusherClient } from "@/lib/pusher";
+import { motion, AnimatePresence } from "framer-motion";
+import socket from "@/lib/socket"; // instead of pusher
 
 export function SiteHeader() {
   const { data: session, status } = useSession();
@@ -23,25 +24,36 @@ export function SiteHeader() {
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [credits, setCredits] = useState<number | null>(null);
+  const [creditDelta, setCreditDelta] = useState<number | null>(null);
 
   useEffect(() => {
     if (!session?.user?.id) return;
 
-    const channel = pusherClient.subscribe(`private-user-${session.user.id}`);
+    socket.emit("join", { userId: session.user.id }); // join user-specific room
 
-    channel.bind("credits:update", (data: { credits: number }) => {
-      console.log("📩 Real-time credits received:", data.credits);
-      setCredits(data.credits);
+    socket.on("credits:update", (data: { credits: number }) => {
+      setCredits((prevCredits) => {
+        if (prevCredits !== null && data.credits !== prevCredits) {
+          const delta = data.credits - prevCredits;
+          setCreditDelta(delta);
+
+          // Remove after animation
+          setTimeout(() => setCreditDelta(null), 2500);
+        }
+        return data.credits;
+      });
     });
 
-    channel.bind("notification:new", (newNotification: Notification) => {
-      console.log("📩 Real-time notification received:", newNotification);
-      setNotifications((prev) => [newNotification, ...prev]);
+    socket.on("notification:new", (newNotification: Notification) => {
+      setNotifications((prev) => {
+        if (prev.find((n) => n.id === newNotification.id)) return prev;
+        return [newNotification, ...prev];
+      });
     });
 
     return () => {
-      channel.unbind_all();
-      pusherClient.unsubscribe(`private-user-${session.user.id}`);
+      socket.off("credits:update");
+      socket.off("notification:new");
     };
   }, [session?.user.id]);
 
@@ -80,11 +92,29 @@ export function SiteHeader() {
         </h1>
 
         <div className="ml-auto flex items-center gap-4 justify-center">
-          {
-            <div className="text-md text-primary px-2 py-1 rounded-md border bg-background shadow-sm">
+          <div className="relative flex items-center gap-2">
+            <div className="text-md px-2 py-1 rounded-md border bg-background shadow-sm flex items-center gap-1 text-primary">
               Credits: <span className="font-semibold">{credits}</span>
             </div>
-          }
+
+            <AnimatePresence>
+              {creditDelta !== null && (
+                <motion.div
+                  key={`delta-${Date.now()}`}
+                  initial={{ opacity: 1, y: 0 }}
+                  animate={{ opacity: 0, y: 30 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 2.5, ease: "easeOut" }}
+                  className={`absolute left-full ml-3 text-xl font-bold pointer-events-none ${
+                    creditDelta > 0 ? "text-green-500" : "text-red-500"
+                  }`}
+                >
+                  {creditDelta > 0 ? `+${creditDelta}` : creditDelta}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
           {/* Notifications */}
           <Popover>
             <PopoverTrigger asChild>

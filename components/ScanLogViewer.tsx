@@ -9,7 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Ban, CopyIcon } from "lucide-react";
+import { Ban, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import axios from "axios";
@@ -22,6 +22,60 @@ import {
   DialogTrigger,
 } from "./ui/dialog";
 import Link from "next/link";
+import ExcelJS from "exceljs";
+import { saveAs } from "file-saver";
+
+export async function exportBrokenLinksToXLSX(
+  data: BrokenLinkWithOccurrences[]
+) {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Broken Links");
+
+  sheet.columns = [
+    { header: "Broken URL", key: "brokenUrl", width: 60 },
+    { header: "Status Message", key: "statusMessage", width: 25 },
+    { header: "HTTP Code", key: "errorCode", width: 12 },
+    { header: "Page Title", key: "pageTitle", width: 40 },
+    { header: "Page URL", key: "pageUrl", width: 60 },
+  ];
+
+  data.forEach((link) => {
+    const cleanedOccurrences = link.occurrences?.length
+      ? link.occurrences
+      : [{} as BrokenLinkOccurrence];
+    cleanedOccurrences.forEach((occ) => {
+      const cleanedTitle =
+        occ.pageTitle
+          ?.replace(/\s+/g, " ") // collapse spaces and line breaks
+          .replace(/[\|\-–—]+$/, "") // remove trailing separators
+          .trim() || "Home Page";
+
+      const row = sheet.addRow({
+        brokenUrl: link.brokenUrl,
+        statusMessage: getStatusMessage(link.errorCode),
+        errorCode: link.errorCode,
+        pageTitle: cleanedTitle,
+        pageUrl: occ.pageUrl || "",
+      });
+
+      // Color the HTTP Code cell
+      const code = parseInt(link.errorCode);
+      const color =
+        code === 404
+          ? "FFEB5757" // red
+          : "FFFACC15"; // yellow
+
+      row.getCell("errorCode").fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: color },
+      };
+    });
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  saveAs(new Blob([buffer]), "broken-links.xlsx");
+}
 
 type LogEntry = {
   id: string;
@@ -29,7 +83,6 @@ type LogEntry = {
   output: string;
   customOutput?: React.ReactElement;
   status: "Pass" | "Error" | "Info";
-  timestamp: string;
 };
 
 interface BrokenLinkWithOccurrences extends BrokenLink {
@@ -95,7 +148,6 @@ export default function ScanLogViewer({
   cachedBrokenLinks,
   onCacheUpdate,
 }: Props) {
-  const [copiedLogId, setCopiedLogId] = useState<string | null>(null);
   const [brokenLinks, setBrokenLinks] = useState<BrokenLinkWithOccurrences[]>(
     []
   );
@@ -118,13 +170,6 @@ export default function ScanLogViewer({
 
     fetchBrokenLinks();
   }, [scanId, cachedBrokenLinks, onCacheUpdate]);
-
-  const handleCopy = (log: LogEntry) => {
-    navigator.clipboard.writeText(log.output);
-    toast.success("Log copied to clipboard");
-    setCopiedLogId(log.id);
-    setTimeout(() => setCopiedLogId(null), 2000);
-  };
 
   const commonErrorCodes = ["401", "403", "404", "9876"];
   const [filteredCodes, setFilteredCodes] = useState<string[]>([
@@ -224,21 +269,18 @@ export default function ScanLogViewer({
         ),
 
       status: brokenLinks.length > 0 ? "Error" : "Pass",
-      timestamp: new Date().toLocaleString(),
     },
     {
       id: "external",
       title: "External Links",
       output: "Coming soon...",
       status: "Info",
-      timestamp: new Date().toLocaleString(),
     },
     {
       id: "business",
       title: "Business Information",
       output: "Coming soon...",
       status: "Info",
-      timestamp: new Date().toLocaleString(),
     },
   ];
 
@@ -254,9 +296,6 @@ export default function ScanLogViewer({
             <div className="flex items-center justify-between w-full gap-4">
               <div className="flex flex-col">
                 <span className="text-primary text-lg">{log.title}</span>
-                <span className="text-xs text-muted-foreground ml-2 mt-1">
-                  {log.timestamp}
-                </span>
               </div>
               <Badge variant={getBadgeColor(log.status)}>{log.status}</Badge>
             </div>
@@ -301,15 +340,21 @@ export default function ScanLogViewer({
                     )}
                   </div>
 
-                  {/* Copy Button */}
+                  {/* Download Button */}
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleCopy(log)}
+                    onClick={async () => {
+                      if (!brokenLinks.length) {
+                        toast.warning("No broken link data to export.");
+                        return;
+                      }
+                      await exportBrokenLinksToXLSX(brokenLinks);
+                    }}
                     className="text-xs"
                   >
-                    <CopyIcon className="h-3 w-3 mr-1" />
-                    {copiedLogId === log.id ? "Copied" : "Copy"}
+                    <Download className="h-3 w-3 mr-1" />
+                    Download XLSX
                   </Button>
                 </div>
 
