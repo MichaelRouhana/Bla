@@ -66,7 +66,7 @@ const data = {
     },
     {
       title: "Get Help",
-      url: "#",
+      url: "/get-help",
       icon: IconHelp,
     },
   ],

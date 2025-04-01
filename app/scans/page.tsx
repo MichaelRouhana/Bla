@@ -71,7 +71,7 @@ export default function Page() {
   const totalPages = Math.ceil(scans.length / pageSize);
 
   const handleStartScan = async (url?: string) => {
-    const finalUrl = url || storeUrl;
+    const finalUrl = normalizeUrl(url || storeUrl);
     console.log(finalUrl);
     if (!finalUrl) return;
 
@@ -236,9 +236,10 @@ export default function Page() {
             <TableHead>Store Name</TableHead>
             <TableHead>URL</TableHead>
             <TableHead>Scans</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead>Scan Status</TableHead>
             <TableHead>Duration</TableHead>
             <TableHead>Links</TableHead>
+            <TableHead>Result</TableHead>
             <TableHead>Errors</TableHead>
             <TableHead>Action</TableHead>
           </TableRow>
@@ -247,7 +248,7 @@ export default function Page() {
           {paginatedData.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={9}
+                colSpan={10}
                 className="text-center py-10 text-muted-foreground"
               >
                 No scans yet. Click the + button below to start your first scan.
@@ -321,7 +322,9 @@ export default function Page() {
                       ) : null}
                     </TableCell>
                     <TableCell>
-                      {scan.status === "completed" && scan.completedAt
+                      {(scan.status === "completed" ||
+                        scan.status === "stopped") &&
+                      scan.completedAt
                         ? (() => {
                             const durationMs =
                               new Date(scan.completedAt).getTime() -
@@ -363,6 +366,25 @@ export default function Page() {
                         : "⏳"}
                     </TableCell>
                     <TableCell>{scan.totalChecked || "-"}</TableCell>
+                    <TableCell>
+                      {scan.status === "running" ? (
+                        <div className="flex items-center text-primary justify-center">
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                        </div>
+                      ) : (
+                        <>
+                          {scan.brokenLinkErrors > 0 ? (
+                            <div className="flex items-center gap-2 text-destructive justify-center">
+                              <XCircle className="h-5 w-5" />
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                              <CheckCircle2 className="h-5 w-5" />
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </TableCell>
                     <TableCell>{scan.brokenLinkErrors}</TableCell>
                     <TableCell>
                       {scan.status === "running" ? (
@@ -404,7 +426,7 @@ export default function Page() {
                   </TableRow>
                   {expandedScanId === scan.id && (
                     <TableRow>
-                      <TableCell colSpan={9}>
+                      <TableCell colSpan={10}>
                         <ScanLogViewer
                           scanId={scan.id}
                           cachedBrokenLinks={logCache[scan.id]}
@@ -509,4 +531,29 @@ export default function Page() {
       </Dialog>
     </div>
   );
+}
+
+function normalizeUrl(url: string): string {
+  let normalized = url.trim();
+
+  // Add https:// if missing
+  if (!/^https?:\/\//i.test(normalized)) {
+    normalized = "https://" + normalized;
+  }
+
+  // Add www. if missing and domain doesn't already have subdomain
+  try {
+    const urlObj = new URL(normalized);
+    if (
+      !urlObj.hostname.startsWith("www.") &&
+      urlObj.hostname.split(".").length === 2 // e.g., example.com
+    ) {
+      urlObj.hostname = "www." + urlObj.hostname;
+      normalized = urlObj.toString();
+    }
+  } catch (error) {
+    console.warn("Invalid URL:", url);
+  }
+
+  return normalized;
 }

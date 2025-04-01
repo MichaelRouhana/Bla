@@ -120,12 +120,13 @@ export function SiteHeader() {
             <PopoverTrigger asChild>
               <div className="relative cursor-pointer">
                 <Bell size={18} />
-                {notifications.some((n: Notification) => !n.read) && (
-                  <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
-                  </span>
-                )}
+                {notifications &&
+                  notifications.some((n: Notification) => !n.read) && (
+                    <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
+                    </span>
+                  )}
               </div>
             </PopoverTrigger>
             <PopoverContent

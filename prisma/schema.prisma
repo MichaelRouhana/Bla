@@ -83,6 +83,7 @@ model Scan {
   brokenLinks                                                 BrokenLink[]
   brokenLinkErrors                                            Int                                         @default(0)
   scans                                                       Int                                         @default(1)
+  externalLinks                                               String[]
 
   createdAt                                                   DateTime                                    @default(now())
 
