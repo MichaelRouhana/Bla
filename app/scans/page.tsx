@@ -90,31 +90,6 @@ export default function Page() {
         return;
       }
 
-      await fetch("/api/scans/delete-by-url", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ storeUrl: finalUrl, userId: session?.user.id }),
-      });
-
-      const existingRunningScan = scans.find(
-        (scan) => scan.storeUrl === finalUrl && scan.status === "running"
-      );
-
-      if (existingRunningScan) {
-        // Stop the running scan first
-        try {
-          await fetch(`${BACKEND_URL}/stop-scan/${existingRunningScan.id}`, {
-            method: "POST",
-          });
-          toast.info("Existing scan found. Stopping and restarting...");
-          // Wait a second to give the backend time to stop it
-          await new Promise((r) => setTimeout(r, 1000));
-        } catch {
-          toast.error("Failed to stop existing scan");
-          return;
-        }
-      }
-
       const res = await fetch(`${BACKEND_URL}/start-scan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
