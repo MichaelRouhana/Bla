@@ -104,7 +104,7 @@ export default function Page() {
       if (res.ok) {
         toast.success("Scan Started");
         setStoreUrl("");
-        dialogTriggerRef.current?.click();
+        if (!url) dialogTriggerRef.current?.click();
       } else {
         toast.error("Failed to start scan");
       }
