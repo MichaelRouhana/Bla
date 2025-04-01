@@ -146,26 +146,42 @@ export default function Page() {
 
     socket.on("scan:status", (data) => {
       console.log("🧪 Scan status update:", data);
-      setScans((prev) =>
-        prev.map((scan) =>
-          scan.id === data.scanId
-            ? {
-                ...scan,
-                status: data.status,
-                completedAt: data.completedAt
-                  ? new Date(data.completedAt)
-                  : scan.completedAt,
-                brokenLinkErrors:
-                  data.brokenLinkErrors ?? scan.brokenLinkErrors,
-                totalChecked: data.totalChecked ?? scan.totalChecked,
-                // 🔥 add this line
-                createdAt: data.createdAt
-                  ? new Date(data.createdAt)
-                  : scan.createdAt,
-              }
-            : scan
-        )
-      );
+      setScans((prev) => {
+        const existing = prev.find((s) => s.id === data.scanId);
+        if (existing) {
+          // Update existing scan
+          return prev.map((scan) =>
+            scan.id === data.scanId
+              ? {
+                  ...scan,
+                  status: data.status,
+                  completedAt: data.completedAt
+                    ? new Date(data.completedAt)
+                    : scan.completedAt,
+                  brokenLinkErrors:
+                    data.brokenLinkErrors ?? scan.brokenLinkErrors,
+                  totalChecked: data.totalChecked ?? scan.totalChecked,
+                  createdAt: data.createdAt
+                    ? new Date(data.createdAt)
+                    : scan.createdAt,
+                }
+              : scan
+          );
+        } else {
+          // Insert new scan
+          return [
+            {
+              id: data.scanId,
+              userId: session?.user.id || "",
+              storeName: "", // if needed
+              storeUrl: "", // if needed
+              scans: 1,
+              ...data,
+            },
+            ...prev,
+          ];
+        }
+      });
     });
 
     return () => {
