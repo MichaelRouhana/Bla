@@ -145,13 +145,13 @@ export default function Page() {
     socket.emit("join", { userId: session.user.id }); // join user-specific room
 
     socket.on("scan:status", (data) => {
-      console.log("🧪 Scan status update:", data);
+      const normalizedId = (data._id as any)?.toString?.() ?? data.id;
+
       setScans((prev) => {
-        const existing = prev.find((s) => s.id === data.scanId);
+        const existing = prev.find((s) => s.id === normalizedId);
         if (existing) {
-          // Update existing scan
           return prev.map((scan) =>
-            scan.id === data.scanId
+            scan.id === normalizedId
               ? {
                   ...scan,
                   status: data.status,
@@ -168,15 +168,10 @@ export default function Page() {
               : scan
           );
         } else {
-          // Insert new scan
           return [
             {
-              id: data.scanId,
-              userId: session?.user.id || "",
-              storeName: "", // if needed
-              storeUrl: "", // if needed
-              scans: 1,
               ...data,
+              id: normalizedId, // 👈 this is crucial
             },
             ...prev,
           ];
