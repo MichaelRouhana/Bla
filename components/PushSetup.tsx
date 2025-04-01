@@ -1,21 +1,13 @@
 "use client";
-
-import { useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useEffect } from "react";
 
 const VAPID_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!;
 
 export default function PushSetup() {
-  const { data: session, status } = useSession();
-
+  const { data: session } = useSession();
   useEffect(() => {
-    if (
-      !VAPID_KEY ||
-      !("Notification" in window) ||
-      !("serviceWorker" in navigator) ||
-      status !== "authenticated" ||
-      !session?.user?.id
-    ) {
+    if (!VAPID_KEY || !session?.user || typeof window === "undefined") {
       return;
     }
 
@@ -28,15 +20,9 @@ export default function PushSetup() {
         }
 
         await navigator.serviceWorker.register("/sw.js");
-        const readyRegistration = await navigator.serviceWorker.ready;
+        const registration = await navigator.serviceWorker.ready;
 
-        const existing = await readyRegistration.pushManager.getSubscription();
-        if (existing) {
-          console.log("Already subscribed to push");
-          return;
-        }
-
-        const subscription = await readyRegistration.pushManager.subscribe({
+        const subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(VAPID_KEY),
         });
@@ -51,14 +37,14 @@ export default function PushSetup() {
           throw new Error("Failed to store push subscription");
         }
 
-        console.log("✅ Push subscribed:", subscription);
+        console.log("Push subscribed:", subscription);
       } catch (err) {
-        console.error("❌ Push subscription error:", err);
+        console.error("Push subscription error:", err);
       }
     };
 
     registerAndSubscribe();
-  }, [session, status]);
+  }, [session?.user]);
 
   return null;
 }
