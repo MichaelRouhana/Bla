@@ -551,7 +551,7 @@ function normalizeUrl(url: string): string {
       urlObj.hostname = "www." + urlObj.hostname;
       normalized = urlObj.toString();
     }
-  } catch (error) {
+  } catch {
     console.warn("Invalid URL:", url);
   }
 

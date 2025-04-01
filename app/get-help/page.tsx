@@ -46,7 +46,7 @@ export default function GetHelpPage() {
         <Separator className="my-6" />
         <h2 className="text-lg font-semibold mb-2">Need more help?</h2>
         <p className="text-sm text-muted-foreground mb-4">
-          If you're experiencing issues or have feedback, feel free to contact
+          If you are experiencing issues or have feedback, feel free to contact
           our team.
         </p>
       </div>
