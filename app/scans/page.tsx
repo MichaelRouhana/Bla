@@ -145,7 +145,7 @@ export default function Page() {
     socket.emit("join", { userId: session.user.id }); // join user-specific room
 
     socket.on("scan:status", (data) => {
-      const normalizedId = (data._id as any)?.toString?.() ?? data.id;
+      const normalizedId = data._id.toString?.() ?? data.id;
 
       setScans((prev) => {
         const existing = prev.find((s) => s.id === normalizedId);
