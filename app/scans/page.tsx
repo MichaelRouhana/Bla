@@ -70,6 +70,8 @@ export default function Page() {
 
   const totalPages = Math.ceil(scans.length / pageSize);
 
+  const dialogTriggerRef = useRef<HTMLButtonElement>(null);
+
   const handleStartScan = async (url?: string) => {
     const finalUrl = normalizeUrl(url || storeUrl);
     console.log(finalUrl);
@@ -102,6 +104,7 @@ export default function Page() {
       if (res.ok) {
         toast.success("Scan Started");
         setStoreUrl("");
+        dialogTriggerRef.current?.click();
       } else {
         toast.error("Failed to start scan");
       }
@@ -415,6 +418,7 @@ export default function Page() {
                       <TableCell colSpan={10}>
                         <ScanLogViewer
                           scanId={scan.id}
+                          scanStatus={scan.status}
                           cachedBrokenLinks={logCache[scan.id]}
                           onCacheUpdate={(data) =>
                             setLogCache((prev) => ({
@@ -484,6 +488,7 @@ export default function Page() {
         <div className="relative mt-6 flex justify-start">
           <DialogTrigger asChild>
             <Button
+              ref={dialogTriggerRef}
               className="rounded-full h-12 w-12 p-0 shadow-md"
               variant="default"
             >

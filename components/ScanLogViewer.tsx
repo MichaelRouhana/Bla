@@ -82,7 +82,7 @@ type LogEntry = {
   title: string;
   output: string;
   customOutput?: React.ReactElement;
-  status: "Pass" | "Error" | "Info";
+  status: "Pass" | "Error" | "Info" | "In Progress";
 };
 
 interface BrokenLinkWithOccurrences extends BrokenLink {
@@ -91,6 +91,7 @@ interface BrokenLinkWithOccurrences extends BrokenLink {
 
 interface Props {
   scanId: string;
+  scanStatus?: string;
   cachedBrokenLinks?: BrokenLinkWithOccurrences[];
   onCacheUpdate?: (data: BrokenLinkWithOccurrences[]) => void;
 }
@@ -101,7 +102,10 @@ function getBadgeColor(status: LogEntry["status"]) {
       return "destructive";
     case "Pass":
       return "default";
+    case "In Progress":
+      return "secondary";
     case "Info":
+
     default:
       return "secondary";
   }
@@ -145,6 +149,7 @@ function getStatusMessage(code: string) {
 
 export default function ScanLogViewer({
   scanId,
+  scanStatus,
   cachedBrokenLinks,
   onCacheUpdate,
 }: Props) {
@@ -268,7 +273,12 @@ export default function ScanLogViewer({
           <div className="text-primary">No broken links found.</div>
         ),
 
-      status: brokenLinks.length > 0 ? "Error" : "Pass",
+      status:
+        scanStatus === "running"
+          ? "In Progress"
+          : brokenLinks.length > 0
+          ? "Error"
+          : "Pass",
     },
     {
       id: "external",
@@ -341,21 +351,23 @@ export default function ScanLogViewer({
                   </div>
 
                   {/* Download Button */}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={async () => {
-                      if (!brokenLinks.length) {
-                        toast.warning("No broken link data to export.");
-                        return;
-                      }
-                      await exportBrokenLinksToXLSX(brokenLinks);
-                    }}
-                    className="text-xs"
-                  >
-                    <Download className="h-3 w-3 mr-1" />
-                    Download XLSX
-                  </Button>
+                  {brokenLinks.length > 0 && scanStatus !== "running" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        if (!brokenLinks.length) {
+                          toast.warning("No broken link data to export.");
+                          return;
+                        }
+                        await exportBrokenLinksToXLSX(brokenLinks);
+                      }}
+                      className="text-xs"
+                    >
+                      <Download className="h-3 w-3 mr-1" />
+                      Download XLSX
+                    </Button>
+                  )}
                 </div>
 
                 {/* Main log content */}
