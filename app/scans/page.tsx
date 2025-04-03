@@ -300,6 +300,11 @@ export default function Page() {
                         <div className="flex items-center text-primary justify-center">
                           <Loader2 className="h-5 w-5 animate-spin" />
                         </div>
+                      ) : scan.status === "queued" ? (
+                        <div className="flex items-center gap-2 text-yellow-500 justify-center">
+                          <Loader2 className="h-5 w-5 animate-pulse" />
+                          <span className="text-xs font-medium">Queued</span>
+                        </div>
                       ) : scan.status === "completed" ? (
                         <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
                           <CheckCircle2 className="h-5 w-5" />
