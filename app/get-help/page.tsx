@@ -9,6 +9,12 @@ const updates = [
       "Now you can mark all as read, see unread badges, and receive instant push notifications on your dashboard.",
     date: "March 30, 2025",
   },
+  {
+    title: "🚀 Speed Optimization",
+    description:
+      "Scanning speed has been significantly improved and the results are now clearer and easier to interpret.",
+    date: "April 4, 2025",
+  },
 ];
 
 export default function GetHelpPage() {

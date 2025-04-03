@@ -83,7 +83,8 @@ model Scan {
   brokenLinks                                                 BrokenLink[]
   brokenLinkErrors                                            Int                                         @default(0)
   scans                                                       Int                                         @default(1)
-  externalLinks                                               String[]
+  externalLinks                                               ExternalLink[]
+  externalLinksFound                                          Int?
 
   createdAt                                                   DateTime                                    @default(now())
 
@@ -115,6 +116,29 @@ model BrokenLinkOccurrence {
 
   pageTitle                                                   String        
   pageUrl                                                     String       
+
+  createdAt                                                   DateTime                                    @default(now())
+}
+
+model ExternalLink {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  scanId                                                      String                                      @db.ObjectId
+  scan                                                        Scan                                        @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  externalUrl                                                 String
+  occurrences                                                 ExternalLinkOccurrence[]
+
+  createdAt                                                   DateTime                                    @default(now())
+}
+
+model ExternalLinkOccurrence {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  externalLinkId                                              String                                      @db.ObjectId
+  externalLink                                                ExternalLink                                @relation(fields: [externalLinkId], references: [id], onDelete: Cascade)
+  count                                                       Int                                         @default(1)
+
+  pageTitle                                                   String
+  pageUrl                                                     String
 
   createdAt                                                   DateTime                                    @default(now())
 }

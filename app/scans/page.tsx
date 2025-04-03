@@ -96,7 +96,7 @@ export default function Page() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          store_url: finalUrl,
+          url: finalUrl,
           user_id: session?.user.id, // Replace with real user ID
         }),
       });
