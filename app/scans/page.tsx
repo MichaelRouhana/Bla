@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import PushSetup from "@/components/PushSetup";
 import { useSession } from "next-auth/react";
-import { BrokenLink, BrokenLinkOccurrence, Scan } from "@prisma/client";
+import { Scan } from "@prisma/client";
 import {
   Table,
   TableBody,
@@ -16,7 +16,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import axios from "axios";
-import ScanLogViewer from "@/components/ScanLogViewer";
 import {
   Dialog,
   DialogContent,
@@ -40,10 +39,7 @@ import { IconRefresh } from "@tabler/icons-react";
 import Link from "next/link";
 import { BACKEND_URL } from "@/lib/config";
 import socket from "@/lib/socket";
-
-interface BrokenLinkWithOccurrences extends BrokenLink {
-  occurrences: BrokenLinkOccurrence[];
-}
+import ScanLogs from "@/components/ScanLogs";
 
 export default function Page() {
   const [storeUrl, setStoreUrl] = useState("");
@@ -51,9 +47,6 @@ export default function Page() {
   const { data: session } = useSession();
   const [scans, setScans] = useState<Scan[]>([]);
   const [expandedScanId, setExpandedScanId] = useState<string | null>(null);
-  const [logCache, setLogCache] = useState<
-    Record<string, BrokenLinkWithOccurrences[]>
-  >({});
   const scansRef = useRef<Scan[]>([]);
   scansRef.current = scans;
 
@@ -302,14 +295,17 @@ export default function Page() {
                         </div>
                       ) : scan.status === "queued" ? (
                         <div className="flex items-center gap-2 text-yellow-500 justify-center">
-                          <Loader2 className="h-5 w-5 animate-pulse" />
-                          <span className="text-xs font-medium">Queued</span>
+                          <Loader2 className="h-5 w-5 animate-spin" />
                         </div>
                       ) : scan.status === "completed" ? (
                         <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
                           <CheckCircle2 className="h-5 w-5" />
                         </div>
                       ) : scan.status === "stopped" ? (
+                        <div className="flex items-center gap-2 text-destructive justify-center">
+                          <XCircle className="h-5 w-5" />
+                        </div>
+                      ) : scan.status === "cancelled" ? (
                         <div className="flex items-center gap-2 text-destructive justify-center">
                           <XCircle className="h-5 w-5" />
                         </div>
@@ -357,6 +353,8 @@ export default function Page() {
 
                             return `${formattedHours}${formattedMinutes}${formattedSeconds}`;
                           })()
+                        : scan.status === "cancelled"
+                        ? `0s`
                         : "⏳"}
                     </TableCell>
                     <TableCell>{scan.totalChecked || "-"}</TableCell>
@@ -379,7 +377,10 @@ export default function Page() {
                         </>
                       )}
                     </TableCell>
-                    <TableCell>{scan.brokenLinkErrors}</TableCell>
+                    <TableCell>
+                      {scan.brokenLinkErrors +
+                        (scan.externalLinksFound as number)}
+                    </TableCell>
                     <TableCell>
                       {scan.status === "running" ? (
                         <Button
@@ -403,6 +404,28 @@ export default function Page() {
                         >
                           <StopCircle className="text-destructive !h-6 !w-6" />
                         </Button>
+                      ) : scan.status === "queued" ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="hover:!bg-transparent"
+                          onClick={async (e) => {
+                            e.stopPropagation(); // prevent row toggle
+                            try {
+                              await fetch(
+                                `${BACKEND_URL}/cancel-scan/${scan.id}`,
+                                {
+                                  method: "POST",
+                                }
+                              );
+                              toast.success("Scan cancelled.");
+                            } catch {
+                              toast.error("Failed to cancel scan");
+                            }
+                          }}
+                        >
+                          <XCircle className="text-destructive !h-6 !w-6" />
+                        </Button>
                       ) : (
                         <Button
                           variant={"ghost"}
@@ -421,17 +444,8 @@ export default function Page() {
                   {expandedScanId === scan.id && (
                     <TableRow>
                       <TableCell colSpan={10}>
-                        <ScanLogViewer
-                          scanId={scan.id}
-                          scanStatus={scan.status}
-                          cachedBrokenLinks={logCache[scan.id]}
-                          onCacheUpdate={(data) =>
-                            setLogCache((prev) => ({
-                              ...prev,
-                              [scan.id]: data,
-                            }))
-                          }
-                        />
+                        {/**Scan Logs Here */}
+                        <ScanLogs scanId={scan.id} />
                       </TableCell>
                     </TableRow>
                   )}

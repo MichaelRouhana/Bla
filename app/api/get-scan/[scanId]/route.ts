@@ -11,7 +11,7 @@ export async function GET(
     if (!scanId)
       return NextResponse.json({ error: "No scan ID" }, { status: 403 });
 
-    const scans = await prisma.brokenLink.findMany({
+    const brokenLinks = await prisma.brokenLink.findMany({
       where: { scanId: scanId },
       orderBy: { createdAt: "desc" },
       include: {
@@ -19,7 +19,15 @@ export async function GET(
       },
     });
 
-    return NextResponse.json(scans);
+    const externalLinks = await prisma.externalLink.findMany({
+      where: { scanId: scanId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        occurrences: true,
+      },
+    });
+
+    return NextResponse.json({ brokenLinks, externalLinks });
   } catch (error) {
     console.log(error);
     return NextResponse.json(
