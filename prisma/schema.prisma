@@ -143,10 +143,17 @@ model ExternalLinkOccurrence {
   createdAt                                                   DateTime                                    @default(now())
 }
 
-model IgnoredLink {
-  id                                                          String                                      @db.ObjectId @id @map("_id") @default(auto())
+model IgnoredBrokenLink {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  
   url                                                         String                                      @unique
+  createdAt                                                   DateTime                                    @default(now())
+}
 
+model IgnoredExternalLink {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  
+  url                                                         String                                      @unique
   createdAt                                                   DateTime                                    @default(now())
 }
 
