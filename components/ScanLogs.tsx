@@ -65,29 +65,31 @@ export default function ScanLogs({ scanId }: { scanId: string }) {
 
   return (
     <>
-      <Accordion type="multiple" className="p-4">
+      <Accordion type="multiple" className="p-4 w-full">
         {/* Broken Links */}
         <AccordionItem value="broken-links">
-          <AccordionTrigger className="text-lg font-semibold">
+          <AccordionTrigger className="text-lg font-semibold w-fit">
             Broken Links ({brokenLinks.length})
           </AccordionTrigger>
-          <AccordionContent className="space-y-3">
+          <AccordionContent className="space-y-3 w-full">
             {brokenLinks.length > 0 ? (
               brokenLinks.map((link, i) => (
                 <div
                   key={i}
-                  className="flex flex-wrap items-center justify-between border bg-muted/30 p-3 rounded-md"
+                  className="flex flex-col md:flex-row justify-start border bg-muted/30 p-3 rounded-md gap-2 w-full"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={getBadgeVariant(link.errorCode)}>
-                      {link.errorCode}
-                    </Badge>
-                    <p className="text-sm font-mono break-all">
-                      {link.brokenUrl}
-                    </p>
-                    <span className="text-xs text-muted-foreground">
-                      ({link.occurrences.length} pages)
-                    </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={getBadgeVariant(link.errorCode)}>
+                        {link.errorCode}
+                      </Badge>
+                      <p className="text-sm font-mono break-words whitespace-normal w-full">
+                        {link.brokenUrl}
+                      </p>
+                      <span className="text-xs text-muted-foreground">
+                        ({link.occurrences.length} pages)
+                      </span>
+                    </div>
                   </div>
                   <Dialog>
                     <DialogTrigger asChild>
@@ -144,20 +146,22 @@ export default function ScanLogs({ scanId }: { scanId: string }) {
           <AccordionTrigger className="text-lg font-semibold">
             External Links ({externalLinks.length})
           </AccordionTrigger>
-          <AccordionContent className="space-y-3">
+          <AccordionContent className="space-y-3 w-full">
             {externalLinks.length > 0 ? (
               externalLinks.map((link, i) => (
                 <div
                   key={i}
-                  className="flex flex-wrap items-center justify-between border bg-muted/30 p-3 rounded-md"
+                  className="flex flex-col md:flex-row justify-between border bg-muted/30 p-3 rounded-md gap-2 w-full"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-mono break-all text-primary">
-                      {link.externalUrl}
-                    </p>
-                    <span className="text-xs text-muted-foreground">
-                      ({link.occurrences.length} pages)
-                    </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-mono break-words whitespace-normal w-full text-primary">
+                        {link.externalUrl}
+                      </p>
+                      <span className="text-xs text-muted-foreground">
+                        ({link.occurrences.length} pages)
+                      </span>
+                    </div>
                   </div>
                   <Dialog>
                     <DialogTrigger asChild>

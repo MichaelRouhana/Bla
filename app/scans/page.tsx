@@ -23,6 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import {
   CheckCircle2,
   ChevronDown,
@@ -54,6 +55,7 @@ export default function Page() {
   const [liveDurations, setLiveDurations] = useState<Record<string, number>>(
     {}
   );
+  const [restartingScanId, setRestartingScanId] = useState<string | null>(null);
   const pageSize = 5;
 
   const paginatedData = scans.slice(
@@ -97,6 +99,7 @@ export default function Page() {
       if (res.ok) {
         toast.success("Scan Started");
         setStoreUrl("");
+        setRestartingScanId(null);
         if (!url) dialogTriggerRef.current?.click();
       } else {
         toast.error("Failed to start scan");
@@ -120,6 +123,7 @@ export default function Page() {
 
       setScans((prev) => {
         const existing = prev.find((s) => s.id === normalizedId);
+
         if (existing) {
           return prev.map((scan) =>
             scan.id === normalizedId
@@ -211,249 +215,249 @@ export default function Page() {
   return (
     <div>
       <PushSetup />
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead />
-            <TableHead>Store Name</TableHead>
-            <TableHead>URL</TableHead>
-            <TableHead>Scans</TableHead>
-            <TableHead>Scan Status</TableHead>
-            <TableHead>Duration</TableHead>
-            <TableHead>Links</TableHead>
-            <TableHead>Result</TableHead>
-            <TableHead>Errors</TableHead>
-            <TableHead>Action</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {paginatedData.length === 0 ? (
+      <div className="overflow-x-auto">
+        <Table className="w-full table-fixed">
+          <TableHeader>
             <TableRow>
-              <TableCell
-                colSpan={10}
-                className="text-center py-10 text-muted-foreground"
-              >
-                No scans yet. Click the + button below to start your first scan.
-              </TableCell>
+              <TableHead className="w-12" />
+              <TableHead className="max-w-[250px]">Store Name</TableHead>
+              <TableHead className="max-w-[150px]">URL</TableHead>
+              <TableHead>Scans</TableHead>
+              <TableHead>Scan Status</TableHead>
+              <TableHead>Duration</TableHead>
+              <TableHead>Links</TableHead>
+              <TableHead>Result</TableHead>
+              <TableHead>Errors</TableHead>
+              <TableHead>Action</TableHead>
             </TableRow>
-          ) : (
-            paginatedData
-              .sort(
-                (a, b) =>
-                  new Date(b.createdAt).getTime() -
-                  new Date(a.createdAt).getTime()
-              )
-              .map((scan) => (
-                <Fragment key={scan.id}>
-                  <TableRow
-                    key={scan.id}
-                    className={`${
-                      scan.status === "running"
-                        ? "animate-glow bg-background"
-                        : ""
-                    } transition-all rounded-md`}
-                    onClick={() =>
-                      setExpandedScanId(
-                        scan.id === expandedScanId ? null : scan.id
-                      )
-                    }
-                  >
-                    <TableCell className="w-4">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="hover:bg-transparent"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setExpandedScanId(
-                            scan.id === expandedScanId ? null : scan.id
-                          );
-                        }}
-                      >
-                        {expandedScanId === scan.id ? (
-                          <ChevronUp className="w-4 h-4 hover:bg-transparent" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 hover:bg-transparent" />
-                        )}
-                      </Button>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={scan.storeUrl} target="_blank">
-                        {scan.storeName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={scan.storeUrl} target="_blank">
-                        {scan.storeUrl}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{scan.scans}</TableCell>
-                    <TableCell>
-                      {scan.status === "running" ? (
-                        <div className="flex items-center text-primary justify-center">
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                        </div>
-                      ) : scan.status === "queued" ? (
-                        <div className="flex items-center gap-2 text-yellow-500 justify-center">
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                        </div>
-                      ) : scan.status === "completed" ? (
-                        <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
-                          <CheckCircle2 className="h-5 w-5" />
-                        </div>
-                      ) : scan.status === "stopped" ? (
-                        <div className="flex items-center gap-2 text-destructive justify-center">
-                          <XCircle className="h-5 w-5" />
-                        </div>
-                      ) : scan.status === "cancelled" ? (
-                        <div className="flex items-center gap-2 text-destructive justify-center">
-                          <XCircle className="h-5 w-5" />
-                        </div>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>
-                      {(scan.status === "completed" ||
-                        scan.status === "stopped") &&
-                      scan.completedAt
-                        ? (() => {
-                            const durationMs =
-                              new Date(scan.completedAt).getTime() -
-                              new Date(scan.createdAt).getTime();
-                            const totalSeconds = Math.floor(durationMs / 1000);
-                            const hours = Math.floor(totalSeconds / 3600);
-                            const minutes = Math.floor(
-                              (totalSeconds % 3600) / 60
-                            );
-                            const seconds = totalSeconds % 60;
-
-                            const formattedHours = hours > 0 ? `${hours}h` : "";
-                            const formattedMinutes =
-                              minutes > 0 ? `${minutes}m` : "";
-                            const formattedSeconds = `${String(
-                              seconds
-                            ).padStart(2, "0")}s`;
-
-                            return `${formattedHours}${formattedMinutes}${formattedSeconds}`;
-                          })()
-                        : scan.status === "running"
-                        ? (() => {
-                            const totalSeconds = liveDurations[scan.id] || 0;
-                            const hours = Math.floor(totalSeconds / 3600);
-                            const minutes = Math.floor(
-                              (totalSeconds % 3600) / 60
-                            );
-                            const seconds = totalSeconds % 60;
-
-                            const formattedHours = hours > 0 ? `${hours}h` : "";
-                            const formattedMinutes =
-                              minutes > 0 ? `${minutes}m` : "";
-                            const formattedSeconds = `${String(
-                              seconds
-                            ).padStart(2, "0")}s`;
-
-                            return `${formattedHours}${formattedMinutes}${formattedSeconds}`;
-                          })()
-                        : scan.status === "cancelled"
-                        ? `0s`
-                        : "⏳"}
-                    </TableCell>
-                    <TableCell>{scan.totalChecked || "-"}</TableCell>
-                    <TableCell>
-                      {scan.status === "running" ? (
-                        <div className="flex items-center text-primary justify-center">
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                        </div>
-                      ) : (
-                        <>
-                          {scan.brokenLinkErrors > 0 ? (
-                            <div className="flex items-center gap-2 text-destructive justify-center">
-                              <XCircle className="h-5 w-5" />
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
-                              <CheckCircle2 className="h-5 w-5" />
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {scan.brokenLinkErrors +
-                        (scan.externalLinksFound as number)}
-                    </TableCell>
-                    <TableCell>
-                      {scan.status === "running" ? (
+          </TableHeader>
+          <TableBody>
+            {paginatedData.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={10}
+                  className="text-center py-10 text-muted-foreground"
+                >
+                  No scans yet. Click the + button below to start your first
+                  scan.
+                </TableCell>
+              </TableRow>
+            ) : (
+              paginatedData
+                .sort(
+                  (a, b) =>
+                    new Date(b.createdAt).getTime() -
+                    new Date(a.createdAt).getTime()
+                )
+                .map((scan) => (
+                  <Fragment key={scan.id}>
+                    <TableRow
+                      key={scan.id}
+                      className={`${
+                        scan.status === "running"
+                          ? "animate-glow bg-background"
+                          : ""
+                      } transition-all rounded-md`}
+                      onClick={() =>
+                        setExpandedScanId(
+                          scan.id === expandedScanId ? null : scan.id
+                        )
+                      }
+                    >
+                      <TableCell className="w-12">
                         <Button
-                          size="sm"
+                          size="icon"
                           variant="ghost"
-                          className="hover:!bg-transparent"
-                          onClick={async (e) => {
-                            e.stopPropagation(); // prevent row toggle
-                            try {
-                              await fetch(
-                                `${BACKEND_URL}/stop-scan/${scan.id}`,
-                                {
-                                  method: "POST",
-                                }
-                              );
-                              toast.success("Scan stopping...");
-                            } catch {
-                              toast.error("Failed to stop scan");
-                            }
-                          }}
-                        >
-                          <StopCircle className="text-destructive !h-6 !w-6" />
-                        </Button>
-                      ) : scan.status === "queued" ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="hover:!bg-transparent"
-                          onClick={async (e) => {
-                            e.stopPropagation(); // prevent row toggle
-                            try {
-                              await fetch(
-                                `${BACKEND_URL}/cancel-scan/${scan.id}`,
-                                {
-                                  method: "POST",
-                                }
-                              );
-                              toast.success("Scan cancelled.");
-                            } catch {
-                              toast.error("Failed to cancel scan");
-                            }
-                          }}
-                        >
-                          <XCircle className="text-destructive !h-6 !w-6" />
-                        </Button>
-                      ) : (
-                        <Button
-                          variant={"ghost"}
-                          className="hover:!bg-transparent"
-                          onClick={async (e) => {
+                          className="hover:bg-transparent"
+                          onClick={(e) => {
                             e.stopPropagation();
-                            e.preventDefault();
-                            await handleStartScan(scan.storeUrl);
+                            setExpandedScanId(
+                              scan.id === expandedScanId ? null : scan.id
+                            );
                           }}
                         >
-                          <IconRefresh className="text-primary !h-6 !w-6" />
+                          {expandedScanId === scan.id ? (
+                            <ChevronUp className="w-4 h-4 hover:bg-transparent" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 hover:bg-transparent" />
+                          )}
                         </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                  {expandedScanId === scan.id && (
-                    <TableRow>
-                      <TableCell colSpan={10}>
-                        {/**Scan Logs Here */}
-                        <ScanLogs scanId={scan.id} />
+                      </TableCell>
+                      <TableCell className="whitespace-normal break-all max-w-[250px]">
+                        <Link href={scan.storeUrl} target="_blank">
+                          {scan.storeName}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="whitespace-normal break-all max-w-[150px]">
+                        <Link href={scan.storeUrl} target="_blank">
+                          {scan.storeUrl}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{scan.scans}</TableCell>
+                      <TableCell>
+                        {scan.status === "running" ? (
+                          <div className="flex items-center text-primary justify-center">
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                          </div>
+                        ) : scan.status === "queued" ? (
+                          <div className="flex items-center gap-2 text-yellow-500 justify-center">
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                          </div>
+                        ) : scan.status === "completed" ? (
+                          <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                            <CheckCircle2 className="h-5 w-5" />
+                          </div>
+                        ) : scan.status === "stopped" ? (
+                          <div className="flex items-center gap-2 text-destructive justify-center">
+                            <XCircle className="h-5 w-5" />
+                          </div>
+                        ) : scan.status === "cancelled" ? (
+                          <div className="flex items-center gap-2 text-destructive justify-center">
+                            <XCircle className="h-5 w-5" />
+                          </div>
+                        ) : null}
+                      </TableCell>
+                      <TableCell>
+                        {(scan.status === "completed" ||
+                          scan.status === "stopped") &&
+                        scan.completedAt
+                          ? (() => {
+                              const durationMs =
+                                new Date(scan.completedAt).getTime() -
+                                new Date(scan.createdAt).getTime();
+                              const totalSeconds = Math.floor(
+                                durationMs / 1000
+                              );
+                              const hours = Math.floor(totalSeconds / 3600);
+                              const minutes = Math.floor(
+                                (totalSeconds % 3600) / 60
+                              );
+                              const seconds = totalSeconds % 60;
+                              const formattedHours =
+                                hours > 0 ? `${hours}h` : "";
+                              const formattedMinutes =
+                                minutes > 0 ? `${minutes}m` : "";
+                              const formattedSeconds = `${String(
+                                seconds
+                              ).padStart(2, "0")}s`;
+                              return `${formattedHours}${formattedMinutes}${formattedSeconds}`;
+                            })()
+                          : scan.status === "running"
+                          ? (() => {
+                              const totalSeconds = liveDurations[scan.id] || 0;
+                              const hours = Math.floor(totalSeconds / 3600);
+                              const minutes = Math.floor(
+                                (totalSeconds % 3600) / 60
+                              );
+                              const seconds = totalSeconds % 60;
+                              const formattedHours =
+                                hours > 0 ? `${hours}h` : "";
+                              const formattedMinutes =
+                                minutes > 0 ? `${minutes}m` : "";
+                              const formattedSeconds = `${String(
+                                seconds
+                              ).padStart(2, "0")}s`;
+                              return `${formattedHours}${formattedMinutes}${formattedSeconds}`;
+                            })()
+                          : scan.status === "cancelled"
+                          ? `0s`
+                          : "⏳"}
+                      </TableCell>
+                      <TableCell>{scan.totalChecked || "-"}</TableCell>
+                      <TableCell>
+                        {scan.status === "running" ? (
+                          <div className="flex items-center text-primary justify-center">
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                          </div>
+                        ) : (
+                          <>
+                            {scan.brokenLinkErrors > 0 ? (
+                              <div className="flex items-center gap-2 text-destructive justify-center">
+                                <XCircle className="h-5 w-5" />
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                                <CheckCircle2 className="h-5 w-5" />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {scan.brokenLinkErrors +
+                          (scan.externalLinksFound as number)}
+                      </TableCell>
+                      <TableCell>
+                        {scan.status === "running" ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="hover:!bg-transparent"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                await fetch(
+                                  `${BACKEND_URL}/stop-scan/${scan.id}`,
+                                  { method: "POST" }
+                                );
+                                toast.success("Scan stopping...");
+                              } catch {
+                                toast.error("Failed to stop scan");
+                              }
+                            }}
+                          >
+                            <StopCircle className="text-destructive !h-6 !w-6" />
+                          </Button>
+                        ) : scan.status === "queued" ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="hover:!bg-transparent"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              try {
+                                await fetch(
+                                  `${BACKEND_URL}/cancel-scan/${scan.id}`,
+                                  { method: "POST" }
+                                );
+                                toast.success("Scan cancelled.");
+                              } catch {
+                                toast.error("Failed to cancel scan");
+                              }
+                            }}
+                          >
+                            <XCircle className="text-destructive !h-6 !w-6" />
+                          </Button>
+                        ) : (
+                          <Button
+                            variant={"ghost"}
+                            className="hover:!bg-transparent"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              setRestartingScanId(scan.id);
+                              await handleStartScan(scan.storeUrl);
+                            }}
+                          >
+                            <IconRefresh className="text-primary !h-6 !w-6" />
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
-                  )}
-                </Fragment>
-              ))
-          )}
-        </TableBody>
-      </Table>
+                    {expandedScanId === scan.id && (
+                      <TableRow>
+                        {/* Ensure the ScanLogs content does not force the table to expand */}
+                        <TableCell colSpan={10} className="w-full">
+                          <ScanLogs scanId={scan.id} />
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
       {totalPages > 1 && (
         <div className="flex justify-center items-center mt-6 gap-2 flex-wrap">
@@ -537,6 +541,21 @@ export default function Page() {
               {loading ? "Starting..." : "Start Scan"}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!restartingScanId}
+        onOpenChange={() => setRestartingScanId(null)}
+      >
+        <DialogContent className="flex flex-col items-center justify-center gap-4">
+          <VisuallyHidden>
+            <DialogTitle>Restarting Scan</DialogTitle>
+          </VisuallyHidden>
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <p className="text-center text-sm">
+            Restarting scan for {storeUrl}...
+          </p>
         </DialogContent>
       </Dialog>
     </div>
