@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
 import axios from "axios";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -15,11 +14,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { IgnoredBrokenLink, IgnoredExternalLink } from "@prisma/client";
 
 const Page = () => {
-  // Get user session (adjust if needed)
-  const { data: session } = useSession();
-
   // State for external links
   const [externalLink, setExternalLink] = useState("");
   const [externalLinks, setExternalLinks] = useState<string[]>([]);
@@ -35,9 +32,11 @@ const Page = () => {
           axios.get("/api/ignore-link/broken"),
         ]);
 
-        setExternalLinks(externalRes.data.map((l: any) => l.url));
-        setBrokenLinks(brokenRes.data.map((l: any) => l.url));
-      } catch (err) {
+        setExternalLinks(
+          externalRes.data.map((l: IgnoredExternalLink) => l.url)
+        );
+        setBrokenLinks(brokenRes.data.map((l: IgnoredBrokenLink) => l.url));
+      } catch {
         toast.error("Failed to fetch ignore links");
       }
     };
@@ -54,8 +53,7 @@ const Page = () => {
       setBrokenLinks((prev) => [...prev, trimmed]);
       setBrokenLink("");
       toast.success("Broken link added");
-    } catch (err) {
-      console.error(err);
+    } catch {
       toast.error("Failed to add broken link");
     }
   };
@@ -65,8 +63,7 @@ const Page = () => {
       await axios.delete("/api/ignore-link/external", { data: { url: link } });
       setExternalLinks((prev) => prev.filter((l) => l !== link));
       toast.success("External link removed");
-    } catch (err) {
-      console.error(err);
+    } catch {
       toast.error("Failed to remove external link");
     }
   };
@@ -76,8 +73,7 @@ const Page = () => {
       await axios.delete("/api/ignore-link/broken", { data: { url: link } });
       setBrokenLinks((prev) => prev.filter((l) => l !== link));
       toast.success("Broken link removed");
-    } catch (err) {
-      console.error(err);
+    } catch {
       toast.error("Failed to remove broken link");
     }
   };
@@ -91,8 +87,7 @@ const Page = () => {
       setExternalLinks((prev) => [...prev, trimmed]);
       setExternalLink("");
       toast.success("External link added");
-    } catch (err) {
-      console.error(err);
+    } catch {
       toast.error("Failed to add external link");
     }
   };
