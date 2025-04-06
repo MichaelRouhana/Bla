@@ -85,6 +85,9 @@ model Scan {
   scans                                                       Int                                         @default(1)
   externalLinks                                               ExternalLink[]
   externalLinksFound                                          Int?
+  totalCrawled                                                Int?
+  pagesFound                                                  Int?
+  
 
   createdAt                                                   DateTime                                    @default(now())
 

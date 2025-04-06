@@ -4,12 +4,13 @@ import prisma from "@/lib/prisma";
 export async function POST(req: NextRequest) {
   const { url } = await req.json();
   if (!url) return NextResponse.json({ error: "Missing URL" }, { status: 400 });
+  const finalUrl = url.replace(/^https?:\/\//, "");
 
   try {
     await prisma.ignoredExternalLink.upsert({
-      where: { url },
+      where: { url: finalUrl },
       update: {},
-      create: { url },
+      create: { url: finalUrl },
     });
     return NextResponse.json({ success: true });
   } catch (error) {

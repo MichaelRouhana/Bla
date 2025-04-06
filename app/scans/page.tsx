@@ -41,6 +41,7 @@ import Link from "next/link";
 import { BACKEND_URL } from "@/lib/config";
 import socket from "@/lib/socket";
 import ScanLogs from "@/components/ScanLogs";
+import { Progress } from "@/components/ui/progress";
 
 export default function Page() {
   const [storeUrl, setStoreUrl] = useState("");
@@ -226,6 +227,7 @@ export default function Page() {
               <TableHead>Scan Status</TableHead>
               <TableHead>Duration</TableHead>
               <TableHead>Links</TableHead>
+              <TableHead>Pages</TableHead>
               <TableHead>Result</TableHead>
               <TableHead>Errors</TableHead>
               <TableHead>Action</TableHead>
@@ -365,6 +367,9 @@ export default function Page() {
                       </TableCell>
                       <TableCell>{scan.totalChecked || "-"}</TableCell>
                       <TableCell>
+                        {scan.totalCrawled || "-"}/{scan.pagesFound || "-"}
+                      </TableCell>
+                      <TableCell>
                         {scan.status === "running" ? (
                           <div className="flex items-center text-primary justify-center">
                             <Loader2 className="h-5 w-5 animate-spin" />
@@ -445,12 +450,55 @@ export default function Page() {
                       </TableCell>
                     </TableRow>
                     {expandedScanId === scan.id && (
-                      <TableRow>
-                        {/* Ensure the ScanLogs content does not force the table to expand */}
-                        <TableCell colSpan={10} className="w-full">
-                          <ScanLogs scanId={scan.id} />
-                        </TableCell>
-                      </TableRow>
+                      <>
+                        {scan.status === "running" && (
+                          <TableRow>
+                            <TableCell colSpan={11}>
+                              <div className="mb-2 space-y-2 px-4">
+                                <p className="text-sm font-medium text-muted-foreground">
+                                  Scanning in progress...
+                                </p>
+                                <Progress
+                                  value={
+                                    scan.pagesFound &&
+                                    scan.pagesFound > 0 &&
+                                    scan.totalCrawled != null
+                                      ? Math.min(
+                                          (scan.totalCrawled /
+                                            scan.pagesFound) *
+                                            100,
+                                          100
+                                        )
+                                      : undefined
+                                  }
+                                  className="h-2 bg-white/10 [&>div]:bg-primary"
+                                />
+                                <div className="text-xs text-muted-foreground text-right">
+                                  {scan.pagesFound &&
+                                  scan.pagesFound > 0 &&
+                                  scan.totalCrawled != null
+                                    ? `${scan.totalCrawled} / ${
+                                        scan.pagesFound
+                                      } pages (${Math.min(
+                                        Math.round(
+                                          (scan.totalCrawled /
+                                            scan.pagesFound) *
+                                            100
+                                        ),
+                                        100
+                                      )}%)`
+                                    : "Discovering pages..."}
+                                </div>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                        <TableRow>
+                          <TableCell colSpan={11} className="w-full">
+                            <ScanLogs scanId={scan.id} />
+                          </TableCell>
+                        </TableRow>
+                      </>
                     )}
                   </Fragment>
                 ))
