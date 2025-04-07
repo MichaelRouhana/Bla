@@ -12,7 +12,7 @@ const updates = [
   {
     title: "Notifications System",
     description:
-      "Stay informed with real-time push notifications, unread message badges, and a 'Mark All as Read' feature.",
+      "Stay informed with real-time push notifications, unread message badges.",
     date: "March 30, 2025",
   },
   {
@@ -24,7 +24,7 @@ const updates = [
   {
     title: "Accurate Progress Tracking",
     description:
-      "Scan progress is now calculated based on pages crawled vs. total pages—giving you a clearer view of what's happening.",
+      "Scan progress is now calculated based on pages crawled vs. total pages—giving you a clearer view of what is happening.",
     date: "April 7, 2025",
   },
 ];
@@ -64,7 +64,7 @@ export default function GetHelpPage() {
         <Separator className="my-6" />
         <h2 className="text-lg font-semibold mb-2">Need more help?</h2>
         <p className="text-sm text-muted-foreground mb-4">
-          If you're experiencing issues or have suggestions, feel free to reach
+          If you are experiencing issues or have suggestions, feel free to reach
           out to our team.
         </p>
       </div>
