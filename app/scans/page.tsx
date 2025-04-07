@@ -137,6 +137,8 @@ export default function Page() {
                   brokenLinkErrors:
                     data.brokenLinkErrors ?? scan.brokenLinkErrors,
                   totalChecked: data.totalChecked ?? scan.totalChecked,
+                  totalCrawled: data.totalCrawled ?? scan.totalCrawled,
+                  pagesFound: data.pagesFound ?? scan.pagesFound,
                   createdAt: data.createdAt
                     ? new Date(data.createdAt)
                     : scan.createdAt,
@@ -237,7 +239,7 @@ export default function Page() {
             {paginatedData.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={10}
+                  colSpan={11}
                   className="text-center py-10 text-muted-foreground"
                 >
                   No scans yet. Click the + button below to start your first
@@ -376,7 +378,9 @@ export default function Page() {
                           </div>
                         ) : (
                           <>
-                            {scan.brokenLinkErrors > 0 ? (
+                            {scan.brokenLinkErrors +
+                              (scan.externalLinksFound || 0) >
+                            0 ? (
                               <div className="flex items-center gap-2 text-destructive justify-center">
                                 <XCircle className="h-5 w-5" />
                               </div>

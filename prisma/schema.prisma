@@ -105,6 +105,7 @@ model BrokenLink {
 
   brokenUrl                                                   String                 
   errorCode                                                   String                  
+  occurrenceCount                                              Int                                         @default(1)
 
   occurrences                                                 BrokenLinkOccurrence[] 
 
@@ -130,6 +131,7 @@ model ExternalLink {
 
   externalUrl                                                 String
   occurrences                                                 ExternalLinkOccurrence[]
+  occurrenceCount                                              Int                                         @default(1)
 
   createdAt                                                   DateTime                                    @default(now())
 }

@@ -87,7 +87,7 @@ export default function ScanLogs({ scanId }: { scanId: string }) {
                         {link.brokenUrl}
                       </p>
                       <span className="text-xs text-muted-foreground">
-                        ({link.occurrences.length} pages)
+                        ({link.occurrenceCount} pages)
                       </span>
                     </div>
                   </div>
@@ -159,7 +159,7 @@ export default function ScanLogs({ scanId }: { scanId: string }) {
                         {link.externalUrl}
                       </p>
                       <span className="text-xs text-muted-foreground">
-                        ({link.occurrences.length} pages)
+                        ({link.occurrenceCount} pages)
                       </span>
                     </div>
                   </div>
