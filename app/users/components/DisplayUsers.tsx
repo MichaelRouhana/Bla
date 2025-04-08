@@ -272,6 +272,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
                     name: editingUser.name,
+                    email: editingUser.email,
                     credits: editingUser.credits,
                   }),
                 });
