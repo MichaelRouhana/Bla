@@ -1,19 +1,40 @@
 import { withAuth } from "next-auth/middleware";
+import { hasPermission } from "./utils/permissions";
+
+const protectedRoutes = {
+  "/users": ["user:create"],
+  "/config": ["user:delete"],
+};
 
 export default withAuth({
   pages: {
-    signIn: "/", // Redirect unauthenticated users to the sign-in page
+    signIn: "/",
+  },
+  callbacks: {
+    authorized: ({ req, token }) => {
+      if (!token) return false;
+
+      const pathname = req.nextUrl.pathname;
+
+      for (const [prefix, requiredPermissions] of Object.entries(
+        protectedRoutes
+      )) {
+        if (pathname.startsWith(prefix)) {
+          const userPermissions = (token.permissions as string[]) || [];
+          return hasPermission(userPermissions, requiredPermissions, "any");
+        }
+      }
+
+      return true;
+    },
   },
 });
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
-    "/profile/:path*",
-    "/expenses/:path*",
-    "/transactions/:path*",
-    "/savings/:path*",
-    "/categories/:path*",
     "/scans/:path*",
+    "/topup/:path*",
+    "/users/:path*",
+    "/config/:path*",
   ],
 };

@@ -28,8 +28,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  CircleArrowLeft,
-  CircleArrowRight,
   Loader2,
   Plus,
   StopCircle,
@@ -43,28 +41,27 @@ import socket from "@/lib/socket";
 import ScanLogs from "@/components/ScanLogs";
 import { Progress } from "@/components/ui/progress";
 
+interface ScanWithCount extends Scan {
+  _count: {
+    brokenLinks: number;
+    externalLinks: number;
+  };
+}
+
 export default function Page() {
   const [storeUrl, setStoreUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const { data: session } = useSession();
-  const [scans, setScans] = useState<Scan[]>([]);
+  const [scans, setScans] = useState<ScanWithCount[]>([]);
   const [expandedScanId, setExpandedScanId] = useState<string | null>(null);
-  const scansRef = useRef<Scan[]>([]);
+  const scansRef = useRef<ScanWithCount[]>([]);
   scansRef.current = scans;
+  const [filterQuery, setFilterQuery] = useState("");
 
-  const [currentPage, setCurrentPage] = useState<number>(1);
   const [liveDurations, setLiveDurations] = useState<Record<string, number>>(
     {}
   );
   const [restartingScanId, setRestartingScanId] = useState<string | null>(null);
-  const pageSize = 5;
-
-  const paginatedData = scans.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
-
-  const totalPages = Math.ceil(scans.length / pageSize);
 
   const dialogTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -185,61 +182,91 @@ export default function Page() {
     return () => clearInterval(interval);
   }, []); // <- run ONCE, do not depend on scans
 
-  function getPaginationRange(
-    current: number,
-    total: number
-  ): (number | string)[] {
-    const delta = 2; // number of pages around the current one
-    const range: (number | string)[] = [];
-    const rangeWithDots: (number | string)[] = [];
-
-    for (let i = 1; i <= total; i++) {
-      if (
-        i === 1 ||
-        i === total ||
-        (i >= current - delta && i <= current + delta)
-      ) {
-        range.push(i);
-      }
-    }
-
-    let prev: number | null = null;
-    for (const i of range) {
-      if (prev !== null && typeof i === "number" && i - prev > 1) {
-        rangeWithDots.push("...");
-      }
-      rangeWithDots.push(i);
-      if (typeof i === "number") prev = i;
-    }
-
-    return rangeWithDots;
-  }
-
   return (
     <div>
       <PushSetup />
       <div className="overflow-x-auto">
+        <Dialog>
+          <div className="relative mt-2 mb-4 flex justify-between flex-wrap items-center gap-2 mx-6">
+            <div className="flex items-center gap-2">
+              <DialogTrigger asChild>
+                <Button
+                  ref={dialogTriggerRef}
+                  className="rounded-full h-12 w-12 p-0 shadow-md"
+                  variant="default"
+                >
+                  <Plus className="h-6 w-6" />
+                </Button>
+              </DialogTrigger>
+            </div>
+            <Input
+              placeholder="Filter by store name..."
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              className="w-64"
+            />
+          </div>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Start a new scan</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="storeUrl">Shopify Store URL</Label>
+                <Input
+                  id="storeUrl"
+                  placeholder="https://example.myshopify.com"
+                  value={storeUrl}
+                  onChange={(e) => setStoreUrl(e.target.value)}
+                />
+              </div>
+              <Button
+                onClick={() => handleStartScan()}
+                disabled={loading}
+                className="w-full"
+              >
+                {loading ? "Starting..." : "Start Scan"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog
+          open={!!restartingScanId}
+          onOpenChange={() => setRestartingScanId(null)}
+        >
+          <DialogContent className="flex flex-col items-center justify-center gap-4">
+            <VisuallyHidden>
+              <DialogTitle>Restarting Scan</DialogTitle>
+            </VisuallyHidden>
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <p className="text-center text-sm">
+              Restarting scan for {storeUrl}...
+            </p>
+          </DialogContent>
+        </Dialog>
         <Table className="w-full table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-12" />
-              <TableHead className="max-w-[250px]">Store Name</TableHead>
-              <TableHead className="max-w-[150px]">URL</TableHead>
-              <TableHead>Scans</TableHead>
-              <TableHead>Scan Status</TableHead>
-              <TableHead>Duration</TableHead>
-              <TableHead>Links</TableHead>
-              <TableHead>Pages</TableHead>
-              <TableHead>Result</TableHead>
-              <TableHead>Errors</TableHead>
-              <TableHead>Action</TableHead>
+              <TableHead className="w-[48px]" />
+              <TableHead className="w-[220px]">Store Name</TableHead>
+              <TableHead className="w-[180px]">URL</TableHead>
+              <TableHead className="w-[60px]">Scans</TableHead>
+              <TableHead className="w-[60px]">Status</TableHead>
+              <TableHead className="w-[80px]">Duration</TableHead>
+              <TableHead className="w-[60px]">Links</TableHead>
+              <TableHead className="w-[80px]">Pages</TableHead>
+              <TableHead className="w-[60px]">Result</TableHead>
+              <TableHead className="w-[60px]">Errors</TableHead>
+              <TableHead className="w-[180px]">Date</TableHead>
+              <TableHead className="w-[60px]">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {paginatedData.length === 0 ? (
+            {scans.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={11}
+                  colSpan={12}
                   className="text-center py-10 text-muted-foreground"
                 >
                   No scans yet. Click the + button below to start your first
@@ -247,7 +274,12 @@ export default function Page() {
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedData
+              scans
+                .filter((scan) =>
+                  scan.storeName
+                    ?.toLowerCase()
+                    .includes(filterQuery.toLowerCase())
+                )
                 .sort(
                   (a, b) =>
                     new Date(b.createdAt).getTime() -
@@ -393,8 +425,17 @@ export default function Page() {
                         )}
                       </TableCell>
                       <TableCell>
-                        {scan.brokenLinkErrors +
-                          (scan.externalLinksFound as number)}
+                        {scan._count.brokenLinks + scan._count.externalLinks}
+                      </TableCell>
+                      <TableCell className="max-w-[150px]">
+                        {new Date(scan.createdAt).toLocaleString("en-US", {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: false,
+                        })}
                       </TableCell>
                       <TableCell>
                         {scan.status === "running" ? (
@@ -457,7 +498,7 @@ export default function Page() {
                       <>
                         {scan.status === "running" && (
                           <TableRow>
-                            <TableCell colSpan={11}>
+                            <TableCell colSpan={12}>
                               <div className="mb-2 space-y-2 px-4">
                                 <p className="text-sm font-medium text-muted-foreground">
                                   Scanning in progress...
@@ -498,7 +539,7 @@ export default function Page() {
                           </TableRow>
                         )}
                         <TableRow>
-                          <TableCell colSpan={11} className="w-full">
+                          <TableCell colSpan={12} className="w-full">
                             <ScanLogs scanId={scan.id} />
                           </TableCell>
                         </TableRow>
@@ -510,106 +551,6 @@ export default function Page() {
           </TableBody>
         </Table>
       </div>
-
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center mt-6 gap-2 flex-wrap">
-          <Button
-            variant="ghost"
-            className="p-0 flex items-center justify-center hover:!bg-transparent"
-            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-          >
-            <CircleArrowLeft
-              className={`${!(currentPage === 1) && "text-primary"} !h-8 !w-8`}
-            />
-          </Button>
-
-          {getPaginationRange(currentPage, totalPages).map((page, idx) =>
-            typeof page === "number" ? (
-              <Button
-                key={idx}
-                variant={page === currentPage ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCurrentPage(page)}
-                className="w-10"
-              >
-                {page}
-              </Button>
-            ) : (
-              <span key={idx} className="px-2 text-muted-foreground">
-                {page}
-              </span>
-            )
-          )}
-
-          <Button
-            variant="ghost"
-            className="p-0 flex items-center justify-center hover:!bg-transparent"
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-            }
-            disabled={currentPage === totalPages}
-          >
-            <CircleArrowRight
-              className={`${
-                !(currentPage === totalPages) && "text-primary"
-              } !h-8 !w-8`}
-            />
-          </Button>
-        </div>
-      )}
-
-      <Dialog>
-        <div className="relative mt-6 flex justify-start">
-          <DialogTrigger asChild>
-            <Button
-              ref={dialogTriggerRef}
-              className="rounded-full h-12 w-12 p-0 shadow-md"
-              variant="default"
-            >
-              <Plus className="h-6 w-6" />
-            </Button>
-          </DialogTrigger>
-        </div>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Start a new scan</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="storeUrl">Shopify Store URL</Label>
-              <Input
-                id="storeUrl"
-                placeholder="https://example.myshopify.com"
-                value={storeUrl}
-                onChange={(e) => setStoreUrl(e.target.value)}
-              />
-            </div>
-            <Button
-              onClick={() => handleStartScan()}
-              disabled={loading}
-              className="w-full"
-            >
-              {loading ? "Starting..." : "Start Scan"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={!!restartingScanId}
-        onOpenChange={() => setRestartingScanId(null)}
-      >
-        <DialogContent className="flex flex-col items-center justify-center gap-4">
-          <VisuallyHidden>
-            <DialogTitle>Restarting Scan</DialogTitle>
-          </VisuallyHidden>
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <p className="text-center text-sm">
-            Restarting scan for {storeUrl}...
-          </p>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

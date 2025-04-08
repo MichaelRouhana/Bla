@@ -13,6 +13,7 @@ export async function GET() {
 
     const users = await prisma.user.findMany({
       include: {
+        role: true,
         scans: true,
       },
     });

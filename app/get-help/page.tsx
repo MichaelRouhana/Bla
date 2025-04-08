@@ -27,6 +27,12 @@ const updates = [
       "Scan progress is now calculated based on pages crawled vs. total pages—giving you a clearer view of what is happening.",
     date: "April 7, 2025",
   },
+  {
+    title: "Save Scan Logs",
+    description:
+      "Scan logs are now saved once for each scan, so now you can re-visit the same scan without losing progress.",
+    date: "April 7, 2025",
+  },
 ];
 
 export default function GetHelpPage() {

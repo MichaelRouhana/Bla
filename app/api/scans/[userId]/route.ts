@@ -14,6 +14,14 @@ export async function GET(
     const scans = await prisma.scan.findMany({
       where: { userId: userId },
       orderBy: { createdAt: "desc" },
+      include: {
+        _count: {
+          select: {
+            brokenLinks: true,
+            externalLinks: true,
+          },
+        },
+      },
     });
 
     return NextResponse.json(scans);

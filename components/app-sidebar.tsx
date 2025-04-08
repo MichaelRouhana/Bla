@@ -28,6 +28,7 @@ import { useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { hasPermission } from "@/utils/permissions";
 
 const data = {
   user: {
@@ -51,13 +52,16 @@ const data = {
       title: "Users",
       url: "/users",
       icon: IconUsersGroup,
+      permissions: ["user:create"],
     },
     {
       title: "Configuration",
       url: "/config",
       icon: IconBraces,
+      permissions: ["user:delete"],
     },
   ],
+
   navSecondary: [
     {
       title: "Settings",
@@ -125,7 +129,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain
+          items={data.navMain.filter((item) =>
+            hasPermission(data.user.permissions, item.permissions)
+          )}
+        />
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

@@ -10,7 +10,7 @@ export default async function getAllUsers() {
     throw new Error("Not authenticated");
   }
 
-  const { roleName, permissions } = currentUser;
+  const { permissions } = currentUser;
 
   const authorized = hasPermission(permissions, requiredPermissions);
 

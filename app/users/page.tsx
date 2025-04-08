@@ -2,9 +2,10 @@ import getAllUsers from "@/actions/getAllUsers";
 import getCurrentUser from "@/actions/getCurrentUser";
 import Skeletons from "./components/Skeletons";
 import DisplayUsers from "./components/DisplayUsers";
+import { hasPermission } from "@/utils/permissions";
+import getCurrentUserRole from "@/actions/getCurrentUserRole";
 
 export default async function UsersPage() {
-  const users = await getAllUsers();
   const user = await getCurrentUser();
 
   if (!user) {
@@ -14,7 +15,14 @@ export default async function UsersPage() {
       </div>
     );
   }
+  const currentUserRole = await getCurrentUserRole();
+  if (!currentUserRole) return <>Loading...</>;
 
+  const { permissions } = currentUserRole;
+  const requiredPermissions = ["topup:send"];
+  const hasTopupPermission = hasPermission(permissions, requiredPermissions);
+  if (!hasTopupPermission) return <></>;
+  const users = await getAllUsers();
   if (!users) {
     return (
       <div className="p-8 space-y-4">

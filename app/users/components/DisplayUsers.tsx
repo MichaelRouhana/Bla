@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/table";
 import { Role, Scan, User } from "@prisma/client";
 import { Button } from "@/components/ui/button";
-import { CircleArrowLeft, CircleArrowRight, Plus } from "lucide-react";
+import { Pencil, Plus, Trash } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -33,47 +33,11 @@ interface DisplayUsersProps {
   users: UserWithScans[];
 }
 
-function getPaginationRange(
-  current: number,
-  total: number
-): (number | string)[] {
-  const delta = 2; // number of pages around the current one
-  const range: (number | string)[] = [];
-  const rangeWithDots: (number | string)[] = [];
-
-  for (let i = 1; i <= total; i++) {
-    if (
-      i === 1 ||
-      i === total ||
-      (i >= current - delta && i <= current + delta)
-    ) {
-      range.push(i);
-    }
-  }
-
-  let prev: number | null = null;
-  for (const i of range) {
-    if (prev !== null && typeof i === "number" && i - prev > 1) {
-      rangeWithDots.push("...");
-    }
-    rangeWithDots.push(i);
-    if (typeof i === "number") prev = i;
-  }
-
-  return rangeWithDots;
-}
-
 const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
-  const [currentPage, setCurrentPage] = useState<number>(1);
   const [userList, setUsers] = useState<UserWithScans[]>(users);
-  const pageSize = 10;
-
-  const paginatedData = userList.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
-
-  const totalPages = Math.ceil(userList.length / pageSize);
+  const [filterQuery, setFilterQuery] = useState("");
+  const [editingUser, setEditingUser] = useState<UserWithScans | null>(null);
+  const [deletingUser, setDeletingUser] = useState<UserWithScans | null>(null);
 
   // Inside component
   const [form, setForm] = useState({
@@ -134,142 +98,231 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
   };
 
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold mb-6 text-primary">All Users</h1>
-      <Table>
+    <div>
+      <div>
+        <Dialog>
+          <div className="relative mt-2 mb-4 flex justify-between flex-wrap items-center gap-2 mx-6">
+            <div className="flex items-center gap-2">
+              <DialogTrigger asChild>
+                <Button
+                  className="rounded-full h-12 w-12 p-0 shadow-md"
+                  variant="default"
+                >
+                  <Plus className="h-6 w-6" />
+                </Button>
+              </DialogTrigger>
+            </div>
+            <Input
+              placeholder="Filter by user name..."
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              className="w-64"
+            />
+          </div>
+          <DialogContent className="p-4">
+            <DialogHeader>
+              <DialogTitle>Create New User</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  placeholder="user@example.com"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  placeholder="username"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  placeholder="password"
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({ ...form, password: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="credits">Initial Credits</Label>
+                <Input
+                  id="credits"
+                  type="number"
+                  placeholder="e.g. 5"
+                  value={form.credits}
+                  onChange={(e) =>
+                    setForm({ ...form, credits: e.target.value })
+                  }
+                />
+              </div>
+              <Button
+                onClick={handleCreateUser}
+                disabled={creating}
+                className="w-full"
+              >
+                {creating ? "Creating..." : "Create User"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+      <Table className="table-fixed">
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>
             <TableHead>Email</TableHead>
             <TableHead>Credits</TableHead>
-            <TableHead>Scans</TableHead>
             <TableHead>Role</TableHead>
             <TableHead>Joined</TableHead>
+            <TableHead>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {paginatedData.map((user) => (
-            <TableRow key={user.id || user.email}>
-              <TableCell>{user.name || "—"}</TableCell>
-              <TableCell>{user.email}</TableCell>
-              <TableCell>{user.credits}</TableCell>
-              <TableCell>{user.scans ? user.scans.length : 0}</TableCell>
-              <TableCell>{user.role && user.role.name}</TableCell>
-              <TableCell>
-                {new Date(user.createdAt).toLocaleDateString()}
-              </TableCell>
-            </TableRow>
-          ))}
+          {userList
+            .filter((user) =>
+              user.name?.toLowerCase().includes(filterQuery.toLowerCase())
+            )
+            .sort(
+              (a, b) =>
+                new Date(a.createdAt).getTime() -
+                new Date(b.createdAt).getTime()
+            )
+            .map((user) => (
+              <TableRow key={user.id || user.email}>
+                <TableCell>{user.name || "—"}</TableCell>
+                <TableCell>{user.email}</TableCell>
+                <TableCell>{user.credits}</TableCell>
+                <TableCell>
+                  {user.role &&
+                    user.role.name[0] +
+                      user.role.name
+                        .toLowerCase()
+                        .substring(1)
+                        .replaceAll("_", " ")}
+                </TableCell>
+                <TableCell>
+                  {new Date(user.createdAt).toLocaleDateString()}
+                </TableCell>
+                <TableCell className="space-x-2">
+                  <Button variant="ghost" onClick={() => setEditingUser(user)}>
+                    <Pencil className="!h-6 !w-6 text-primary" />
+                  </Button>
+                  <Button variant="ghost" onClick={() => setDeletingUser(user)}>
+                    <Trash className="!h-6 !w-6 text-red-500" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
         </TableBody>
       </Table>
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center mt-6 gap-2 flex-wrap">
-          <Button
-            variant="ghost"
-            className="p-0 flex items-center justify-center hover:!bg-transparent"
-            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-          >
-            <CircleArrowLeft
-              className={`${!(currentPage === 1) && "text-primary"} !h-8 !w-8`}
-            />
-          </Button>
 
-          {getPaginationRange(currentPage, totalPages).map((page, idx) =>
-            typeof page === "number" ? (
-              <Button
-                key={idx}
-                variant={page === currentPage ? "default" : "outline"}
-                size="sm"
-                onClick={() => setCurrentPage(page)}
-                className="w-10"
-              >
-                {page}
-              </Button>
-            ) : (
-              <span key={idx} className="px-2 text-muted-foreground">
-                {page}
-              </span>
-            )
-          )}
-
-          <Button
-            variant="ghost"
-            className="p-0 flex items-center justify-center hover:!bg-transparent"
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-            }
-            disabled={currentPage === totalPages}
-          >
-            <CircleArrowRight
-              className={`${
-                !(currentPage === totalPages) && "text-primary"
-              } !h-8 !w-8`}
-            />
-          </Button>
-        </div>
-      )}
-
-      <Dialog>
-        <div className="relative mt-6 flex justify-start">
-          <DialogTrigger asChild>
-            <Button
-              className="rounded-full h-12 w-12 p-0 shadow-md"
-              variant="default"
-            >
-              <Plus className="h-6 w-6" />
-            </Button>
-          </DialogTrigger>
-        </div>
-
-        <DialogContent className="p-4">
+      <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create New User</DialogTitle>
+            <DialogTitle>Edit User</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                placeholder="user@example.com"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                placeholder="username"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                placeholder="password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="credits">Initial Credits</Label>
-              <Input
-                id="credits"
-                type="number"
-                placeholder="e.g. 5"
-                value={form.credits}
-                onChange={(e) => setForm({ ...form, credits: e.target.value })}
-              />
-            </div>
+          <div className="space-y-3">
+            <Label>Username</Label>
+            <Input
+              placeholder="Name"
+              value={editingUser?.name || ""}
+              onChange={(e) =>
+                setEditingUser((prev) =>
+                  prev ? { ...prev, name: e.target.value } : null
+                )
+              }
+            />
+            <Label>Credits</Label>
+            <Input
+              placeholder="Credits"
+              type="number"
+              value={editingUser?.credits || ""}
+              onChange={(e) =>
+                setEditingUser((prev) =>
+                  prev ? { ...prev, credits: parseInt(e.target.value) } : null
+                )
+              }
+            />
+            <Label>Email</Label>
+            <Input
+              placeholder="Email"
+              type="email"
+              value={editingUser?.email || ""}
+              onChange={(e) =>
+                setEditingUser((prev) =>
+                  prev ? { ...prev, email: e.target.value } : null
+                )
+              }
+            />
             <Button
-              onClick={handleCreateUser}
-              disabled={creating}
-              className="w-full"
+              onClick={async () => {
+                if (!editingUser) return;
+                const res = await fetch(`/api/users/${editingUser.id}`, {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    name: editingUser.name,
+                    credits: editingUser.credits,
+                  }),
+                });
+
+                if (!res.ok) {
+                  toast.error("Failed to update user");
+                  return;
+                }
+
+                toast.success("User updated");
+                setUsers((prev) =>
+                  prev.map((u) => (u.id === editingUser.id ? editingUser : u))
+                );
+                setEditingUser(null);
+              }}
             >
-              {creating ? "Creating..." : "Create User"}
+              Save
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!deletingUser} onOpenChange={() => setDeletingUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+          </DialogHeader>
+          <p>Are you sure you want to delete {deletingUser?.name}?</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDeletingUser(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                const res = await fetch(`/api/users/${deletingUser?.id}`, {
+                  method: "DELETE",
+                });
+
+                if (!res.ok) {
+                  toast.error("Failed to delete user");
+                  return;
+                }
+
+                toast.success("User deleted");
+                setUsers((prev) =>
+                  prev.filter((u) => u.id !== deletingUser?.id)
+                );
+                setDeletingUser(null);
+              }}
+            >
+              Delete
             </Button>
           </div>
         </DialogContent>
