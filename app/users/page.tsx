@@ -4,6 +4,7 @@ import Skeletons from "./components/Skeletons";
 import { hasPermission } from "@/utils/permissions";
 import getCurrentUserRole from "@/actions/getCurrentUserRole";
 import DisplayUsers from "./components/DisplayUsers";
+
 export default async function UsersPage() {
   const user = await getCurrentUser();
 

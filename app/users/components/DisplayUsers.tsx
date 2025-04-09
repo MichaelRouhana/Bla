@@ -49,7 +49,6 @@ type RawUserWithScans = Omit<UserWithScans, "id" | "role"> & {
 };
 
 const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
-  const { data: session } = useSession();
   const [userList, setUsers] = useState<UserWithScans[]>(users);
   const [filterQuery, setFilterQuery] = useState("");
   const [editingUser, setEditingUser] = useState<UserWithScans | null>(null);
@@ -68,8 +67,6 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    if (!session?.user.id) return;
-
     axios.get("/api/get-roles").then((res) => {
       const allRoles: Role[] = res.data;
       setRoles(allRoles);
@@ -80,7 +77,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
         setForm((prev) => ({ ...prev, roleId: userRole.id }));
       }
     });
-  }, [session?.user.id, form.roleId]);
+  }, [form.roleId]);
 
   useEffect(() => {
     if (!socket.connected) {
