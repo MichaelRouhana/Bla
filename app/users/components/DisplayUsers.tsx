@@ -39,6 +39,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
   const [filterQuery, setFilterQuery] = useState("");
   const [editingUser, setEditingUser] = useState<UserWithScans | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserWithScans | null>(null);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   // Inside component
   const [form, setForm] = useState({
@@ -90,6 +91,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
       }
 
       toast.success("User created!");
+      setCreateDialogOpen(false);
       setForm({ name: "", email: "", credits: "", password: "" });
     } catch {
       toast.error("Something went wrong");
@@ -101,7 +103,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
   return (
     <div>
       <div>
-        <Dialog>
+        <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
           <div className="relative mt-2 mb-4 flex justify-between flex-wrap items-center gap-2 mx-6">
             <div className="flex items-center gap-2">
               <DialogTrigger asChild>
