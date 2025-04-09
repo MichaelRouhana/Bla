@@ -42,7 +42,7 @@ import ScanLogs from "@/components/ScanLogs";
 import { Progress } from "@/components/ui/progress";
 
 interface ScanWithCount extends Scan {
-  _count: {
+  _count?: {
     brokenLinks: number;
     externalLinks: number;
   };
@@ -425,7 +425,8 @@ export default function Page() {
                         )}
                       </TableCell>
                       <TableCell>
-                        {scan._count.brokenLinks + scan._count.externalLinks}
+                        (scan._count?.brokenLinks || 0) +
+                        (scan._count?.externalLinks || 0)
                       </TableCell>
                       <TableCell className="max-w-[150px]">
                         {new Date(scan.createdAt).toLocaleString("en-US", {
