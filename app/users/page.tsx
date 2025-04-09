@@ -3,7 +3,7 @@ import getCurrentUser from "@/actions/getCurrentUser";
 import Skeletons from "./components/Skeletons";
 import { hasPermission } from "@/utils/permissions";
 import getCurrentUserRole from "@/actions/getCurrentUserRole";
-import DisplayUsers from "./components/DisplayUsers";
+import DisplayUsers from "./components/ClientDisplayUsers";
 
 export default async function UsersPage() {
   const user = await getCurrentUser();
