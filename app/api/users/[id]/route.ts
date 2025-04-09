@@ -1,5 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import bcrypt from "bcrypt";
+
+interface updateData {
+  name?: string;
+  email?: string;
+  credits?: number;
+  hashedPassword?: string;
+}
 
 export async function PATCH(
   req: Request,
@@ -7,11 +15,23 @@ export async function PATCH(
 ) {
   const id = (await context.params).id;
   const data = await req.json();
+  const { name, email, credits, password } = data;
+
+  const updatedData: updateData = {
+    name,
+    email,
+    credits,
+  };
+
+  if (password && password.trim().length > 0) {
+    const hashedPassword = await bcrypt.hash(password, 12);
+    updatedData.hashedPassword = hashedPassword;
+  }
 
   try {
     const updated = await prisma.user.update({
       where: { id },
-      data, // 👈 Apply the updates
+      data: updatedData,
     });
 
     return NextResponse.json(updated);

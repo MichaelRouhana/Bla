@@ -27,6 +27,7 @@ import socket from "@/lib/socket";
 interface UserWithScans extends User {
   scans: Scan[];
   role: Role | null;
+  password?: string;
 }
 
 interface DisplayUsersProps {
@@ -264,6 +265,16 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
                 )
               }
             />
+            <Label>Reset Password</Label>
+            <Input
+              placeholder="New Password"
+              type="text"
+              onChange={(e) =>
+                setEditingUser((prev) =>
+                  prev ? { ...prev, password: e.target.value } : null
+                )
+              }
+            />
             <Button
               onClick={async () => {
                 if (!editingUser) return;
@@ -274,6 +285,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
                     name: editingUser.name,
                     email: editingUser.email,
                     credits: editingUser.credits,
+                    password: editingUser.password,
                   }),
                 });
 

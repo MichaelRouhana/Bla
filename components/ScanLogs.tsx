@@ -22,6 +22,7 @@ import axios from "axios";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import socket from "@/lib/socket";
 
 interface BrokenLinkWithOccurrences extends BrokenLink {
   occurrences: BrokenLinkOccurrence[];
@@ -44,7 +45,13 @@ function getBadgeVariant(code: string) {
   }
 }
 
-export default function ScanLogs({ scanId }: { scanId: string }) {
+export default function ScanLogs({
+  scanId,
+  scanRunning,
+}: {
+  scanId: string;
+  scanRunning: boolean;
+}) {
   const [brokenLinks, setBrokenLinks] = useState<BrokenLinkWithOccurrences[]>(
     []
   );
@@ -62,6 +69,69 @@ export default function ScanLogs({ scanId }: { scanId: string }) {
       setExternalLinks(res.data.externalLinks || []);
     });
   }, [scanId]);
+
+  useEffect(() => {
+    if (!scanRunning) return;
+
+    socket.emit("join", { room: `scan-${scanId}` });
+
+    const handleNewBrokenLink = (newLink: BrokenLink) => {
+      setBrokenLinks((prev) => {
+        const exists = prev.find((l) => l.id === newLink.id);
+        if (exists) return prev;
+        return [...prev, { ...newLink, occurrences: [] }]; // <-- fix here
+      });
+    };
+
+    const handleNewExternalLink = (newLink: ExternalLink) => {
+      setExternalLinks((prev) => {
+        const exists = prev.find((l) => l.id === newLink.id);
+        if (exists) return prev;
+        return [...prev, { ...newLink, occurrences: [] }]; // <-- fix here
+      });
+    };
+
+    const handleExternalOccurrence = (occurrence: ExternalLinkOccurrence) => {
+      setExternalLinks((prev) =>
+        prev.map((link) =>
+          link.id === occurrence.externalLinkId
+            ? {
+                ...link,
+                occurrenceCount: link.occurrenceCount + 1,
+                occurrences: [...(link.occurrences || []), occurrence], // <-- defensive
+              }
+            : link
+        )
+      );
+    };
+
+    const handleBrokenOccurrence = (occurrence: BrokenLinkOccurrence) => {
+      setBrokenLinks((prev) =>
+        prev.map((link) =>
+          link.id === occurrence.brokenLinkId
+            ? {
+                ...link,
+                occurrenceCount: link.occurrenceCount + 1,
+                occurrences: [...(link.occurrences || []), occurrence], // <-- defensive
+              }
+            : link
+        )
+      );
+    };
+
+    socket.on("brokenlink:new", handleNewBrokenLink);
+    socket.on("externallink:new", handleNewExternalLink);
+    socket.on("brokenlink:occurrence", handleBrokenOccurrence);
+    socket.on("externallink:occurrence", handleExternalOccurrence);
+
+    return () => {
+      socket.off("brokenlink:new", handleNewBrokenLink);
+      socket.off("externallink:new", handleNewExternalLink);
+      socket.off("brokenlink:occurrence", handleBrokenOccurrence);
+      socket.off("externallink:occurrence", handleExternalOccurrence);
+      socket.emit("leave", { room: `scan-${scanId}` });
+    };
+  }, [scanId, scanRunning]);
 
   return (
     <>
