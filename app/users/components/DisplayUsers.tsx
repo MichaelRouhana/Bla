@@ -80,7 +80,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
         setForm((prev) => ({ ...prev, roleId: userRole.id }));
       }
     });
-  }, [session?.user.id]);
+  }, [session?.user.id, form.roleId]);
 
   useEffect(() => {
     if (!socket.connected) {
