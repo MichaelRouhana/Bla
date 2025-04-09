@@ -1,9 +1,14 @@
 import getAllUsers from "@/actions/getAllUsers";
 import getCurrentUser from "@/actions/getCurrentUser";
 import Skeletons from "./components/Skeletons";
-import DisplayUsers from "./components/DisplayUsers";
 import { hasPermission } from "@/utils/permissions";
 import getCurrentUserRole from "@/actions/getCurrentUserRole";
+import dynamic from "next/dynamic";
+
+// 💡 Dynamically import with ssr: false to force it as a client component
+const DisplayUsers = dynamic(() => import("./components/DisplayUsers"), {
+  ssr: false,
+});
 
 export default async function UsersPage() {
   const user = await getCurrentUser();
