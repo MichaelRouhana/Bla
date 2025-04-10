@@ -141,6 +141,11 @@ export default function Page() {
           ? data._id.toString()
           : data._id || data.id;
 
+      const createdAt = data.createdAt ? new Date(data.createdAt) : new Date();
+      const completedAt = data.completedAt
+        ? new Date(data.completedAt)
+        : undefined;
+
       setScans((prev) => {
         const exists = prev.some((scan) => scan.id === normalizedId);
 
@@ -157,28 +162,24 @@ export default function Page() {
                       data._count?.externalLinks ?? scan._count?.externalLinks,
                   },
                   status: data.status,
-                  completedAt: data.completedAt
-                    ? new Date(data.completedAt)
-                    : scan.completedAt,
+                  completedAt: completedAt ?? scan.completedAt,
+                  createdAt: createdAt,
                   brokenLinkErrors:
                     data.brokenLinkErrors ?? scan.brokenLinkErrors,
                   totalChecked: data.totalChecked ?? scan.totalChecked,
                   totalCrawled: data.totalCrawled ?? scan.totalCrawled,
                   pagesFound: data.pagesFound ?? scan.pagesFound,
-                  createdAt: data.createdAt
-                    ? new Date(data.createdAt)
-                    : scan.createdAt,
                 }
               : scan
           );
         } else {
-          // 🔥 Add new scan with correct id field
           return [
             {
               ...data,
               id: normalizedId,
+              createdAt,
+              completedAt,
               storeName: "N/A",
-              createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
             },
             ...prev,
           ];
@@ -218,13 +219,22 @@ export default function Page() {
       );
     };
 
+    const handleReconnect = () => {
+      console.log("Socket reconnected, syncing scans...");
+      axios.get(`/api/scans/${session.user.id}`).then((res) => {
+        setScans(res.data);
+      });
+    };
+
     socket.on("brokenlink:new", handleNewBrokenLink);
     socket.on("externallink:new", handleNewExternalLink);
+    socket.on("connect", handleReconnect);
 
     return () => {
       socket.off("scan:status");
       socket.off("brokenlink:new", handleNewBrokenLink);
       socket.off("externallink:new", handleNewExternalLink);
+      socket.off("connect", handleReconnect);
     };
   }, [session?.user.id]);
 
