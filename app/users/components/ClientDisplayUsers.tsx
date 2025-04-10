@@ -31,29 +31,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import axios from "axios";
+import { useSession } from "next-auth/react";
 
 interface UserWithScans extends User {
   scans: Scan[];
   role: Role | null;
   password?: string;
 }
-
-interface DisplayUsersProps {
-  users: UserWithScans[];
-}
-
 type RawUserWithScans = Omit<UserWithScans, "id" | "role"> & {
   _id: string;
   role: { _id: string; name: string } | null;
 };
 
-const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
-  const [userList, setUsers] = useState<UserWithScans[]>(users);
+const DisplayUsers = () => {
+  const [userList, setUsers] = useState<UserWithScans[]>([]);
   const [filterQuery, setFilterQuery] = useState("");
   const [editingUser, setEditingUser] = useState<UserWithScans | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserWithScans | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [roles, setRoles] = useState<Role[]>([]);
+  const { data: session } = useSession();
 
   // Inside component
   const [form, setForm] = useState({
@@ -64,6 +61,11 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
     roleId: "",
   });
   const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    if (!session?.user.id) return;
+    axios.get("/api/users").then((res) => setUsers(res.data));
+  }, [session]);
 
   useEffect(() => {
     axios.get("/api/get-roles").then((res) => {

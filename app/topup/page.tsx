@@ -1,25 +1,20 @@
-import getAllUsers from "@/actions/getAllUsers";
-import getCurrentUser from "@/actions/getCurrentUser";
-import { hasPermission } from "@/utils/permissions";
-import getCurrentUserRole from "@/actions/getCurrentUserRole";
+"use client";
+
+import { User } from "@prisma/client";
 import TopupForm from "./components/TopupForm";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import axios from "axios";
 
-export default async function TopupPage() {
-  const currentUserRole = await getCurrentUserRole();
-  if (!currentUserRole) return <>Loading...</>;
-  const { permissions } = currentUserRole;
-  const requiredPermissions = ["topup:send"];
-  const hasTopupPermission = hasPermission(permissions, requiredPermissions);
-  if (!hasTopupPermission)
-    return (
-      <div className="p-8 text-center text-red-600 font-semibold">
-        Please contact support to purchase more credits.
-      </div>
-    );
-  const users = await getAllUsers();
-  const user = await getCurrentUser();
+export default function TopupPage() {
+  const { data: session } = useSession();
+  const [users, setUsers] = useState<User[]>([]);
 
-  if (!user) return <>Loading...</>;
+  useEffect(() => {
+    if (!session?.user.id) return;
+
+    axios.get("/api/users").then((res) => setUsers(res.data));
+  }, [session?.user.id]);
 
   return <TopupForm users={users} />;
 }
