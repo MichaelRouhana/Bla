@@ -1,38 +1,185 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+interface LinkWithOccurrences {
+  id: string;
+  type: "broken" | "unauthorized" | "external";
+  url: string;
+  errorCode: string | null;
+  createdAt: Date;
+  occurrences: {
+    pageTitle: string;
+    pageUrl: string;
+    createdAt: Date;
+  }[];
+}
+
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ scanId: string }> }
 ) {
   try {
-    const scanId = (await context.params).scanId;
-
+    const { scanId } = await context.params;
     if (!scanId)
       return NextResponse.json({ error: "No scan ID" }, { status: 403 });
 
-    const brokenLinks = await prisma.brokenLink.findMany({
-      where: { scanId: scanId },
-      orderBy: { createdAt: "desc" },
-      include: {
-        occurrences: true,
-      },
-    });
+    const searchParams = req.nextUrl.searchParams;
+    const limit = 50;
+    const page = parseInt(searchParams.get("page") || "1");
+    const types = searchParams.getAll("type");
+    const all = searchParams.get("all") === "true";
+    const errorCode = searchParams.get("errorCode");
 
-    const externalLinks = await prisma.externalLink.findMany({
-      where: { scanId: scanId },
-      orderBy: { createdAt: "desc" },
-      include: {
-        occurrences: true,
-      },
-    });
+    const fetchBroken = types.includes("broken");
+    const fetchUnauthorized = types.includes("unauthorized");
+    const fetchExternal = types.includes("external");
 
-    return NextResponse.json({ brokenLinks, externalLinks });
-  } catch (error) {
-    console.log(error);
-    return NextResponse.json(
-      { error: "Failed to fetch Scans" },
-      { status: 500 }
+    // ✅ Return ALL 404 links (no pagination) — used for revalidation
+    if (all && fetchBroken && errorCode === "404") {
+      const links = await prisma.brokenLink.findMany({
+        where: { scanId, errorCode: "404" },
+        include: { occurrences: true },
+      });
+
+      return NextResponse.json({
+        links: links.map((link) => ({
+          id: link.id,
+          type: "broken",
+          url: link.brokenUrl,
+          errorCode: link.errorCode,
+          createdAt: link.createdAt,
+          occurrences: link.occurrences,
+        })),
+      });
+    }
+
+    // Regular paginated fetch below
+    const promises: Promise<LinkWithOccurrences[]>[] = [];
+    const totalCountPromises: Promise<number>[] = [];
+
+    if (fetchBroken) {
+      promises.push(
+        prisma.brokenLink
+          .findMany({
+            where: { scanId, errorCode: "404" },
+            orderBy: { createdAt: "desc" },
+            include: { occurrences: true },
+          })
+          .then((links) =>
+            links.map((link) => ({
+              id: link.id,
+              type: "broken",
+              url: link.brokenUrl,
+              errorCode: link.errorCode,
+              createdAt: link.createdAt,
+              occurrences: link.occurrences,
+            }))
+          )
+      );
+      totalCountPromises.push(
+        prisma.brokenLink.count({
+          where: { scanId, errorCode: "404" },
+        })
+      );
+    }
+
+    if (fetchUnauthorized) {
+      promises.push(
+        prisma.brokenLink
+          .findMany({
+            where: { scanId, NOT: { errorCode: "404" } },
+            orderBy: { createdAt: "desc" },
+            include: { occurrences: true },
+          })
+          .then((links) =>
+            links.map((link) => ({
+              id: link.id,
+              type: "unauthorized",
+              url: link.brokenUrl,
+              errorCode: link.errorCode,
+              createdAt: link.createdAt,
+              occurrences: link.occurrences,
+            }))
+          )
+      );
+      totalCountPromises.push(
+        prisma.brokenLink.count({
+          where: { scanId, NOT: { errorCode: "404" } },
+        })
+      );
+    }
+
+    if (fetchExternal) {
+      promises.push(
+        prisma.externalLink
+          .findMany({
+            where: { scanId },
+            orderBy: { createdAt: "desc" },
+            include: { occurrences: true },
+          })
+          .then((links) =>
+            links.map((link) => ({
+              id: link.id,
+              type: "external",
+              url: link.externalUrl,
+              errorCode: null,
+              createdAt: link.createdAt,
+              occurrences: link.occurrences,
+            }))
+          )
+      );
+      totalCountPromises.push(
+        prisma.externalLink.count({
+          where: { scanId },
+        })
+      );
+    }
+
+    const [resultsList, totalCounts] = await Promise.all([
+      Promise.all(promises),
+      Promise.all(totalCountPromises),
+    ]);
+
+    const allLinks = resultsList.flat();
+
+    const sorted = allLinks.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
+
+    const paginated = sorted.slice((page - 1) * limit, page * limit);
+    const total = totalCounts.reduce((acc, curr) => acc + curr, 0);
+
+    const totalCategoryCounts = await Promise.all([
+      prisma.brokenLink.count({
+        where: { scanId, errorCode: "404" },
+      }),
+      prisma.brokenLink.count({
+        where: {
+          scanId,
+          errorCode: {
+            not: "404",
+          },
+        },
+      }),
+      prisma.externalLink.count({
+        where: { scanId },
+      }),
+    ]);
+
+    return NextResponse.json({
+      links: paginated,
+      total,
+      stats: {
+        broken: totalCategoryCounts[0],
+        unauthorized: totalCategoryCounts[1],
+        external: totalCategoryCounts[2],
+      },
+      page,
+      limit,
+    });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 }

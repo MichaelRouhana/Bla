@@ -161,9 +161,9 @@ export function SiteHeader() {
                 </p>
               ) : (
                 <div className="flex flex-col gap-3">
-                  {notifications.map((n: Notification) => (
+                  {notifications.map((n: Notification, i: number) => (
                     <div
-                      key={n.id}
+                      key={`${String(n.id)}-${i}`}
                       className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                         !n.read
                           ? "bg-primary hover:bg-muted/60 border-border text-black hover:text-white"

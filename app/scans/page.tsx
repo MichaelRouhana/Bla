@@ -73,18 +73,6 @@ export default function Page() {
     setLoading(true);
 
     try {
-      const creditRes = await fetch("/api/credits/deduct", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: session?.user.id, amount: 1 }),
-      });
-
-      if (!creditRes.ok) {
-        const error = await creditRes.json();
-        toast.error(error?.error || "Insufficient credits");
-        return;
-      }
-
       const res = await fetch(`${BACKEND_URL}/start-scan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -119,7 +107,7 @@ export default function Page() {
         setRestartingScanId(null);
         if (!url) dialogTriggerRef.current?.click();
       } else {
-        toast.error("Failed to start scan");
+        toast.error(`Failed to start scan. ${res.text}`);
       }
     } catch {
       toast.error(
@@ -169,6 +157,7 @@ export default function Page() {
                   totalChecked: data.totalChecked ?? scan.totalChecked,
                   totalCrawled: data.totalCrawled ?? scan.totalCrawled,
                   pagesFound: data.pagesFound ?? scan.pagesFound,
+                  validating: data.validating ?? scan.validating,
                 }
               : scan
           );
@@ -274,7 +263,7 @@ export default function Page() {
                   className="rounded-full h-12 w-12 p-0 shadow-md"
                   variant="default"
                 >
-                  <Plus className="h-6 w-6" />
+                  <Plus className="!h-8 !w-8" />
                 </Button>
               </DialogTrigger>
             </div>
@@ -490,8 +479,8 @@ export default function Page() {
                           </div>
                         ) : (
                           <>
-                            {scan.brokenLinkErrors +
-                              (scan.externalLinksFound || 0) >
+                            {(scan._count?.brokenLinks || 0) +
+                              (scan._count?.externalLinks || 0) >
                             0 ? (
                               <div className="flex items-center gap-2 text-destructive justify-center">
                                 <XCircle className="h-5 w-5" />
@@ -522,7 +511,7 @@ export default function Page() {
                         {scan.status === "running" ? (
                           <Button
                             size="sm"
-                            variant="ghost"
+                            variant="secondary"
                             className="hover:!bg-transparent"
                             onClick={async (e) => {
                               e.stopPropagation();
@@ -542,7 +531,7 @@ export default function Page() {
                         ) : scan.status === "queued" ? (
                           <Button
                             size="sm"
-                            variant="ghost"
+                            variant="secondary"
                             className="hover:!bg-transparent"
                             onClick={async (e) => {
                               e.stopPropagation();
@@ -561,12 +550,12 @@ export default function Page() {
                           </Button>
                         ) : (
                           <Button
-                            variant={"ghost"}
+                            variant={"secondary"}
                             className="hover:!bg-transparent"
                             onClick={async (e) => {
                               e.stopPropagation();
                               e.preventDefault();
-                              setRestartingScanId(scan.id);
+                              setRestartingScanId(scan.storeUrl);
                               await handleStartScan(scan.storeUrl);
                             }}
                           >
@@ -575,7 +564,7 @@ export default function Page() {
                         )}
                       </TableCell>
                     </TableRow>
-                    {expandedScanId === scan.id && (
+                    {expandedScanId === scan.id ? (
                       <>
                         {scan.status === "running" && (
                           <TableRow>
@@ -622,13 +611,13 @@ export default function Page() {
                         <TableRow>
                           <TableCell colSpan={12} className="w-full">
                             <ScanLogs
-                              scanId={scan.id}
+                              scan={scan}
                               scanRunning={scan.status === "running"}
                             />
                           </TableCell>
                         </TableRow>
                       </>
-                    )}
+                    ) : null}
                   </Fragment>
                 ))
             )}

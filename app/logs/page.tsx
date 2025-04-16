@@ -181,6 +181,7 @@ const ScanLogsPage = () => {
             brokenLinkErrors: 0,
             externalLinksFound: 0,
             user: fallbackUser,
+            validating: false,
           };
 
           return [newScan, ...prevLogs.slice(0, PAGE_SIZE - 1)];
