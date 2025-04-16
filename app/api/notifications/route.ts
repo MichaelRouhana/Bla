@@ -15,6 +15,7 @@ export async function GET() {
     const notifications = await prisma.notification.findMany({
       where: { userId: userId },
       orderBy: { createdAt: "desc" },
+      take: 10,
     });
 
     return NextResponse.json(notifications);

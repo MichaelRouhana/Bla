@@ -4,6 +4,7 @@ import { hasPermission } from "./utils/permissions";
 const protectedRoutes = {
   "/users": ["user:create"],
   "/config": ["user:delete"],
+  "/logs": ["user:delete"],
 };
 
 export default withAuth({
@@ -36,5 +37,6 @@ export const config = {
     "/topup/:path*",
     "/users/:path*",
     "/config/:path*",
+    "/logs/:path*",
   ],
 };

@@ -42,7 +42,7 @@ import ScanLogs from "@/components/ScanLogs";
 import { Progress } from "@/components/ui/progress";
 
 interface ScanWithCount extends Scan {
-  _count: {
+  _count?: {
     brokenLinks: number;
     externalLinks: number;
   };
@@ -90,13 +90,32 @@ export default function Page() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: finalUrl,
-          user_id: session?.user.id, // Replace with real user ID
+          user_id: session?.user.id,
         }),
       });
 
       if (res.ok) {
         toast.success("Scan Started");
         setStoreUrl("");
+        setScans((prev) =>
+          prev.map((scan) =>
+            normalizeUrl(scan.storeUrl) === finalUrl
+              ? {
+                  ...scan,
+                  status: "running",
+                  completedAt: null,
+                  totalChecked: 0,
+                  totalCrawled: 0,
+                  pagesFound: 0,
+                  brokenLinkErrors: 0,
+                  _count: {
+                    brokenLinks: 0,
+                    externalLinks: 0,
+                  },
+                }
+              : scan
+          )
+        );
         setRestartingScanId(null);
         if (!url) dialogTriggerRef.current?.click();
       } else {
@@ -117,28 +136,39 @@ export default function Page() {
     socket.emit("join", { userId: session.user.id }); // join user-specific room
 
     socket.on("scan:status", (data) => {
-      const normalizedId = data._id.toString?.() ?? data.id;
+      const normalizedId =
+        typeof data._id === "object" && data._id !== null
+          ? data._id.toString()
+          : data._id || data.id;
+
+      const createdAt = data.createdAt ? new Date(data.createdAt) : new Date();
+      const completedAt = data.completedAt
+        ? new Date(data.completedAt)
+        : undefined;
 
       setScans((prev) => {
-        const existing = prev.find((s) => s.id === normalizedId);
+        const exists = prev.some((scan) => scan.id === normalizedId);
 
-        if (existing) {
+        if (exists) {
           return prev.map((scan) =>
             scan.id === normalizedId
               ? {
                   ...scan,
+                  storeName: data.storeName ?? scan.storeName,
+                  _count: {
+                    brokenLinks:
+                      data._count?.brokenLinks ?? scan._count?.brokenLinks,
+                    externalLinks:
+                      data._count?.externalLinks ?? scan._count?.externalLinks,
+                  },
                   status: data.status,
-                  completedAt: data.completedAt
-                    ? new Date(data.completedAt)
-                    : scan.completedAt,
+                  completedAt: completedAt ?? scan.completedAt,
+                  createdAt: createdAt,
                   brokenLinkErrors:
                     data.brokenLinkErrors ?? scan.brokenLinkErrors,
                   totalChecked: data.totalChecked ?? scan.totalChecked,
                   totalCrawled: data.totalCrawled ?? scan.totalCrawled,
                   pagesFound: data.pagesFound ?? scan.pagesFound,
-                  createdAt: data.createdAt
-                    ? new Date(data.createdAt)
-                    : scan.createdAt,
                 }
               : scan
           );
@@ -146,7 +176,10 @@ export default function Page() {
           return [
             {
               ...data,
-              id: normalizedId, // 👈 this is crucial
+              id: normalizedId,
+              createdAt,
+              completedAt,
+              storeName: "N/A",
             },
             ...prev,
           ];
@@ -154,8 +187,54 @@ export default function Page() {
       });
     });
 
+    const handleNewBrokenLink = (link: { scanId: string }) => {
+      setScans((prev) =>
+        prev.map((scan) =>
+          scan.id === link.scanId
+            ? {
+                ...scan,
+                _count: {
+                  brokenLinks: (scan._count?.brokenLinks || 0) + 1,
+                  externalLinks: scan._count?.externalLinks ?? 0,
+                },
+              }
+            : scan
+        )
+      );
+    };
+
+    const handleNewExternalLink = (link: { scanId: string }) => {
+      setScans((prev) =>
+        prev.map((scan) =>
+          scan.id === link.scanId
+            ? {
+                ...scan,
+                _count: {
+                  externalLinks: (scan._count?.externalLinks || 0) + 1,
+                  brokenLinks: scan._count?.brokenLinks ?? 0,
+                },
+              }
+            : scan
+        )
+      );
+    };
+
+    const handleReconnect = () => {
+      console.log("Socket reconnected, syncing scans...");
+      axios.get(`/api/scans/${session.user.id}`).then((res) => {
+        setScans(res.data);
+      });
+    };
+
+    socket.on("brokenlink:new", handleNewBrokenLink);
+    socket.on("externallink:new", handleNewExternalLink);
+    socket.on("connect", handleReconnect);
+
     return () => {
       socket.off("scan:status");
+      socket.off("brokenlink:new", handleNewBrokenLink);
+      socket.off("externallink:new", handleNewExternalLink);
+      socket.off("connect", handleReconnect);
     };
   }, [session?.user.id]);
 
@@ -241,7 +320,7 @@ export default function Page() {
             </VisuallyHidden>
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
             <p className="text-center text-sm">
-              Restarting scan for {storeUrl}...
+              Restarting scan for {restartingScanId}...
             </p>
           </DialogContent>
         </Dialog>
@@ -404,7 +483,8 @@ export default function Page() {
                         {scan.totalCrawled || "-"}/{scan.pagesFound || "-"}
                       </TableCell>
                       <TableCell>
-                        {scan.status === "running" ? (
+                        {scan.status === "running" ||
+                        scan.status === "queued" ? (
                           <div className="flex items-center text-primary justify-center">
                             <Loader2 className="h-5 w-5 animate-spin" />
                           </div>
@@ -425,7 +505,8 @@ export default function Page() {
                         )}
                       </TableCell>
                       <TableCell>
-                        {scan._count.brokenLinks + scan._count.externalLinks}
+                        {(scan._count?.brokenLinks || 0) +
+                          (scan._count?.externalLinks || 0)}
                       </TableCell>
                       <TableCell className="max-w-[150px]">
                         {new Date(scan.createdAt).toLocaleString("en-US", {
@@ -540,7 +621,10 @@ export default function Page() {
                         )}
                         <TableRow>
                           <TableCell colSpan={12} className="w-full">
-                            <ScanLogs scanId={scan.id} />
+                            <ScanLogs
+                              scanId={scan.id}
+                              scanRunning={scan.status === "running"}
+                            />
                           </TableCell>
                         </TableRow>
                       </>

@@ -23,21 +23,34 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import socket from "@/lib/socket";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import axios from "axios";
+import { useSession } from "next-auth/react";
 
 interface UserWithScans extends User {
   scans: Scan[];
   role: Role | null;
+  password?: string;
 }
+type RawUserWithScans = Omit<UserWithScans, "id" | "role"> & {
+  _id: string;
+  role: { _id: string; name: string } | null;
+};
 
-interface DisplayUsersProps {
-  users: UserWithScans[];
-}
-
-const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
-  const [userList, setUsers] = useState<UserWithScans[]>(users);
+const DisplayUsers = () => {
+  const [userList, setUsers] = useState<UserWithScans[]>([]);
   const [filterQuery, setFilterQuery] = useState("");
   const [editingUser, setEditingUser] = useState<UserWithScans | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserWithScans | null>(null);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const { data: session } = useSession();
 
   // Inside component
   const [form, setForm] = useState({
@@ -45,21 +58,64 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
     email: "",
     credits: "",
     password: "",
+    roleId: "",
   });
   const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    if (!session?.user.id) return;
+    axios.get("/api/users").then((res) => setUsers(res.data));
+  }, [session]);
+
+  useEffect(() => {
+    axios.get("/api/get-roles").then((res) => {
+      const allRoles: Role[] = res.data;
+      setRoles(allRoles);
+
+      // Set default to USER if it's empty and roles are loaded
+      const userRole = allRoles.find((r) => r.name === "USER");
+      if (form.roleId === "" && userRole) {
+        setForm((prev) => ({ ...prev, roleId: userRole.id }));
+      }
+    });
+  }, [form.roleId]);
 
   useEffect(() => {
     if (!socket.connected) {
       socket.connect();
     }
 
-    socket.on("user:created", (data: { user: UserWithScans }) => {
-      console.log("🔔 Received new user via socket:", data.user);
-      setUsers((prev) => [...prev, data.user]);
+    socket.on("user:updated", (data: { user: RawUserWithScans }) => {
+      const transformedUser: UserWithScans = {
+        ...data.user,
+        id: data.user._id, // ✅ FIX: normalize _id to id
+        role: data.user.role
+          ? { id: data.user.role._id, name: data.user.role.name }
+          : null,
+      };
+
+      setUsers((prev) =>
+        prev.map((u) =>
+          String(u.id) === String(transformedUser.id) ? transformedUser : u
+        )
+      );
+    });
+
+    socket.on("user:created", (data: { user: RawUserWithScans }) => {
+      const newUser: UserWithScans = {
+        ...data.user,
+        id: data.user._id, // ✅ FIX: normalize _id to id
+        role: data.user.role
+          ? { id: data.user.role._id, name: data.user.role.name }
+          : null,
+      };
+
+      setUsers((prev) => [...prev, newUser]);
     });
 
     return () => {
       socket.off("user:created");
+      socket.off("user:updated");
     };
   }, []);
 
@@ -79,6 +135,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
           email: form.email,
           password: form.password,
           credits: parseInt(form.credits),
+          roleId: form.roleId,
         }),
       });
 
@@ -89,7 +146,8 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
       }
 
       toast.success("User created!");
-      setForm({ name: "", email: "", credits: "", password: "" });
+      setCreateDialogOpen(false);
+      setForm({ name: "", email: "", credits: "", password: "", roleId: "" });
     } catch {
       toast.error("Something went wrong");
     } finally {
@@ -100,7 +158,7 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
   return (
     <div>
       <div>
-        <Dialog>
+        <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
           <div className="relative mt-2 mb-4 flex justify-between flex-wrap items-center gap-2 mx-6">
             <div className="flex items-center gap-2">
               <DialogTrigger asChild>
@@ -152,6 +210,31 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
                     setForm({ ...form, password: e.target.value })
                   }
                 />
+                <Label>Role</Label>
+                <Select
+                  value={form.roleId}
+                  onValueChange={(value) =>
+                    setForm((prev) => ({ ...prev, roleId: value }))
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue>
+                      {roles.find((r) => r.id === form.roleId)?.name ||
+                        "Select role"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roles.map((role: Role) => (
+                      <SelectItem value={role.id} key={role.id}>
+                        {role.name[0] +
+                          role.name
+                            .replaceAll("_", " ")
+                            .toLowerCase()
+                            .substring(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="credits">Initial Credits</Label>
@@ -242,17 +325,6 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
                 )
               }
             />
-            <Label>Credits</Label>
-            <Input
-              placeholder="Credits"
-              type="number"
-              value={editingUser?.credits || ""}
-              onChange={(e) =>
-                setEditingUser((prev) =>
-                  prev ? { ...prev, credits: parseInt(e.target.value) } : null
-                )
-              }
-            />
             <Label>Email</Label>
             <Input
               placeholder="Email"
@@ -264,6 +336,50 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
                 )
               }
             />
+            <Label>Reset Password</Label>
+            <Input
+              placeholder="New Password"
+              type="text"
+              onChange={(e) =>
+                setEditingUser((prev) =>
+                  prev ? { ...prev, password: e.target.value } : null
+                )
+              }
+            />
+            <Label>Credits</Label>
+            <Input
+              placeholder="Credits"
+              type="number"
+              value={editingUser?.credits || ""}
+              onChange={(e) =>
+                setEditingUser((prev) =>
+                  prev ? { ...prev, credits: parseInt(e.target.value) } : null
+                )
+              }
+            />
+            <Label>Role</Label>
+            <Select
+              value={editingUser?.role?.id || ""}
+              onValueChange={(value) =>
+                setEditingUser((prev) =>
+                  prev
+                    ? { ...prev, role: { ...prev.role, id: value } as Role }
+                    : null
+                )
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select role" />
+              </SelectTrigger>
+              <SelectContent>
+                {roles.map((role) => (
+                  <SelectItem value={role.id} key={role.id}>
+                    {role.name[0] +
+                      role.name.replaceAll("_", " ").toLowerCase().substring(1)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Button
               onClick={async () => {
                 if (!editingUser) return;
@@ -272,7 +388,10 @@ const DisplayUsers: React.FC<DisplayUsersProps> = ({ users }) => {
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
                     name: editingUser.name,
+                    email: editingUser.email,
                     credits: editingUser.credits,
+                    password: editingUser.password,
+                    roleId: editingUser.role?.id,
                   }),
                 });
 

@@ -92,8 +92,8 @@ model Scan {
   createdAt                                                   DateTime                                    @default(now())
 
   // Relations
-  userId                                                      String                                      @db.ObjectId
-  user                                                        User                                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                                                      String?                                      @db.ObjectId
+  user                                                        User?                                        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, storeUrl]) 
 }

@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { name, email, credits, password } = await req.json();
+  const { name, email, credits, password, roleId } = await req.json();
 
   if (!email || credits == null || isNaN(credits)) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       name,
       hashedPassword,
       credits,
-      roleId: role.id,
+      roleId: roleId || role.id,
     },
   });
 
