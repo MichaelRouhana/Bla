@@ -1,9 +1,6 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,17 +9,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import {
-  BrokenLink,
-  BrokenLinkOccurrence,
-  ExternalLink,
-  ExternalLinkOccurrence,
-} from "@prisma/client";
-import axios from "axios";
-import Link from "next/link";
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import socket from "@/lib/socket";
 import {
   Table,
   TableBody,
@@ -30,337 +17,569 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "./ui/table";
-import { BACKEND_URL } from "@/lib/config";
+} from "@/components/ui/table";
+import { BrokenLink, BrokenLinkOccurrence, Scan } from "@prisma/client";
+import axios from "axios";
 import { useSession } from "next-auth/react";
+import socket from "@/lib/socket";
+import { toast } from "sonner";
+import { Copy, Download, Eye, Loader2 } from "lucide-react";
+import Link from "next/link";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
+import { BACKEND_URL } from "@/lib/config";
 
-interface BrokenLinkWithOccurrences extends BrokenLink {
-  occurrences: BrokenLinkOccurrence[];
-}
-interface ExternalLinkWithOccurrences extends ExternalLink {
-  occurrences: ExternalLinkOccurrence[];
+interface ScanWithCount extends Scan {
+  _count?: {
+    brokenLinks: number;
+    externalLinks: number;
+  };
 }
 
-function getBadgeVariant(code: string) {
-  switch (code) {
-    case "404":
-      return "destructive";
-    case "401":
-    case "403":
-    case "429":
-    case "500":
-      return "warning";
-    default:
-      return "secondary";
-  }
-}
+type RevalidatePayload = {
+  links: {
+    id: string;
+    brokenUrl: string;
+    pageUrls: string[];
+  }[];
+  store_name?: string | null;
+  user_id?: string | null;
+};
+
+type CombinedLinkResponse = {
+  id: string;
+  type: "broken" | "unauthorized" | "external";
+  url: string;
+  errorCode?: string;
+  createdAt: string;
+  occurrences: {
+    pageTitle: string;
+    pageUrl: string;
+  }[];
+};
+
+type ScanApiResponse = {
+  links: CombinedLinkResponse[];
+  total: number;
+  stats: {
+    broken: number;
+    unauthorized: number;
+    external: number;
+  };
+};
+
+type CombinedLink = {
+  id: string;
+  type: "broken" | "external" | "unauthorized";
+  url: string;
+  action: "fix" | "warning";
+  errorCode?: string;
+  occurrences: { pageTitle: string; pageUrl: string }[];
+};
 
 export default function ScanLogs({
-  scanId,
+  scan,
   scanRunning,
 }: {
-  scanId: string;
+  scan: ScanWithCount;
   scanRunning: boolean;
 }) {
-  const [brokenLinks, setBrokenLinks] = useState<BrokenLinkWithOccurrences[]>(
-    []
-  );
-  const [revalidating, setRevalidating] = useState(false);
-  const [externalLinks, setExternalLinks] = useState<
-    ExternalLinkWithOccurrences[]
-  >([]);
-  const [modalData, setModalData] = useState<{
-    url: string;
-    occurrences: { pageTitle: string; pageUrl: string }[];
-  } | null>(null);
-
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([
+    "broken",
+    "external",
+    "unauthorized",
+  ]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const limit = 50;
   const { data: session } = useSession();
+  const scanId = scan.id;
+  const [linksMap, setLinksMap] = useState<Map<string, CombinedLink>>(
+    new Map()
+  );
 
-  const revalidateAllBrokenLinks = async () => {
-    setRevalidating(true);
-    try {
-      const payload = brokenLinks.map((link) => ({
-        id: link.id,
-        brokenUrl: link.brokenUrl,
-        pageUrls: link.occurrences.map((o) => o.pageUrl).filter(Boolean),
-      }));
-      await axios.post(`${BACKEND_URL}/revalidate-fix/${scanId}`, {
-        links: payload,
-      });
-      console.log("Revalidate sent:", payload);
-    } catch (err) {
-      console.error("Revalidate failed:", err);
-    } finally {
-      setRevalidating(false);
+  const [stats, setStats] = useState({
+    broken: 0,
+    unauthorized: 0,
+    external: 0,
+  });
+
+  const getPagination = (current: number, total: number, delta = 2) => {
+    const pages: (number | string)[] = [];
+    for (let i = 1; i <= total; i++) {
+      if (
+        i === 1 ||
+        i === total ||
+        (i >= current - delta && i <= current + delta)
+      ) {
+        pages.push(i);
+      } else if (pages[pages.length - 1] !== "...") {
+        pages.push("...");
+      }
     }
+    return pages;
   };
 
-  useEffect(() => {
-    axios.get(`/api/get-scan/${scanId}`).then((res) => {
-      setBrokenLinks(res.data.brokenLinks || []);
-      setExternalLinks(res.data.externalLinks || []);
-    });
-  }, [scanId]);
+  function handleDownloadCSV() {
+    const rows = [
+      ["Type", "URL", "Error Code", "First Page Title", "First Page URL"],
+      ...Array.from(linksMap.values())
+        .filter(
+          (link) =>
+            selectedTypes.includes(link.type) ||
+            (link.type !== "broken" &&
+              link.type !== "external" &&
+              link.type !== "unauthorized" &&
+              selectedTypes.includes("others"))
+        )
+        .map((link) => [
+          link.type,
+          link.url,
+          link.errorCode || "",
+          link.occurrences[0]?.pageTitle || "",
+          link.occurrences[0]?.pageUrl || "",
+        ]),
+    ];
+
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      rows.map((row) => row.map((cell) => `"${cell}"`).join(",")).join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const linkEl = document.createElement("a");
+    linkEl.setAttribute("href", encodedUri);
+    linkEl.setAttribute("download", `scan-${scanId}.csv`);
+    document.body.appendChild(linkEl);
+    linkEl.click();
+    document.body.removeChild(linkEl);
+  }
 
   useEffect(() => {
-    if (!scanRunning || !session?.user) return;
+    setIsLoading(true);
+    const params = new URLSearchParams();
+    params.set("page", page.toString());
+    selectedTypes.forEach((type) => params.append("type", type));
+
+    axios
+      .get<ScanApiResponse>(`/api/get-scan/${scanId}?${params.toString()}`)
+      .then((res) => {
+        const map = new Map<string, CombinedLink>();
+
+        res.data.links.forEach((link) => {
+          map.set(link.id, {
+            id: link.id,
+            type: link.type,
+            url: link.url,
+            action: link.type === "broken" ? "fix" : "warning",
+            errorCode: link.errorCode,
+            occurrences: link.occurrences,
+          });
+        });
+
+        setLinksMap(map);
+        setTotal(res.data.total || 0);
+        setStats(res.data.stats || { broken: 0, unauthorized: 0, external: 0 });
+      })
+      .finally(() => setIsLoading(false));
+  }, [scanId, page, selectedTypes]);
+
+  useEffect(() => {
+    if (!scanRunning || !session?.user || page !== 1) return;
 
     socket.emit("join", { room: `scan-${scanId}` });
     socket.emit("join", { room: `scan-${session.user.id}` });
-    socket.emit("join", { userId: session.user.id });
-
-    const handleNewBrokenLink = (newLink: BrokenLink) => {
-      setBrokenLinks((prev) => {
-        const exists = prev.find((l) => l.id === newLink.id);
-        if (exists) return prev;
-        return [...prev, { ...newLink, occurrences: [] }];
-      });
-    };
-
-    const handleNewExternalLink = (newLink: ExternalLink) => {
-      setExternalLinks((prev) => {
-        const exists = prev.find((l) => l.id === newLink.id);
-        if (exists) return prev;
-        return [...prev, { ...newLink, occurrences: [] }];
-      });
-    };
-
-    const handleExternalOccurrence = (occurrence: ExternalLinkOccurrence) => {
-      setExternalLinks((prev) =>
-        prev.map((link) =>
-          link.id === occurrence.externalLinkId
-            ? {
-                ...link,
-                occurrenceCount: link.occurrenceCount + 1,
-                occurrences: [...(link.occurrences || []), occurrence], // <-- defensive
-              }
-            : link
-        )
-      );
-    };
-
-    const handleBrokenOccurrence = (occurrence: BrokenLinkOccurrence) => {
-      setBrokenLinks((prev) =>
-        prev.map((link) =>
-          link.id === occurrence.brokenLinkId
-            ? {
-                ...link,
-                occurrenceCount: link.occurrenceCount + 1,
-                occurrences: [...(link.occurrences || []), occurrence], // <-- defensive
-              }
-            : link
-        )
-      );
-    };
 
     const handleBrokenLinkDeleted = ({
       brokenLinkId,
     }: {
       brokenLinkId: string;
     }) => {
-      console.log("🚮 Received brokenLinkDeleted:", brokenLinkId);
-      setBrokenLinks((prev) =>
-        prev.filter((l) => String(l.id) !== brokenLinkId)
-      );
+      setLinksMap((prev) => {
+        if (!prev.has(brokenLinkId)) return prev;
+        const newMap = new Map(prev);
+        newMap.delete(brokenLinkId);
+        return newMap;
+      });
     };
 
-    socket.on("brokenlink:new", handleNewBrokenLink);
-    socket.on("externallink:new", handleNewExternalLink);
-    socket.on("brokenlink:occurrence", handleBrokenOccurrence);
-    socket.on("externallink:occurrence", handleExternalOccurrence);
+    const handleBrokenOccurrence = (occ: BrokenLinkOccurrence) => {
+      setLinksMap((prev) => {
+        const link = prev.get(occ.brokenLinkId);
+        if (!link) return prev;
+
+        const newMap = new Map(prev);
+        const updatedLink = {
+          ...link,
+          occurrences: [
+            ...link.occurrences.slice(-9), // limit to last 10
+            {
+              pageTitle: occ.pageTitle,
+              pageUrl: occ.pageUrl,
+            },
+          ],
+        };
+        newMap.set(link.id, updatedLink);
+        return newMap;
+      });
+    };
+
+    const handleNewBrokenLink = (newLink: BrokenLink) => {
+      setLinksMap((prev) => {
+        if (prev.has(newLink.id)) return prev;
+
+        const newMap = new Map(prev);
+        newMap.set(newLink.id, {
+          id: newLink.id,
+          type: newLink.errorCode === "404" ? "broken" : "unauthorized",
+          url: newLink.brokenUrl,
+          action: newLink.errorCode === "404" ? "fix" : "warning",
+          errorCode: newLink.errorCode,
+          occurrences: [],
+        });
+
+        return newMap;
+      });
+    };
+
     socket.on("brokenlink:deleted", handleBrokenLinkDeleted);
+    socket.on("brokenlink:new", handleNewBrokenLink);
+    socket.on("brokenlink:occurrence", handleBrokenOccurrence);
 
     return () => {
-      socket.off("brokenlink:new", handleNewBrokenLink);
-      socket.off("externallink:new", handleNewExternalLink);
-      socket.off("brokenlink:occurrence", handleBrokenOccurrence);
-      socket.off("externallink:occurrence", handleExternalOccurrence);
-      socket.off("brokenlink:deleted", handleBrokenLinkDeleted);
       socket.emit("leave", { room: `scan-${scanId}` });
+      socket.off("brokenlink:deleted", handleBrokenLinkDeleted);
+      socket.off("brokenlink:new", handleNewBrokenLink);
+      socket.off("brokenlink:occurrence", handleBrokenOccurrence);
     };
-  }, [scanId, scanRunning, session?.user]);
+  }, [scanId, scanRunning, session, page]);
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success("Copied to clipboard!");
+  };
+
+  const visibleLinks = useMemo(() => {
+    return Array.from(linksMap.values()).filter(
+      (link) =>
+        selectedTypes.includes(link.type) ||
+        (!["broken", "external", "unauthorized"].includes(link.type) &&
+          selectedTypes.includes("others"))
+    );
+  }, [linksMap, selectedTypes]);
+
+  const pagination = getPagination(page, Math.ceil(total / limit));
 
   return (
-    <>
-      <Accordion type="multiple" className="p-4 w-full">
-        {/* Broken Links */}
-        <AccordionItem value="broken-links">
-          <AccordionTrigger className="text-lg font-semibold w-fit">
-            Broken Links ({brokenLinks.length})
-          </AccordionTrigger>
-          <AccordionContent className="space-y-3 w-full">
-            {brokenLinks.length > 0 && (
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-medium text-muted-foreground">
-                  Found {brokenLinks.length} broken link
-                  {brokenLinks.length !== 1 && "s"}
-                </h3>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={revalidateAllBrokenLinks}
-                  disabled={revalidating}
-                >
-                  {revalidating ? "Revalidating..." : "Revalidate Fix"}
+    <div className="bg-sidebar rounded-xl p-2">
+      <div className="flex flex-wrap justify-between items-center mb-4 gap-4 p-2 bg-background rounded-2xl">
+        {/* Left: Filter and Stats */}
+        <div className="flex items-center gap-6 flex-wrap">
+          {/* Filter */}
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-medium">Filter:</label>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  {selectedTypes.length > 0
+                    ? `Showing: ${selectedTypes.join(", ")}`
+                    : "Filter by Type"}
                 </Button>
-              </div>
-            )}
-            {brokenLinks.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead />
-                    <TableHead className="w-20">HTTP Code</TableHead>
-                    <TableHead>Broken URL</TableHead>
-                    <TableHead className="w-24">Occurrences</TableHead>
-                    <TableHead className="w-28">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {brokenLinks.map((link, i) => (
-                    <TableRow key={i}>
-                      <TableCell>{i + 1}</TableCell>
-                      <TableCell>
-                        <Badge variant={getBadgeVariant(link.errorCode)}>
-                          {link.errorCode}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <p className="text-sm font-mono break-words whitespace-normal w-full">
-                          {link.brokenUrl}
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-xs text-muted-foreground">
-                          {link.occurrenceCount} pages
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setModalData({
-                                  url: link.brokenUrl,
-                                  occurrences: link.occurrences.map((o) => ({
-                                    pageTitle: o.pageTitle,
-                                    pageUrl: o.pageUrl,
-                                  })),
-                                })
-                              }
-                            >
-                              View Pages
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="max-h-[80vh] overflow-y-auto">
-                            <DialogHeader>
-                              <DialogTitle>Occurrences of</DialogTitle>
-                              <p className="text-sm font-mono break-all text-muted-foreground">
-                                {modalData?.url}
-                              </p>
-                            </DialogHeader>
-                            <ul className="mt-2 list-disc pl-5 space-y-1 text-sm">
-                              {modalData?.occurrences.map((occ, idx) => (
-                                <li key={idx}>
-                                  <Link
-                                    href={occ.pageUrl || "#"}
-                                    target="_blank"
-                                    className="underline"
-                                  >
-                                    {occ.pageTitle || "Unknown Page"}
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          </DialogContent>
-                        </Dialog>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <p className="text-muted-foreground italic">
-                No broken links found.
-              </p>
-            )}
-          </AccordionContent>
-        </AccordionItem>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="start">
+                {["broken", "external", "unauthorized", "others"].map(
+                  (type) => (
+                    <DropdownMenuCheckboxItem
+                      key={type}
+                      checked={selectedTypes.includes(type)}
+                      onCheckedChange={(checked) => {
+                        setSelectedTypes((prev) =>
+                          checked
+                            ? [...prev, type]
+                            : prev.filter((t) => t !== type)
+                        );
+                        setPage(1);
+                        setIsLoading(true);
+                      }}
+                      onSelect={(e) => e.preventDefault()}
+                    >
+                      {type.charAt(0).toUpperCase() + type.slice(1)}
+                    </DropdownMenuCheckboxItem>
+                  )
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
-        {/* External Links */}
-        <AccordionItem value="external-links">
-          <AccordionTrigger className="text-lg font-semibold">
-            External Links ({externalLinks.length})
-          </AccordionTrigger>
-          <AccordionContent className="space-y-3 w-full">
-            {externalLinks.length > 0 ? (
-              externalLinks.map((link, i) => (
-                <div
-                  key={i}
-                  className="flex flex-col md:flex-row justify-between border bg-muted/30 p-3 rounded-md gap-2 w-full"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-mono break-words whitespace-normal w-full text-primary">
-                        {link.externalUrl}
-                      </p>
-                      <span className="text-xs text-muted-foreground">
-                        ({link.occurrenceCount} pages)
-                      </span>
-                    </div>
+          {/* Stats */}
+          <div className="flex flex-wrap gap-3 text-sm">
+            <span>
+              Found{" "}
+              <span className="text-destructive font-bold">{stats.broken}</span>{" "}
+              Broken,{" "}
+              <span className="text-yellow-500 font-bold">
+                {stats.external}
+              </span>{" "}
+              External, and{" "}
+              <span className="text-yellow-500 font-bold">
+                {stats.unauthorized}
+              </span>{" "}
+              Unauthorized
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Actions */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="text-primary"
+            disabled={scan.validating as boolean}
+            onClick={async () => {
+              try {
+                const res = await fetch(
+                  `/api/get-scan/${scan.id}?type=broken&errorCode=404&all=true`
+                );
+                const data = await res.json();
+
+                const allBroken404 = data.links || [];
+
+                if (allBroken404.length === 0) {
+                  toast.warning("No 404 links to revalidate");
+                  return;
+                }
+
+                const payload: RevalidatePayload = {
+                  links: allBroken404.map((link: CombinedLinkResponse) => ({
+                    id: link.id,
+                    brokenUrl: link.url,
+                    pageUrls: link.occurrences.map((o) => o.pageUrl),
+                  })),
+                  store_name: scan.storeName,
+                  user_id: scan.userId,
+                };
+
+                const revalidateRes = await fetch(
+                  `${BACKEND_URL}/revalidate-fix/${scan.id}`,
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                  }
+                );
+
+                if (revalidateRes.ok) {
+                  toast.success("Revalidation started for all 404 links");
+                } else {
+                  toast.error("Failed to revalidate 404 links");
+                }
+              } catch (err) {
+                console.error(err);
+                toast.error("Something went wrong");
+              }
+            }}
+          >
+            Validate Fix
+          </Button>
+
+          {visibleLinks.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={handleDownloadCSV}>
+              <Download className="!h-8 !w-8 text-primary" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Table>
+        {!isLoading && visibleLinks.length > 0 && (
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[10px]" />
+              <TableHead className="w-[50px]">Type</TableHead>
+              <TableHead className="w-[50px]">Action</TableHead>
+              <TableHead className="w-[200px]">Link</TableHead>
+              <TableHead className="w-[250px]">Title</TableHead>
+              <TableHead className="w-[100px]">Sources</TableHead>
+            </TableRow>
+          </TableHeader>
+        )}
+        <TableBody>
+          {isLoading ? (
+            <TableRow key={"Loading"}>
+              <TableCell colSpan={7} className="text-center py-10">
+                <span className="text-muted-foreground">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Loading scan data...
+                </span>
+              </TableCell>
+            </TableRow>
+          ) : visibleLinks.length === 0 ? (
+            <TableRow key={"NoLinks"}>
+              <TableCell colSpan={7} className="text-center py-10">
+                <span className="text-muted-foreground italic">
+                  No broken or external links found in this scan.
+                </span>
+              </TableCell>
+            </TableRow>
+          ) : (
+            visibleLinks.map((link, i) => (
+              <TableRow key={`${link.type}-${link.id}-${i + page}`}>
+                <TableCell>{(page - 1) * limit + (i + 1)}</TableCell>
+                <TableCell className="capitalize">{link.type}</TableCell>
+                <TableCell>
+                  <Badge
+                    variant={link.action === "fix" ? "destructive" : "warning"}
+                  >
+                    {link.action === "fix" ? "Fix" : "Warning"}
+                  </Badge>
+                </TableCell>
+                <TableCell className="gap-2 max-w-[400px] flex text-center text-sm justify-start">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-fit w-fit shrink-0 mr-1"
+                    onClick={() => copyToClipboard(link.url || "")}
+                  >
+                    <Copy className="!h-4 !w-4" />
+                  </Button>
+                  <span className="truncate max-w-[250px]">{link.url}</span>
+                </TableCell>
+                <TableCell className="max-w-[450px] text-sm text-left">
+                  <div className="flex items-center gap-2 w-full justify-start">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-fit w-fit shrink-0 mr-1"
+                      onClick={() =>
+                        copyToClipboard(
+                          cleanTitle(
+                            link.occurrences[0]?.pageTitle,
+                            scan.storeName || ""
+                          ) || ""
+                        )
+                      }
+                    >
+                      <Copy className="!h-4 !w-4" />
+                    </Button>
+                    <span className="truncate flex-1">
+                      {link.occurrences[0]?.pageTitle}
+                    </span>
+                    <Link
+                      href={link.occurrences[0]?.pageUrl || "#"}
+                      target="_blank"
+                    >
+                      <div className="justify-end inline-flex">
+                        <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                      </div>
+                    </Link>
                   </div>
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setModalData({
-                            url: link.externalUrl,
-                            occurrences: link.occurrences.map((o) => ({
-                              pageTitle: o.pageTitle,
-                              pageUrl: o.pageUrl,
-                            })),
-                          })
-                        }
-                      >
-                        View Pages
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-h-[80vh] overflow-y-auto">
-                      <DialogHeader>
-                        <DialogTitle>Occurrences of</DialogTitle>
-                        <p className="text-sm font-mono break-all text-muted-foreground">
-                          {modalData?.url}
-                        </p>
-                      </DialogHeader>
-                      <ul className="mt-2 list-disc pl-5 space-y-1 text-sm">
-                        {modalData?.occurrences.map((occ, idx) => (
-                          <li key={idx}>
-                            <Link
-                              href={occ.pageUrl || "#"}
-                              target="_blank"
-                              className="underline"
+                </TableCell>
+
+                <TableCell>
+                  {link.occurrences.length > 1 ? (
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button size="sm" variant="outline">
+                          View Pages ({link.occurrences.length - 1})
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-h-[80vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle>Occurrences of</DialogTitle>
+                          <p className="text-sm font-mono text-muted-foreground break-all">
+                            {link.url}
+                          </p>
+                        </DialogHeader>
+                        <ul className="mt-2 list-none pl-1 space-y-2 text-sm">
+                          {link.occurrences.slice(1).map((occ, idx) => (
+                            <li
+                              key={idx + (page - 1) * limit}
+                              className="flex items-center gap-3 justify-between"
                             >
-                              {occ.pageTitle || "Unknown Page"}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </DialogContent>
-                  </Dialog>
-                </div>
-              ))
+                              <div className="flex items-center gap-2 flex-1 min-w-0">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-fit w-fit shrink-0 mr-3"
+                                  onClick={() =>
+                                    copyToClipboard(
+                                      cleanTitle(
+                                        occ.pageTitle,
+                                        scan.storeName || ""
+                                      ) || ""
+                                    )
+                                  }
+                                >
+                                  <Copy className="!h-4 !w-4" />
+                                </Button>
+                                <span>
+                                  {idx + 1} -{" "}
+                                  {cleanTitle(
+                                    occ.pageTitle,
+                                    scan.storeName || ""
+                                  ) || ""}
+                                  <Eye className="ml-2 !h-4 !w-4 text-muted-foreground inline-flex" />
+                                </span>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </DialogContent>
+                    </Dialog>
+                  ) : (
+                    <span className="text-muted-foreground italic">1 page</span>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+
+      {!isLoading && total > limit && (
+        <div className="flex gap-2 mt-4 justify-center items-center">
+          {pagination.map((p, idx) =>
+            p === "..." ? (
+              <span key={`ellipsis-${idx}`} className="text-muted-foreground">
+                ...
+              </span>
             ) : (
-              <p className="text-muted-foreground italic">
-                No external links found.
-              </p>
-            )}
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    </>
+              <Button
+                key={`page-${p}`}
+                size="sm"
+                variant={p === page ? "default" : "outline"}
+                onClick={() => setPage(p as number)}
+              >
+                {p}
+              </Button>
+            )
+          )}
+        </div>
+      )}
+    </div>
   );
+}
+
+function cleanTitle(title: string, storeName: string): string {
+  if (!title || !storeName) return title;
+
+  const escapedStore = storeName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  const patterns = [
+    new RegExp(`\\s*[-–|:]\\s*${escapedStore}$`, "i"), // match: " - Store", " – Store", " | Store"
+    new RegExp(`\\s*${escapedStore}$`, "i"), // fallback: just store at end
+  ];
+
+  for (const pattern of patterns) {
+    if (pattern.test(title)) {
+      return title.replace(pattern, "").trim();
+    }
+  }
+
+  return title;
 }

@@ -87,6 +87,7 @@ model Scan {
   externalLinksFound                                          Int?
   totalCrawled                                                Int?
   pagesFound                                                  Int?
+  validating                                                  Boolean?                                    @default(false)
   
 
   createdAt                                                   DateTime                                    @default(now())
