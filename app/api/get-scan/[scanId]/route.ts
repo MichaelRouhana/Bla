@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma";
 
 interface LinkWithOccurrences {
   id: string;
-  type: "broken" | "unauthorized" | "external";
+  type: "broken" | "unauthorized" | "external" | "bannedWord";
   url: string;
   errorCode: string | null;
   createdAt: Date;
@@ -33,6 +33,7 @@ export async function GET(
     const fetchBroken = types.includes("broken");
     const fetchUnauthorized = types.includes("unauthorized");
     const fetchExternal = types.includes("external");
+    const fetchBannedWord = types.includes("bannedWord");
 
     // ✅ Return ALL 404 links (no pagination) — used for revalidation
     if (all && fetchBroken && errorCode === "404") {
@@ -135,6 +136,33 @@ export async function GET(
       );
     }
 
+    if (fetchBannedWord) {
+      promises.push(
+        prisma.bannedWord
+          .findMany({
+            where: { scanId },
+            orderBy: { createdAt: "desc" },
+            include: { occurrences: true },
+          })
+          .then((links) =>
+            links.map((link) => ({
+              id: link.id,
+              type: "bannedWord",
+              url: link.bannedWordUrl,
+              errorCode: null,
+              createdAt: link.createdAt,
+              occurrences: link.occurrences,
+            }))
+          )
+      );
+    
+      totalCountPromises.push(
+        prisma.bannedWord.count({
+          where: { scanId },
+        })
+      );
+    }
+
     const [resultsList, totalCounts] = await Promise.all([
       Promise.all(promises),
       Promise.all(totalCountPromises),
@@ -165,6 +193,9 @@ export async function GET(
       prisma.externalLink.count({
         where: { scanId },
       }),
+      prisma.bannedWord.count({
+        where: { scanId }
+      }),
     ]);
 
     return NextResponse.json({
@@ -174,6 +205,7 @@ export async function GET(
         broken: totalCategoryCounts[0],
         unauthorized: totalCategoryCounts[1],
         external: totalCategoryCounts[2],
+        bannedWord: totalCategoryCounts[3],
       },
       page,
       limit,

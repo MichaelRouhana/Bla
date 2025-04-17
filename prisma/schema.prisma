@@ -88,7 +88,8 @@ model Scan {
   totalCrawled                                                Int?
   pagesFound                                                  Int?
   validating                                                  Boolean?                                    @default(false)
-  
+
+  bannedWord                                                  BannedWord[]
 
   createdAt                                                   DateTime                                    @default(now())
 
@@ -132,7 +133,7 @@ model ExternalLink {
 
   externalUrl                                                 String
   occurrences                                                 ExternalLinkOccurrence[]
-  occurrenceCount                                              Int                                         @default(1)
+  occurrenceCount                                             Int                                         @default(1)
 
   createdAt                                                   DateTime                                    @default(now())
 }
@@ -148,6 +149,32 @@ model ExternalLinkOccurrence {
 
   createdAt                                                   DateTime                                    @default(now())
 }
+
+model BannedWord {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  scanId                                                      String                                      @db.ObjectId
+  scan                                                        Scan                                        @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  bannedWordUrl                                               String
+  occurrences                                                 BannedWordOccurrence[]
+  occurrenceCount                                             Int                                         @default(1)
+  bannedWordCount                                             Int                                         @default(1)
+
+  createdAt                                                   DateTime                                    @default(now())
+}
+
+model BannedWordOccurrence {
+  id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")
+  bannedWordId                                                String                                      @db.ObjectId
+  bannedWord                                                  BannedWord                                  @relation(fields: [bannedWordId], references: [id], onDelete: Cascade)
+  count                                                       Int                                         @default(1)
+
+  pageTitle                                                   String
+  pageUrl                                                     String
+
+  createdAt                                                   DateTime                                    @default(now())
+}
+
 
 model IgnoredBrokenLink {
   id                                                          String                                      @db.ObjectId @id @default(auto()) @map("_id")

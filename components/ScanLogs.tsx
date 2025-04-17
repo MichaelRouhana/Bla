@@ -52,7 +52,7 @@ type RevalidatePayload = {
 
 type CombinedLinkResponse = {
   id: string;
-  type: "broken" | "unauthorized" | "external";
+  type: "broken" | "unauthorized" | "external" | "bannedWord";
   url: string;
   errorCode?: string;
   createdAt: string;
@@ -69,12 +69,13 @@ type ScanApiResponse = {
     broken: number;
     unauthorized: number;
     external: number;
+    bannedWord: number;
   };
 };
 
 type CombinedLink = {
   id: string;
-  type: "broken" | "external" | "unauthorized";
+  type: "broken" | "external" | "unauthorized" | "bannedWord";
   url: string;
   action: "fix" | "warning";
   errorCode?: string;
@@ -93,6 +94,7 @@ export default function ScanLogs({
     "broken",
     "external",
     "unauthorized",
+    "bannedWord",
   ]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -107,6 +109,7 @@ export default function ScanLogs({
     broken: 0,
     unauthorized: 0,
     external: 0,
+    bannedWord: 0,
   });
 
   const getPagination = (current: number, total: number, delta = 2) => {
@@ -135,6 +138,7 @@ export default function ScanLogs({
             (link.type !== "broken" &&
               link.type !== "external" &&
               link.type !== "unauthorized" &&
+              link.type !== "bannedWord" &&
               selectedTypes.includes("others"))
         )
         .map((link) => [
@@ -175,7 +179,7 @@ export default function ScanLogs({
             id: link.id,
             type: link.type,
             url: link.url,
-            action: link.type === "broken" ? "fix" : "warning",
+            action: ["broken", "bannedWord"].includes(link.type) ? "fix" :  "warning",
             errorCode: link.errorCode,
             occurrences: link.occurrences,
           });
@@ -183,7 +187,7 @@ export default function ScanLogs({
 
         setLinksMap(map);
         setTotal(res.data.total || 0);
-        setStats(res.data.stats || { broken: 0, unauthorized: 0, external: 0 });
+        setStats(res.data.stats || { broken: 0, unauthorized: 0, external: 0, bannedWord: 0 });
       })
       .finally(() => setIsLoading(false));
   }, [scanId, page, selectedTypes]);
@@ -267,7 +271,7 @@ export default function ScanLogs({
     return Array.from(linksMap.values()).filter(
       (link) =>
         selectedTypes.includes(link.type) ||
-        (!["broken", "external", "unauthorized"].includes(link.type) &&
+        (!["broken", "external", "unauthorized", "bannedWord"].includes(link.type) &&
           selectedTypes.includes("others"))
     );
   }, [linksMap, selectedTypes]);
@@ -291,7 +295,7 @@ export default function ScanLogs({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="start">
-                {["broken", "external", "unauthorized", "others"].map(
+                {["broken", "external", "unauthorized", "bannedWord", "others"].map(
                   (type) => (
                     <DropdownMenuCheckboxItem
                       key={type}
@@ -328,7 +332,8 @@ export default function ScanLogs({
               <span className="text-yellow-500 font-bold">
                 {stats.unauthorized}
               </span>{" "}
-              Unauthorized
+              Unauthorized, and{" "}
+              <span className="text-yellow-500 font-bold">{stats.bannedWord}</span> Banned Word
             </span>
           </div>
         </div>
