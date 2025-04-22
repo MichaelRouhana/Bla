@@ -63,7 +63,71 @@ export default function Page() {
   );
   const [restartingScanId, setRestartingScanId] = useState<string | null>(null);
 
+
+  const [allScans, setAllScans] = useState(false);
+  const [brokenLinks, setBrokenLinks] = useState(false);
+  const [productDescription, setProductDescription] = useState(false);
+
+
   const dialogTriggerRef = useRef<HTMLButtonElement>(null);
+
+
+  const handleAllScansChange = function(e: React.ChangeEvent<HTMLInputElement>){
+    if(e.target.checked === true){
+      setAllScans(true);
+      setBrokenLinks(true);
+      setProductDescription(true);
+    }
+    else{
+      setAllScans(false);
+      setBrokenLinks(false);
+      setProductDescription(false);
+    }
+  }
+
+
+  const handleBrokenLinkChange = function(e: React.ChangeEvent<HTMLInputElement>){
+    if(e.target.checked === true){
+      setBrokenLinks(true);
+    }
+    else{
+      setBrokenLinks(false);
+    }
+
+  }
+
+  const handleProductDescriptionChange = function(e: React.ChangeEvent<HTMLInputElement>){
+    if(e.target.checked === true){
+      setProductDescription(true);
+    }
+    else{
+      setProductDescription(false);
+    }
+
+  }
+
+
+
+  useEffect(() => {
+    function updateAllScans(){
+      if(brokenLinks === true && productDescription === true){
+        if(allScans === false){
+          setAllScans(true);
+        }
+      }
+      else{
+        if(allScans === true){
+          setAllScans(false);
+        }
+      }
+    }
+
+    updateAllScans();
+  }, [brokenLinks, productDescription])
+  
+
+
+
 
   const handleStartScan = async (url?: string) => {
     const finalUrl = normalizeUrl(url || storeUrl);
@@ -79,6 +143,8 @@ export default function Page() {
         body: JSON.stringify({
           url: finalUrl,
           user_id: session?.user.id,
+          broken_links: brokenLinks ? true : false,
+          product_description: productDescription ? true : false,
         }),
       });
 
@@ -287,14 +353,35 @@ export default function Page() {
                   value={storeUrl}
                   onChange={(e) => setStoreUrl(e.target.value)}
                 />
+                <div>
+                  <label>
+                    <input type="checkbox" value="BrokenExternalLinks" id="AllScans" checked={allScans} onChange={handleAllScansChange}/>
+                    &nbsp;&nbsp;All
+                  </label> 
+                </div>
+                <div>
+                  <label>
+                    <input type="checkbox" value="BrokenExternalLinks" id="BELinks" checked={brokenLinks} onChange={handleBrokenLinkChange}/>
+                    &nbsp;&nbsp;Broken / External Links
+                  </label> 
+                </div>
+                <div>
+                  <label>
+                    <input type="checkbox" value="BrokenExternalLinks" id="ProductDescription" checked={productDescription} onChange={handleProductDescriptionChange}/>
+                    &nbsp;&nbsp;Products Description
+                  </label> 
+                </div>
               </div>
-              <Button
-                onClick={() => handleStartScan()}
-                disabled={loading}
-                className="w-full"
-              >
-                {loading ? "Starting..." : "Start Scan"}
-              </Button>
+              {brokenLinks === true || productDescription === true ? (
+                <Button
+                  onClick={() => handleStartScan()}
+                  disabled={loading}
+                  className="w-full"
+                >
+                  {loading ? "Starting..." : "Start Scan"}
+                </Button>
+                ) : (<></>)
+              }
             </div>
           </DialogContent>
         </Dialog>

@@ -111,6 +111,7 @@ export default function ScanLogs({
     external: 0,
     bannedWord: 0,
   });
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   const getPagination = (current: number, total: number, delta = 2) => {
     const pages: (number | string)[] = [];
@@ -545,7 +546,163 @@ export default function ScanLogs({
           )}
         </TableBody>
       </Table>
+      {/*region CS Codes*/}
+      <Table>
+        {!isLoading && visibleLinks.length > 0 && (
+          <TableHeader>
+            <TableRow>
+            <TableHead className="w-[10px]">
+            {/* 2️⃣ Toggle collapse state on button click */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsCollapsed(!isCollapsed)} // 👈 toggles isCollapsed
+              >
+                {isCollapsed ? "▶ Show" : "▼ Hide"} {/* 👈 button text changes based on state */}
+              </Button>
+          </TableHead>
+              <TableHead className="w-[10px]" />
+              <TableHead className="w-[50px]">Type</TableHead>
+              <TableHead className="w-[50px]">Action</TableHead>
+              <TableHead className="w-[200px]">Banned Words</TableHead>
+              <TableHead className="w-[250px]">Link</TableHead>
+              <TableHead className="w-[100px]">Sources</TableHead>
+            </TableRow>
+          </TableHeader>
+        )}
+        <TableBody>
+          {isCollapsed || isLoading ? (
+            <TableRow key={"Loading"}>
+              <TableCell colSpan={7} className="text-center py-10">
+                <span className="text-muted-foreground">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Loading scan data...
+                </span>
+              </TableCell>
+            </TableRow>
+          ) : visibleLinks.length === 0 ? (
+            <TableRow key={"NoLinks"}>
+              <TableCell colSpan={7} className="text-center py-10">
+                <span className="text-muted-foreground italic">
+                  No broken or external links found in this scan.
+                </span>
+              </TableCell>
+            </TableRow>
+          ) : (
+            visibleLinks.map((link, i) => (
+              <TableRow key={`${link.type}-${link.id}-${i + page}`}>
+                <TableCell>{(page - 1) * limit + (i + 1)}</TableCell>
+                <TableCell className="capitalize">{link.type}</TableCell>
+                <TableCell>
+                  <Badge
+                    variant={link.action === "fix" ? "destructive" : "warning"}
+                  >
+                    {link.action === "fix" ? "Fix" : "Warning"}
+                  </Badge>
+                </TableCell>
+                <TableCell className="gap-2 max-w-[400px] flex text-center text-sm justify-start">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-fit w-fit shrink-0 mr-1"
+                    onClick={() => copyToClipboard(link.url || "")}
+                  >
+                    <Copy className="!h-4 !w-4" />
+                  </Button>
+                  <span className="truncate max-w-[250px]">{link.url}</span>
+                </TableCell>
+                <TableCell className="max-w-[450px] text-sm text-left">
+                  <div className="flex items-center gap-2 w-full justify-start">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-fit w-fit shrink-0 mr-1"
+                      onClick={() =>
+                        copyToClipboard(
+                          cleanTitle(
+                            link.occurrences[0]?.pageTitle,
+                            scan.storeName || ""
+                          ) || ""
+                        )
+                      }
+                    >
+                      <Copy className="!h-4 !w-4" />
+                    </Button>
+                    <span className="truncate flex-1">
+                      {link.occurrences[0]?.pageTitle}
+                    </span>
+                    <Link
+                      href={link.occurrences[0]?.pageUrl || "#"}
+                      target="_blank"
+                    >
+                      <div className="justify-end inline-flex">
+                        <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                      </div>
+                    </Link>
+                  </div>
+                </TableCell>
 
+                <TableCell>
+                  {link.occurrences.length > 1 ? (
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button size="sm" variant="outline">
+                          View Pages ({link.occurrences.length - 1})
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-h-[80vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle>Occurrences of</DialogTitle>
+                          <p className="text-sm font-mono text-muted-foreground break-all">
+                            {link.url}
+                          </p>
+                        </DialogHeader>
+                        <ul className="mt-2 list-none pl-1 space-y-2 text-sm">
+                          {link.occurrences.slice(1).map((occ, idx) => (
+                            <li
+                              key={idx + (page - 1) * limit}
+                              className="flex items-center gap-3 justify-between"
+                            >
+                              <div className="flex items-center gap-2 flex-1 min-w-0">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-fit w-fit shrink-0 mr-3"
+                                  onClick={() =>
+                                    copyToClipboard(
+                                      cleanTitle(
+                                        occ.pageTitle,
+                                        scan.storeName || ""
+                                      ) || ""
+                                    )
+                                  }
+                                >
+                                  <Copy className="!h-4 !w-4" />
+                                </Button>
+                                <span>
+                                  {idx + 1} -{" "}
+                                  {cleanTitle(
+                                    occ.pageTitle,
+                                    scan.storeName || ""
+                                  ) || ""}
+                                  <Eye className="ml-2 !h-4 !w-4 text-muted-foreground inline-flex" />
+                                </span>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </DialogContent>
+                    </Dialog>
+                  ) : (
+                    <span className="text-muted-foreground italic">1 page</span>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+     {/*endregion*/}
       {!isLoading && total > limit && (
         <div className="flex gap-2 mt-4 justify-center items-center">
           {pagination.map((p, idx) =>
