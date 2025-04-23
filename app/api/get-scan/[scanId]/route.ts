@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma";
 
 interface LinkWithOccurrences {
   id: string;
-  type: "broken" | "unauthorized" | "external" | "bannedWord";
+  type: "broken" | "unauthorized" | "external";
   url: string;
   errorCode: string | null;
   createdAt: Date;
@@ -12,6 +12,14 @@ interface LinkWithOccurrences {
     pageUrl: string;
     createdAt: Date;
   }[];
+}
+
+interface BannedWordsInterface {
+  id: string;
+  url: string;
+  bannedWords: string[];
+  warningWords: string[];
+  createdAt: Date;
 }
 
 export async function GET(
@@ -55,11 +63,12 @@ export async function GET(
     }
 
     // Regular paginated fetch below
-    const promises: Promise<LinkWithOccurrences[]>[] = [];
+    const links_promises: Promise<LinkWithOccurrences[]>[] = [];
+    const bannedWords_promises: Promise<BannedWordsInterface[]>[] = [];
     const totalCountPromises: Promise<number>[] = [];
 
     if (fetchBroken) {
-      promises.push(
+      links_promises.push(
         prisma.brokenLink
           .findMany({
             where: { scanId, errorCode: "404" },
@@ -85,7 +94,7 @@ export async function GET(
     }
 
     if (fetchUnauthorized) {
-      promises.push(
+      links_promises.push(
         prisma.brokenLink
           .findMany({
             where: { scanId, NOT: { errorCode: "404" } },
@@ -111,7 +120,7 @@ export async function GET(
     }
 
     if (fetchExternal) {
-      promises.push(
+      links_promises.push(
         prisma.externalLink
           .findMany({
             where: { scanId },
@@ -137,21 +146,22 @@ export async function GET(
     }
 
     if (fetchBannedWord) {
-      promises.push(
-        prisma.bannedWord
+      bannedWords_promises.push(
+        prisma.newBannedWord
           .findMany({
             where: { scanId },
             orderBy: { createdAt: "desc" },
-            include: { occurrences: true },
           })
-          .then((links) =>
-            links.map((link) => ({
-              id: link.id,
-              type: "bannedWord",
-              url: link.bannedWordUrl,
-              errorCode: null,
-              createdAt: link.createdAt,
-              occurrences: link.occurrences,
+          .then((words) =>
+            words.map((word) => ({
+              id: word.id,
+              //type: "bannedWord",
+              url: word.url,
+              //errorCode: null,
+              createdAt: word.createdAt,
+              bannedWords: word.bannedWords,
+              warningWords: word.warningWords
+              //occurrences: link.occurrences,
             }))
           )
       );
@@ -163,8 +173,9 @@ export async function GET(
       );
     }
 
-    const [resultsList, totalCounts] = await Promise.all([
-      Promise.all(promises),
+    const [resultsList, wordsList, totalCounts] = await Promise.all([
+      Promise.all(links_promises),
+      Promise.all(bannedWords_promises),
       Promise.all(totalCountPromises),
     ]);
 
@@ -172,6 +183,13 @@ export async function GET(
 
     const sorted = allLinks.sort(
       (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+
+    const bannedWordsResults = wordsList.flat();
+
+    const bannedWordsSorted = bannedWordsResults.sort(
+      (a, b) => 
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
@@ -199,7 +217,8 @@ export async function GET(
     ]);
 
     return NextResponse.json({
-      links: paginated,
+      links: sorted,
+      bannedWords: bannedWordsSorted,
       total,
       stats: {
         broken: totalCategoryCounts[0],
