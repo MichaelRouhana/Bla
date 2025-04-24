@@ -23,7 +23,7 @@ import axios from "axios";
 import { useSession } from "next-auth/react";
 import socket from "@/lib/socket";
 import { toast } from "sonner";
-import { Copy, Download, Eye, Loader2 } from "lucide-react";
+import { Copy, Download, Eye, EyeOffIcon, Icon, icons, Loader2, Pencil } from "lucide-react";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -103,6 +103,10 @@ export default function ScanLogs({
     "external",
     "unauthorized",
   ]);
+  const [selectedBannedWordTypes, setSelectedBannedWordTypes] = useState<string[]>([
+    "banned",
+    "warning",
+  ]);
   const [page, setPage] = useState(1);
   const [bannedWordsPage, setBannedWordsPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -123,6 +127,14 @@ export default function ScanLogs({
   });
   const [isCollapsedBannedWords, setIsCollapsedBannedWords] = useState(true);
   const [isCollapsedBrokenLinks, setIsCollapsedBrokenLinks] = useState(true);
+
+  const [showBrokenLinks, setShowBrokenLinks] = useState(true);
+  const [showExternalLinks, setShowExternalLinks] = useState(true);
+  const [showUnauthorizedLinks, setShowUnauthorizedLinks] = useState(true);
+  const [showOtherLinks, setShowOtherLinks] = useState(true);
+
+  const [showBannedWords, setShowBannedWords] = useState(true);
+  const [showWarningWords, setShowWarningWords] = useState(true);
 
   const getPagination = (current: number, total: number, delta = 2) => {
     const pages: (number | string)[] = [];
@@ -231,7 +243,7 @@ export default function ScanLogs({
         setStats(res.data.stats || { broken: 0, unauthorized: 0, external: 0, bannedWord: 0 });
       })
       .finally(() => setIsLoading(false));
-  }, [scanId, selectedTypes]);
+  }, [scanId]);
 
   useEffect(() => {
     if (!scanRunning || !session?.user || page !== 1) return;
@@ -304,10 +316,22 @@ export default function ScanLogs({
   }, [scanId, scanRunning, session, page]);
 
 
+  async function scrollToTopOfBrokenLinks(){
+    await new Promise(resolve => setTimeout(resolve, 120))
+    tableRef_BrokenLinks.current?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function scrollToTopOfBannedWords(){
+    await new Promise(resolve => setTimeout(resolve, 120))
+    tableRef_BannedWords.current?.scrollIntoView({ behavior: 'smooth' });
+  }
 
   useEffect(() => {
     if(isCollapsedBrokenLinks == false){
       setIsCollapsedBannedWords(true)
+      scrollToTopOfBrokenLinks();
+    }
+    else{
     }
   }, [isCollapsedBrokenLinks])
 
@@ -315,8 +339,102 @@ export default function ScanLogs({
   useEffect(() => {
     if(isCollapsedBannedWords == false){
       setIsCollapsedBrokenLinks(true)
+      scrollToTopOfBannedWords();
+    }
+    else{
     }
   }, [isCollapsedBannedWords])
+
+
+
+
+
+  useEffect(() => {
+    if(showBrokenLinks){
+      if(!selectedTypes.includes("broken")){
+        setSelectedTypes(prevTypes => [...prevTypes, "broken"]);
+      }
+    }
+    else{
+      if(selectedTypes.includes("broken")){
+        setSelectedTypes(selectedTypes.filter(type => type !== "broken"));
+      }
+    }
+  },[showBrokenLinks])
+
+  useEffect(() => {
+    if(showExternalLinks){
+      if(!selectedTypes.includes("external")){
+        setSelectedTypes(prevTypes => [...prevTypes, "external"]);
+      }
+    }
+    else{
+      if(selectedTypes.includes("external")){
+        setSelectedTypes(selectedTypes.filter(type => type !== "external"));
+      }
+    }
+  },[showExternalLinks])
+
+  useEffect(() => {
+    if(showUnauthorizedLinks){
+      if(!selectedTypes.includes("unauthorized")){
+        setSelectedTypes(prevTypes => [...prevTypes, "unauthorized"]);
+      }
+    }
+    else{
+      if(selectedTypes.includes("unauthorized")){
+        setSelectedTypes(selectedTypes.filter(type => type !== "unauthorized"));
+      }
+    }
+  },[showUnauthorizedLinks])
+
+  useEffect(() => {
+    if(showOtherLinks){
+      if(!selectedTypes.includes("other")){
+        setSelectedTypes(prevTypes => [...prevTypes, "other"]);
+      }
+    }
+    else{
+      if(selectedTypes.includes("other")){
+        setSelectedTypes(selectedTypes.filter(type => type !== "other"));
+      }
+    }
+  },[showOtherLinks])
+
+
+
+
+
+
+
+  useEffect(() => {
+    if(showBannedWords){
+      if(!selectedBannedWordTypes.includes("banned")){
+        setSelectedBannedWordTypes(prevTypes => [...prevTypes, "banned"]);
+      }
+    }
+    else{
+      if(selectedBannedWordTypes.includes("banned")){
+        setSelectedBannedWordTypes(selectedBannedWordTypes.filter(type => type !== "banned"));
+      }
+    }
+  },[showBannedWords]);
+
+  useEffect(() => {
+    if(showWarningWords){
+      if(!selectedBannedWordTypes.includes("warning")){
+        setSelectedBannedWordTypes(prevTypes => [...prevTypes, "warning"]);
+      }
+    }
+    else{
+      if(selectedBannedWordTypes.includes("warning")){
+        setSelectedBannedWordTypes(selectedBannedWordTypes.filter(type => type !== "warning"));
+      }
+    }
+  },[showWarningWords]);
+
+
+  
 
 
 
@@ -325,145 +443,166 @@ export default function ScanLogs({
     toast.success("Copied to clipboard!");
   };
 
-  const visibleLinks = useMemo(() => {
-    return Array.from(linksMap.values()).slice(limit*(page-1), limit*page).filter(
+  const filteredLinks = useMemo(() => {
+    return Array.from(linksMap.values()).filter(
       (link) =>
         selectedTypes.includes(link.type) ||
         (!["broken", "external", "unauthorized"].includes(link.type) &&
           selectedTypes.includes("others"))
     );
-  }, [linksMap, page, selectedTypes]);
+  }, [linksMap, selectedTypes])
+
+  const visibleLinks = useMemo(() => {
+    return filteredLinks.slice(limit*(page-1), limit*page);
+
+  }, [filteredLinks, page]);
+
+
+  const filteredBannedWords = useMemo(() => {
+    return Array.from(bannedWordsMap.values());
+  }, [bannedWordsMap])
 
   const visibleBannedWords = useMemo(() => {
-    return Array.from(bannedWordsMap.values()).slice(limit*(bannedWordsPage-1), limit*bannedWordsPage);
-  }, [bannedWordsMap, bannedWordsPage])
+    return filteredBannedWords.slice(limit*(bannedWordsPage-1), limit*bannedWordsPage);
+  }, [filteredBannedWords, bannedWordsPage])
 
-  const pagination = getPagination(page, Math.ceil(total / limit));
-  const bannedWordsPagination = getPagination(bannedWordsPage, Math.ceil(totalBannedWords / limit));
+  const pagination = getPagination(page, Math.ceil(filteredLinks.length / limit));
+  const bannedWordsPagination = getPagination(bannedWordsPage, Math.ceil(filteredBannedWords.length / limit));
+  console.log("Filtered Links Length : " + filteredLinks.length)
+  console.log("Pagination length : " + pagination.length)
+  console.log("Filtered Banned Words Length : " + filteredBannedWords.length)
+  console.log("Banned Words Pagination length : " + bannedWordsPagination.length)
+
+
+
+  // This Section has been cutted out from the return statement it should be directly inside the parent div
+  // <div className="flex flex-wrap justify-between items-center mb-4 gap-4 p-2 bg-background rounded-2xl">
+  //       {/* Left: Filter and Stats */}
+  //       <div className="flex items-center gap-6 flex-wrap">
+  //         {/* Filter */}
+  //         <div className="flex items-center gap-2">
+  //           <label className="text-sm font-medium">Filter:</label>
+  //           <DropdownMenu>
+  //             <DropdownMenuTrigger asChild>
+  //               <Button variant="outline" size="sm">
+  //                 {selectedTypes.length > 0
+  //                   ? `Showing: ${selectedTypes.join(", ")}`
+  //                   : "Filter by Type"}
+  //               </Button>
+  //             </DropdownMenuTrigger>
+  //             <DropdownMenuContent className="w-56" align="start">
+  //               {["broken", "external", "unauthorized", "others"].map(
+  //                 (type) => (
+  //                   <DropdownMenuCheckboxItem
+  //                     key={type}
+  //                     checked={selectedTypes.includes(type)}
+  //                     onCheckedChange={(checked) => {
+  //                       setSelectedTypes((prev) =>
+  //                         checked
+  //                           ? [...prev, type]
+  //                           : prev.filter((t) => t !== type)
+  //                       );
+  //                       setPage(1);
+  //                       setIsLoading(true);
+  //                     }}
+  //                     onSelect={(e) => e.preventDefault()}
+  //                   >
+  //                     {type.charAt(0).toUpperCase() + type.slice(1)}
+  //                   </DropdownMenuCheckboxItem>
+  //                 )
+  //               )}
+  //             </DropdownMenuContent>
+  //           </DropdownMenu>
+  //         </div>
+
+  //         {/* Stats */}
+  //         <div className="flex flex-wrap gap-3 text-sm">
+  //           <span>
+  //             Found{" "}
+  //             <span className="text-destructive font-bold">{stats.broken}</span>{" "}
+  //             Broken,{" "}
+  //             <span className="text-yellow-500 font-bold">
+  //               {stats.external}
+  //             </span>{" "}
+  //             External, and{" "}
+  //             <span className="text-yellow-500 font-bold">
+  //               {stats.unauthorized}
+  //             </span>{" "}
+  //             Unauthorized, and{" "}
+  //             <span className="text-yellow-500 font-bold">{stats.bannedWord}</span> Banned Word
+  //           </span>
+  //         </div>
+  //       </div>
+
+  //       {/* Right: Actions */}
+  //       <div className="flex items-center gap-2">
+  //         <Button
+  //           variant="secondary"
+  //           size="sm"
+  //           className="text-primary"
+  //           disabled={scan.validating as boolean}
+  //           onClick={async () => {
+  //             try {
+  //               const res = await fetch(
+  //                 `/api/get-scan/${scan.id}?type=broken&errorCode=404&all=true`
+  //               );
+  //               const data = await res.json();
+
+  //               const allBroken404 = data.links || [];
+
+  //               if (allBroken404.length === 0) {
+  //                 toast.warning("No 404 links to revalidate");
+  //                 return;
+  //               }
+
+  //               const payload: RevalidatePayload = {
+  //                 links: allBroken404.map((link: CombinedLinkResponse) => ({
+  //                   id: link.id,
+  //                   brokenUrl: link.url,
+  //                   pageUrls: link.occurrences.map((o) => o.pageUrl),
+  //                 })),
+  //                 store_name: scan.storeName,
+  //                 user_id: scan.userId,
+  //               };
+
+  //               const revalidateRes = await fetch(
+  //                 `${BACKEND_URL}/revalidate-fix/${scan.id}`,
+  //                 {
+  //                   method: "POST",
+  //                   headers: { "Content-Type": "application/json" },
+  //                   body: JSON.stringify(payload),
+  //                 }
+  //               );
+
+  //               if (revalidateRes.ok) {
+  //                 toast.success("Revalidation started for all 404 links");
+  //               } else {
+  //                 toast.error("Failed to revalidate 404 links");
+  //               }
+  //             } catch (err) {
+  //               console.error(err);
+  //               toast.error("Something went wrong");
+  //             }
+  //           }}
+  //         >
+  //           Validate Fix
+  //         </Button>
+
+  //         {visibleLinks.length > 0 && (
+  //           <Button variant="ghost" size="sm" onClick={handleDownloadCSV}>
+  //             <Download className="!h-8 !w-8 text-primary" />
+  //           </Button>
+  //         )}
+  //       </div>
+  //     </div>
+
+
 
   return (
     <div className="bg-sidebar rounded-xl p-2">
-      <div className="flex flex-wrap justify-between items-center mb-4 gap-4 p-2 bg-background rounded-2xl">
-        {/* Left: Filter and Stats */}
-        <div className="flex items-center gap-6 flex-wrap">
-          {/* Filter */}
-          <div className="flex items-center gap-2">
-            <label className="text-sm font-medium">Filter:</label>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
-                  {selectedTypes.length > 0
-                    ? `Showing: ${selectedTypes.join(", ")}`
-                    : "Filter by Type"}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="start">
-                {["broken", "external", "unauthorized", "others"].map(
-                  (type) => (
-                    <DropdownMenuCheckboxItem
-                      key={type}
-                      checked={selectedTypes.includes(type)}
-                      onCheckedChange={(checked) => {
-                        setSelectedTypes((prev) =>
-                          checked
-                            ? [...prev, type]
-                            : prev.filter((t) => t !== type)
-                        );
-                        setPage(1);
-                        setIsLoading(true);
-                      }}
-                      onSelect={(e) => e.preventDefault()}
-                    >
-                      {type.charAt(0).toUpperCase() + type.slice(1)}
-                    </DropdownMenuCheckboxItem>
-                  )
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+      
 
-          {/* Stats */}
-          <div className="flex flex-wrap gap-3 text-sm">
-            <span>
-              Found{" "}
-              <span className="text-destructive font-bold">{stats.broken}</span>{" "}
-              Broken,{" "}
-              <span className="text-yellow-500 font-bold">
-                {stats.external}
-              </span>{" "}
-              External, and{" "}
-              <span className="text-yellow-500 font-bold">
-                {stats.unauthorized}
-              </span>{" "}
-              Unauthorized, and{" "}
-              <span className="text-yellow-500 font-bold">{stats.bannedWord}</span> Banned Word
-            </span>
-          </div>
-        </div>
-
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            className="text-primary"
-            disabled={scan.validating as boolean}
-            onClick={async () => {
-              try {
-                const res = await fetch(
-                  `/api/get-scan/${scan.id}?type=broken&errorCode=404&all=true`
-                );
-                const data = await res.json();
-
-                const allBroken404 = data.links || [];
-
-                if (allBroken404.length === 0) {
-                  toast.warning("No 404 links to revalidate");
-                  return;
-                }
-
-                const payload: RevalidatePayload = {
-                  links: allBroken404.map((link: CombinedLinkResponse) => ({
-                    id: link.id,
-                    brokenUrl: link.url,
-                    pageUrls: link.occurrences.map((o) => o.pageUrl),
-                  })),
-                  store_name: scan.storeName,
-                  user_id: scan.userId,
-                };
-
-                const revalidateRes = await fetch(
-                  `${BACKEND_URL}/revalidate-fix/${scan.id}`,
-                  {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload),
-                  }
-                );
-
-                if (revalidateRes.ok) {
-                  toast.success("Revalidation started for all 404 links");
-                } else {
-                  toast.error("Failed to revalidate 404 links");
-                }
-              } catch (err) {
-                console.error(err);
-                toast.error("Something went wrong");
-              }
-            }}
-          >
-            Validate Fix
-          </Button>
-
-          {visibleLinks.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={handleDownloadCSV}>
-              <Download className="!h-8 !w-8 text-primary" />
-            </Button>
-          )}
-        </div>
-      </div>
-
-
+      {/*<hr style={{width:"inherit", height:"3px", backgroundColor:"#1e6439"}}></hr>*/}
       <Table ref={tableRef_BrokenLinks}>{/*Headre Table*/}
         <TableHeader>
           <TableRow 
@@ -477,7 +616,17 @@ export default function ScanLogs({
                   size="sm"
                   onClick={() => setIsCollapsedBrokenLinks(!isCollapsedBrokenLinks)} // 👈 toggles isCollapsed
                 >
-                  {isCollapsedBrokenLinks ? "▶ Show" : "▼ Hide"} {/* 👈 button text changes based on state */}
+                  {isCollapsedBrokenLinks ? (
+                    <>
+                      <Eye></Eye>
+                      Show
+                    </>
+                  ) : (
+                    <>
+                      <EyeOffIcon></EyeOffIcon>
+                      Hide
+                    </>
+                  )} {/* 👈 button text changes based on state */}
                 </Button>
               </TableHead>
             <TableHead className="w-[500px]"
@@ -487,6 +636,20 @@ export default function ScanLogs({
             </TableHead>
           </TableRow>
         </TableHeader>
+        {isCollapsedBrokenLinks || isLoading ? (<></>
+        ) : (<TableBody>
+          <TableRow>
+            <TableCell>
+              Filters
+            </TableCell>
+            <TableCell align="left">
+              <label style={{display:"inline-block", marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={showBrokenLinks} onChange={(e) => {setShowBrokenLinks(e.target.checked)}}></input>&nbsp;Broken</label>
+              <label style={{display:"inline-block", marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={showExternalLinks} onChange={(e) => {setShowExternalLinks(e.target.checked)}}></input>&nbsp;External</label>
+              <label style={{display:"inline-block", marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={showUnauthorizedLinks} onChange={(e) => {setShowUnauthorizedLinks(e.target.checked)}}></input>&nbsp;Unauthorized</label>
+              <label style={{display:"inline-block", marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={showOtherLinks} onChange={(e) => {setShowOtherLinks(e.target.checked)}}></input>&nbsp;Others</label>
+            </TableCell>
+          </TableRow>
+        </TableBody>)}
       </Table>
       
       {isCollapsedBrokenLinks ? (<></>
@@ -516,7 +679,7 @@ export default function ScanLogs({
           </TableHeader>
         </Table>
       ) : (
-        <>
+        <div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -662,7 +825,7 @@ export default function ScanLogs({
               )}
             </TableBody>
           </Table>
-          {!isLoading && total > limit && (
+          {!isLoading && filteredLinks.length > limit && (
             <div className="flex gap-2 mt-4 justify-center items-center">
               {pagination.map((p, idx) =>
                 p === "..." ? (
@@ -682,10 +845,14 @@ export default function ScanLogs({
               )}
             </div>
           )}
-        </>
+        </div>
       )}
 
+      
+
       {/*region CS Codes*/}
+
+      
       <Table ref={tableRef_BannedWords}>{/*Headre Table*/}
         <TableHeader>
           <TableRow 
@@ -699,7 +866,17 @@ export default function ScanLogs({
                   size="sm"
                   onClick={() => setIsCollapsedBannedWords(!isCollapsedBannedWords)} // 👈 toggles isCollapsed
                 >
-                  {isCollapsedBannedWords ? "▶ Show" : "▼ Hide"} {/* 👈 button text changes based on state */}
+                  {isCollapsedBannedWords ? (
+                    <>
+                      <Eye></Eye>
+                      Show
+                    </>
+                  ) : (
+                    <>
+                      <EyeOffIcon></EyeOffIcon>
+                      Hide
+                    </>
+                  )} {/* 👈 button text changes based on state */}
                 </Button>
             </TableHead>
             <TableHead className="w-[500px]"
@@ -709,6 +886,18 @@ export default function ScanLogs({
             </TableHead>
           </TableRow>
         </TableHeader>
+        {isCollapsedBannedWords || isLoading ? (<></>
+        ) : (<TableBody>
+          <TableRow>
+            <TableCell>
+              Filters
+            </TableCell>
+            <TableCell align="left">
+              <label style={{display:"inline-block", marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={showBannedWords} onChange={(e) => {setShowBannedWords(e.target.checked)}}></input>&nbsp;Banned</label>
+              <label style={{display:"inline-block", marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={showWarningWords} onChange={(e) => {setShowWarningWords(e.target.checked)}}></input>&nbsp;Warning</label>
+            </TableCell>
+          </TableRow>
+        </TableBody>)}
       </Table>
       
       {isCollapsedBannedWords ? (<></>
@@ -740,38 +929,90 @@ export default function ScanLogs({
       ) : (
         <>
           <Table>
-            <TableHeader></TableHeader>
+          <TableHeader>
+              <TableRow>
+                <TableHead className="w-[10px]" />
+                <TableHead className="w-[50px]">Type</TableHead>
+                <TableHead className="w-[50px]">Action</TableHead>
+                <TableHead className="w-[200px]">Link</TableHead>
+                <TableHead className="w-[250px]">Title</TableHead>
+                <TableHead className="w-[100px]">Sources</TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
               {visibleBannedWords.map((words, i) => (
                   <TableRow key={`${words.id}-${i + bannedWordsPage}`}>
                     <TableCell>{(bannedWordsPage - 1) * limit + (i + 1)}</TableCell>
                     <TableCell className="capitalize">Banned Words</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={"destructive"}
-                      >
-                        Fix
-                      </Badge> : {words.bannedWords}
+                    <TableCell
+                    style={{
+                      minWidth: "300px",
+                      maxWidth: "300px",
+                      wordWrap: "break-word",     // Wrap long words
+                      whiteSpace: "normal",       // Allow multiple lines
+                      overflowWrap: "break-word", // Force wrapping in overflow
+                    }}
+                    >
+                      {words.bannedWords.length === 0 ? (
+                        <>There Are No Banned Words</>
+                      ) : ( 
+                        <>
+                          <Badge
+                            variant={"destructive"}
+                          >
+                            Fix
+                          </Badge> : {words.bannedWords.join(", ")}
+                        </>
+                      )}
+                      
                     </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={"warning"}
-                      >
-                        Warning
-                      </Badge> : {words.warningWords}
+                    <TableCell
+                      style={{
+                        minWidth: "300px",
+                        maxWidth: "300px",
+                        wordWrap: "break-word",     // Wrap long words
+                        whiteSpace: "normal",       // Allow multiple lines
+                        overflowWrap: "break-word", // Force wrapping in overflow
+                      }}
+                    >
+                      {words.warningWords.length === 0 ? (
+                        <>There Are No Warning Words</>
+                      ) : ( 
+                        <>
+                          <Badge
+                            variant={"warning"}
+                          >
+                            Warning
+                          </Badge> : {words.warningWords.join(", ")}
+                        </>
+                    )}
                     </TableCell>
                     <TableCell className="gap-2 max-w-[400px] flex text-center text-sm justify-start">
-                      {words.bannedWords}
-                    </TableCell>
-                    <TableCell className="max-w-[450px] text-sm text-left">
-                      {words.warningWords}
+                      <a href={words.url} target="_blank" 
+                        style={{
+                          display: "inline-block",     // Required for maxWidth + overflow to work
+                          minWidth: "300px",
+                          maxWidth: "300px",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          verticalAlign: "bottom",
+                        }}
+                      >{words.url}</a>
+                      
+                        <a href={words.url} target="_blank">
+                          <Eye size="18"></Eye>
+                        </a>
+                        <a href="#" target="_blank">
+                          <Pencil size="18"></Pencil>
+                        </a>
                     </TableCell>
                   </TableRow>
                 ))
               }
             </TableBody>
           </Table>
-          {!isLoading && total > limit && (
+          {!isLoading && filteredBannedWords.length > limit && (
             <div className="flex gap-2 mt-4 justify-center items-center">
               {bannedWordsPagination.map((p, idx) =>
                 p === "..." ? (
@@ -782,7 +1023,7 @@ export default function ScanLogs({
                   <Button
                     key={`page-${p}`}
                     size="sm"
-                    variant={p === page ? "default" : "outline"}
+                    variant={p === bannedWordsPage ? "default" : "outline"}
                     onClick={() => handleBannedWordsPageChange(p as number)}
                   >
                     {p}
@@ -793,7 +1034,8 @@ export default function ScanLogs({
           )}
         </>
       )}
-
+      
+      
      {/*endregion*/}
 
 

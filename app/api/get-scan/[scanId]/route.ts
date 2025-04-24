@@ -41,7 +41,7 @@ export async function GET(
     const fetchBroken = types.includes("broken");
     const fetchUnauthorized = types.includes("unauthorized");
     const fetchExternal = types.includes("external");
-    const fetchBannedWord = types.includes("bannedWord");
+    const fetchBannedWord = true //types.includes("bannedWord");
 
     // ✅ Return ALL 404 links (no pagination) — used for revalidation
     if (all && fetchBroken && errorCode === "404") {
