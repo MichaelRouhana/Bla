@@ -23,7 +23,7 @@ import axios from "axios";
 import { useSession } from "next-auth/react";
 import socket from "@/lib/socket";
 import { toast } from "sonner";
-import { Copy, Download, Eye, EyeOffIcon, Icon, icons, Loader2, Pencil } from "lucide-react";
+import { ChevronDown, ChevronUp, Copy, Download, Eye, EyeOffIcon, Icon, icons, Loader2, Pencil } from "lucide-react";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -86,8 +86,17 @@ type CombinedLink = {
 type BannedWordTemplate = {
   id: string;
   url: string;
+  title: string;
   bannedWords:  string[];
   warningWords: string[];
+}
+
+type BannedWordTypeTemplate = {
+  id: string;
+  url: string;
+  title: string;
+  action: string;
+  words:  string[];
 }
 
 export default function ScanLogs({
@@ -231,6 +240,7 @@ export default function ScanLogs({
           bannedWordMap.set(words.id, {
             id: words.id,
             url: words.url,
+            title: words.title,
             bannedWords: words.bannedWords,
             warningWords: words.warningWords
           })
@@ -459,8 +469,35 @@ export default function ScanLogs({
 
 
   const filteredBannedWords = useMemo(() => {
-    return Array.from(bannedWordsMap.values());
-  }, [bannedWordsMap])
+    var wordsTypes : BannedWordTypeTemplate[] = [];
+    var arr = Array.from(bannedWordsMap.values());
+    for(var i = 0; i < arr.length; i++){
+      if(selectedBannedWordTypes.includes("banned")){
+        if(arr[i].bannedWords.length > 0){
+          wordsTypes.push({
+            id: arr[i].id,
+            url: arr[i].url,
+            title: arr[i].title,
+            action: "fix",
+            words: arr[i].bannedWords
+        
+        })}
+      }
+      if(selectedBannedWordTypes.includes("warning")){
+        if(arr[i].warningWords.length > 0){
+          wordsTypes.push({
+            id: arr[i].id,
+            url: arr[i].url,
+            title: arr[i].title,
+            action: "warning",
+            words: arr[i].warningWords
+          })
+        }
+      }
+    }
+
+    return wordsTypes;
+  }, [bannedWordsMap, selectedBannedWordTypes])
 
   const visibleBannedWords = useMemo(() => {
     return filteredBannedWords.slice(limit*(bannedWordsPage-1), limit*bannedWordsPage);
@@ -618,12 +655,12 @@ export default function ScanLogs({
                 >
                   {isCollapsedBrokenLinks ? (
                     <>
-                      <Eye></Eye>
+                      <ChevronDown className="w-4 h-4 hover:bg-transparent"></ChevronDown>
                       Show
                     </>
                   ) : (
                     <>
-                      <EyeOffIcon></EyeOffIcon>
+                      <ChevronUp className="w-4 h-4 hover:bg-transparent"></ChevronUp>
                       Hide
                     </>
                   )} {/* 👈 button text changes based on state */}
@@ -868,12 +905,12 @@ export default function ScanLogs({
                 >
                   {isCollapsedBannedWords ? (
                     <>
-                      <Eye></Eye>
+                      <ChevronDown className="w-4 h-4 hover:bg-transparent"></ChevronDown>
                       Show
                     </>
                   ) : (
                     <>
-                      <EyeOffIcon></EyeOffIcon>
+                      <ChevronUp className="w-4 h-4 hover:bg-transparent"></ChevronUp>
                       Hide
                     </>
                   )} {/* 👈 button text changes based on state */}
@@ -882,7 +919,7 @@ export default function ScanLogs({
             <TableHead className="w-[500px]"
               style={{paddingRight:"300px"}}
             >
-              Banned Words
+              Products Description
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -920,7 +957,7 @@ export default function ScanLogs({
               <TableRow key={"Empty"}>
                 <TableCell colSpan={7} className="text-center py-10">
                   <span className="text-muted-foreground">
-                    There Are No Banned Words !!
+                    There Are No Words !!
                   </span>
                 </TableCell>
               </TableRow>
@@ -936,76 +973,99 @@ export default function ScanLogs({
                 <TableHead className="w-[50px]">Action</TableHead>
                 <TableHead className="w-[200px]">Link</TableHead>
                 <TableHead className="w-[250px]">Title</TableHead>
-                <TableHead className="w-[100px]">Sources</TableHead>
+                <TableHead className="w-[100px]">Words</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visibleBannedWords.map((words, i) => (
                   <TableRow key={`${words.id}-${i + bannedWordsPage}`}>
                     <TableCell>{(bannedWordsPage - 1) * limit + (i + 1)}</TableCell>
-                    <TableCell className="capitalize">Banned Words</TableCell>
-                    <TableCell
-                    style={{
-                      minWidth: "300px",
-                      maxWidth: "300px",
-                      wordWrap: "break-word",     // Wrap long words
-                      whiteSpace: "normal",       // Allow multiple lines
-                      overflowWrap: "break-word", // Force wrapping in overflow
-                    }}
-                    >
-                      {words.bannedWords.length === 0 ? (
-                        <>There Are No Banned Words</>
-                      ) : ( 
-                        <>
-                          <Badge
-                            variant={"destructive"}
-                          >
-                            Fix
-                          </Badge> : {words.bannedWords.join(", ")}
-                        </>
-                      )}
-                      
+                    <TableCell className="capitalize">
+                      {words.action === "fix" ? "Banned Word" : "Warning Word"}</TableCell>
+                    <TableCell className="min-w-[100px]">
+                      <Badge
+                        variant={words.action === "fix" ? "destructive" : "warning"}
+                      >
+                        {words.action === "fix" ? "Fix" : "Warning"}
+                      </Badge>
                     </TableCell>
-                    <TableCell
-                      style={{
-                        minWidth: "300px",
-                        maxWidth: "300px",
-                        wordWrap: "break-word",     // Wrap long words
-                        whiteSpace: "normal",       // Allow multiple lines
-                        overflowWrap: "break-word", // Force wrapping in overflow
-                      }}
-                    >
-                      {words.warningWords.length === 0 ? (
-                        <>There Are No Warning Words</>
-                      ) : ( 
-                        <>
-                          <Badge
-                            variant={"warning"}
-                          >
-                            Warning
-                          </Badge> : {words.warningWords.join(", ")}
-                        </>
-                    )}
+                    <TableCell className="gap-2 w-[350px] text-sm text-left">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-fit w-fit shrink-0 mr-1"
+                          onClick={() => copyToClipboard(words.url || "")}
+                        >
+                          <Copy className="!h-4 !w-4" />
+                        </Button>
+                        <a href={words.url} className="truncate max-w-[250px]" style={{maxWidth:"250px", display:"inline-block"}}>{words.url}</a>
                     </TableCell>
-                    <TableCell className="gap-2 max-w-[400px] flex text-center text-sm justify-start">
-                      <a href={words.url} target="_blank" 
-                        style={{
-                          display: "inline-block",     // Required for maxWidth + overflow to work
-                          minWidth: "300px",
-                          maxWidth: "300px",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          verticalAlign: "bottom",
-                        }}
-                      >{words.url}</a>
-                      
-                        <a href={words.url} target="_blank">
-                          <Eye size="18"></Eye>
-                        </a>
-                        <a href="#" target="_blank">
-                          <Pencil size="18"></Pencil>
-                        </a>
+                    <TableCell className="max-w-[450px] text-sm text-left">
+                      <div className="flex items-center gap-2 w-full justify-start">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-fit w-fit shrink-0 mr-1"
+                          onClick={() =>
+                            copyToClipboard(
+                              cleanTitle(
+                                words.title,
+                                scan.storeName || ""
+                              ) || ""
+                            )
+                          }
+                        >
+                          <Copy className="!h-4 !w-4" />
+                        </Button>
+                        <span className="truncate flex-1 w-[250px]">
+                          {words.title}
+                        </span>
+                        <Link
+                          href={words.url || "#"}
+                          target="_blank"
+                        >
+                          <div className="justify-end inline-flex w-[50px]">
+                            <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                          </div>
+                        </Link>
+                      </div>
+                    </TableCell>
+                    <TableCell align="left" className="max-w-[400px] text-sm min-w-[400px]">
+                      <div style={{display:"flex", justifyContent:"start", alignItems:"center"}}>
+                        <a href={words.url} target="_blank" style={{
+                          width:"350px",
+                          marginRight:"10px",
+                          display:"inline-block",
+                          wordWrap: "break-word", // Fix this!
+                          whiteSpace: "normal"   // Allow wrapping
+                        }}>{words.words.join(", ")}</a>
+                        <div style={{display:"inline-block"}}>
+                        <Link
+                          href={words.url || "#"}
+                          target="_blank" style={{
+                            maxWidth:"250px",
+                            marginLeft:"2px",
+                            marginRight:"2px"
+                          }}
+                        >
+                          <div className="justify-end inline-flex">
+                            <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                          </div>
+                        </Link>
+                        <Link
+                          href={words.url || "#"}
+                          target="_blank" style={{
+                            maxWidth:"250px",
+                            marginLeft:"2px",
+                            marginRight:"2px"
+                          }}
+                        >
+                          <div className="justify-end inline-flex">
+                            <Pencil className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                          </div>
+                        </Link>
+                      </div>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))

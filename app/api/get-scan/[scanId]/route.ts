@@ -17,6 +17,7 @@ interface LinkWithOccurrences {
 interface BannedWordsInterface {
   id: string;
   url: string;
+  title: string;
   bannedWords: string[];
   warningWords: string[];
   createdAt: Date;
@@ -157,6 +158,7 @@ export async function GET(
               id: word.id,
               //type: "bannedWord",
               url: word.url,
+              title: word.title,
               //errorCode: null,
               createdAt: word.createdAt,
               bannedWords: word.bannedWords,
