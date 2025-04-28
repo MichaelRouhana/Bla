@@ -224,6 +224,7 @@ export default function Page() {
                   totalCrawled: data.totalCrawled ?? scan.totalCrawled,
                   pagesFound: data.pagesFound ?? scan.pagesFound,
                   validating: data.validating ?? scan.validating,
+                  shopifyId: data.shopifyId ?? scan.shopifyId,
                 }
               : scan
           );

@@ -46,6 +46,10 @@ type RevalidatePayload = {
     brokenUrl: string;
     pageUrls: string[];
   }[];
+  descriptions: {
+    id: string;
+    url: string;
+  }[];
   store_name?: string | null;
   user_id?: string | null;
 };
@@ -64,6 +68,7 @@ type CombinedLinkResponse = {
 
 type ScanApiResponse = {
   links: CombinedLinkResponse[];
+  shopifyId: string;
   bannedWords: BannedWordTemplate[];
   total: number;
   stats: {
@@ -87,6 +92,7 @@ type BannedWordTemplate = {
   id: string;
   url: string;
   title: string;
+  productId: string | null;
   bannedWords:  string[];
   warningWords: string[];
 }
@@ -95,6 +101,7 @@ type BannedWordTypeTemplate = {
   id: string;
   url: string;
   title: string;
+  productId: string | null;
   action: string;
   words:  string[];
 }
@@ -144,6 +151,14 @@ export default function ScanLogs({
 
   const [showBannedWords, setShowBannedWords] = useState(true);
   const [showWarningWords, setShowWarningWords] = useState(true);
+
+  const [validateAll, setValidateAll] = useState(true);
+  const [validateBrokenLinks, setValidateBrokenLinks] = useState(true);
+  const [validateBannedWords, setValidateBannedWords] = useState(true);
+
+
+  const shopifyAdminBaseUrl = "https://admin.shopify.com/store/"
+  const shopifyAdminProductUrl = "/products/"
 
   const getPagination = (current: number, total: number, delta = 2) => {
     const pages: (number | string)[] = [];
@@ -217,43 +232,52 @@ export default function ScanLogs({
     setIsLoading(true);
     const params = new URLSearchParams();
     params.set("page", page.toString());
+    const getShopifyId = scan.shopifyId == null || scan.shopifyId == undefined || scan.shopifyId.length <= 0 ? true : false
+    params.set("getShopifyId", getShopifyId ? "true" : "false")
     selectedTypes.forEach((type) => params.append("type", type));
+    selectedBannedWordTypes.forEach((type) => params.append("wordsType", type));
+    try{
+      axios
+        .get<ScanApiResponse>(`/api/get-scan/${scanId}?${params.toString()}`)
+        .then((res) => {
+          const map = new Map<string, CombinedLink>();
+          const bannedWordMap = new Map<string, BannedWordTemplate>();
 
-    axios
-      .get<ScanApiResponse>(`/api/get-scan/${scanId}?${params.toString()}`)
-      .then((res) => {
-        const map = new Map<string, CombinedLink>();
-        const bannedWordMap = new Map<string, BannedWordTemplate>();
-
-        res.data.links.forEach((link) => {
-          map.set(link.id, {
-            id: link.id,
-            type: link.type,
-            url: link.url,
-            action: ["broken"].includes(link.type) ? "fix" :  "warning",
-            errorCode: link.errorCode,
-            occurrences: link.occurrences,
+          res.data.links.forEach((link) => {
+            map.set(link.id, {
+              id: link.id,
+              type: link.type,
+              url: link.url,
+              action: ["broken"].includes(link.type) ? "fix" :  "warning",
+              errorCode: link.errorCode,
+              occurrences: link.occurrences,
+            });
           });
-        });
 
-        res.data.bannedWords.forEach((words) => {
-          bannedWordMap.set(words.id, {
-            id: words.id,
-            url: words.url,
-            title: words.title,
-            bannedWords: words.bannedWords,
-            warningWords: words.warningWords
+          res.data.bannedWords.forEach((words) => {
+            bannedWordMap.set(words.id, {
+              id: words.id,
+              url: words.url,
+              title: words.title,
+              productId: words.productId,
+              bannedWords: words.bannedWords,
+              warningWords: words.warningWords
+            })
+
           })
 
-        })
+          if(getShopifyId){
+            scan.shopifyId = res.data.shopifyId;
+          }
 
-        setLinksMap(map);
-        setBannedWordsMap(bannedWordMap)
-        setTotal(res.data.total || 0);
-        setStats(res.data.stats || { broken: 0, unauthorized: 0, external: 0, bannedWord: 0 });
-      })
-      .finally(() => setIsLoading(false));
-  }, [scanId]);
+          setLinksMap(map);
+          setBannedWordsMap(bannedWordMap)
+          setTotal(res.data.total || 0);
+          setStats(res.data.stats || { broken: 0, unauthorized: 0, external: 0, bannedWord: 0 });
+        })
+        .finally(() => setIsLoading(false));
+      }catch(err){}
+    }, [scanId]);
 
   useEffect(() => {
     if (!scanRunning || !session?.user || page !== 1) return;
@@ -444,6 +468,31 @@ export default function ScanLogs({
   },[showWarningWords]);
 
 
+
+
+
+  useEffect(() => {
+    if(validateAll){
+      setValidateBrokenLinks(true)
+      setValidateBannedWords(true)
+    }
+    else{
+      if(validateBrokenLinks && validateBannedWords)
+      {
+        setValidateBrokenLinks(false);
+        setValidateBannedWords(false);
+      }
+    }
+  }, [validateAll])
+
+  useEffect(() => {
+    if(validateBrokenLinks && validateBannedWords){
+      setValidateAll(true)
+    }
+    else{
+      setValidateAll(false)
+    }
+  }, [validateBrokenLinks, validateBannedWords])
   
 
 
@@ -478,6 +527,7 @@ export default function ScanLogs({
             id: arr[i].id,
             url: arr[i].url,
             title: arr[i].title,
+            productId: arr[i].productId,
             action: "fix",
             words: arr[i].bannedWords
         
@@ -489,6 +539,7 @@ export default function ScanLogs({
             id: arr[i].id,
             url: arr[i].url,
             title: arr[i].title,
+            productId: arr[i].productId,
             action: "warning",
             words: arr[i].warningWords
           })
@@ -505,10 +556,6 @@ export default function ScanLogs({
 
   const pagination = getPagination(page, Math.ceil(filteredLinks.length / limit));
   const bannedWordsPagination = getPagination(bannedWordsPage, Math.ceil(filteredBannedWords.length / limit));
-  console.log("Filtered Links Length : " + filteredLinks.length)
-  console.log("Pagination length : " + pagination.length)
-  console.log("Filtered Banned Words Length : " + filteredBannedWords.length)
-  console.log("Banned Words Pagination length : " + bannedWordsPagination.length)
 
 
 
@@ -572,65 +619,65 @@ export default function ScanLogs({
   //       </div>
 
   //       {/* Right: Actions */}
-  //       <div className="flex items-center gap-2">
-  //         <Button
-  //           variant="secondary"
-  //           size="sm"
-  //           className="text-primary"
-  //           disabled={scan.validating as boolean}
-  //           onClick={async () => {
-  //             try {
-  //               const res = await fetch(
-  //                 `/api/get-scan/${scan.id}?type=broken&errorCode=404&all=true`
-  //               );
-  //               const data = await res.json();
+        // <div className="flex items-center gap-2">
+        //   <Button
+        //     variant="secondary"
+        //     size="sm"
+        //     className="text-primary"
+        //     disabled={scan.validating as boolean}
+        //     onClick={async () => {
+        //       try {
+        //         const res = await fetch(
+        //           `/api/get-scan/${scan.id}?type=broken&errorCode=404&all=true`
+        //         );
+        //         const data = await res.json();
 
-  //               const allBroken404 = data.links || [];
+        //         const allBroken404 = data.links || [];
 
-  //               if (allBroken404.length === 0) {
-  //                 toast.warning("No 404 links to revalidate");
-  //                 return;
-  //               }
+        //         if (allBroken404.length === 0) {
+        //           toast.warning("No 404 links to revalidate");
+        //           return;
+        //         }
 
-  //               const payload: RevalidatePayload = {
-  //                 links: allBroken404.map((link: CombinedLinkResponse) => ({
-  //                   id: link.id,
-  //                   brokenUrl: link.url,
-  //                   pageUrls: link.occurrences.map((o) => o.pageUrl),
-  //                 })),
-  //                 store_name: scan.storeName,
-  //                 user_id: scan.userId,
-  //               };
+        //         const payload: RevalidatePayload = {
+        //           links: allBroken404.map((link: CombinedLinkResponse) => ({
+        //             id: link.id,
+        //             brokenUrl: link.url,
+        //             pageUrls: link.occurrences.map((o) => o.pageUrl),
+        //           })),
+        //           store_name: scan.storeName,
+        //           user_id: scan.userId,
+        //         };
 
-  //               const revalidateRes = await fetch(
-  //                 `${BACKEND_URL}/revalidate-fix/${scan.id}`,
-  //                 {
-  //                   method: "POST",
-  //                   headers: { "Content-Type": "application/json" },
-  //                   body: JSON.stringify(payload),
-  //                 }
-  //               );
+        //         const revalidateRes = await fetch(
+        //           `${BACKEND_URL}/revalidate-fix/${scan.id}`,
+        //           {
+        //             method: "POST",
+        //             headers: { "Content-Type": "application/json" },
+        //             body: JSON.stringify(payload),
+        //           }
+        //         );
 
-  //               if (revalidateRes.ok) {
-  //                 toast.success("Revalidation started for all 404 links");
-  //               } else {
-  //                 toast.error("Failed to revalidate 404 links");
-  //               }
-  //             } catch (err) {
-  //               console.error(err);
-  //               toast.error("Something went wrong");
-  //             }
-  //           }}
-  //         >
-  //           Validate Fix
-  //         </Button>
+        //         if (revalidateRes.ok) {
+        //           toast.success("Revalidation started for all 404 links");
+        //         } else {
+        //           toast.error("Failed to revalidate 404 links");
+        //         }
+        //       } catch (err) {
+        //         console.error(err);
+        //         toast.error("Something went wrong");
+        //       }
+        //     }}
+        //   >
+        //     Validate Fix
+        //   </Button>
 
-  //         {visibleLinks.length > 0 && (
-  //           <Button variant="ghost" size="sm" onClick={handleDownloadCSV}>
-  //             <Download className="!h-8 !w-8 text-primary" />
-  //           </Button>
-  //         )}
-  //       </div>
+        //   {visibleLinks.length > 0 && (
+        //     <Button variant="ghost" size="sm" onClick={handleDownloadCSV}>
+        //       <Download className="!h-8 !w-8 text-primary" />
+        //     </Button>
+        //   )}
+        // </div>
   //     </div>
 
 
@@ -638,6 +685,113 @@ export default function ScanLogs({
   return (
     <div className="bg-sidebar rounded-xl p-2">
       
+      <Table>{/*Validate Fix Table*/}
+        <TableHeader>
+          <TableRow>
+            <TableCell>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="text-primary"
+                disabled={scan.validating as boolean}
+                onClick={async () => {
+                  try {
+                    
+                    toast.success("Sending Revalidation Request...");
+
+                    var payload: RevalidatePayload = {
+                      links: [],
+                      descriptions: [],
+                      store_name: scan.storeName,
+                      user_id: scan.userId,
+                    };
+
+                    if(validateBrokenLinks){
+                      const res = await fetch(
+                        `/api/get-scan/${scan.id}?type=broken&errorCode=404&all=true`
+                      );
+                      const data = await res.json();
+
+                      const allBroken404 = data.links || [];
+
+                      if (allBroken404.length === 0) {
+                        toast.warning("No 404 links to revalidate");
+                        return;
+                      }
+
+                      payload.links = allBroken404.map((link: CombinedLinkResponse) => ({
+                        id: link.id,
+                        brokenUrl: link.url,
+                        pageUrls: link.occurrences.map((o) => o.pageUrl),
+                      }))
+                    }
+
+                    if(validateBannedWords){
+                      const res = await fetch(
+                        `/api/get-scan/${scan.id}?wordsType=banned`
+                      );
+                      const data = await res.json();
+
+                      const allDescriptions = data.bannedWords || [];
+
+                      if (allDescriptions.length === 0) {
+                        toast.warning("No 404 links to revalidate");
+                        return;
+                      }
+
+                      payload.descriptions = allDescriptions.map((description: BannedWordTemplate) => ({
+                        id: description.id,
+                        url: description.url,
+                      }))
+                    }
+
+                    // const payload: RevalidatePayload = {
+                    //   links: allBroken404.map((link: CombinedLinkResponse) => ({
+                    //     id: link.id,
+                    //     brokenUrl: link.url,
+                    //     pageUrls: link.occurrences.map((o) => o.pageUrl),
+                    //   })),
+                    //   descriptions: [],
+                    //   store_name: scan.storeName,
+                    //   user_id: scan.userId,
+                    // };
+
+                    const revalidateRes = await fetch(
+                      `${BACKEND_URL}/revalidate-fix/${scan.id}`,
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                      }
+                    );
+
+                    if (revalidateRes.ok) {
+                      toast.success("Revalidation started...");
+                    } else {
+                      toast.error("Failed to revalidate");
+                    }
+                  } catch (err) {
+                    console.error(err);
+                    toast.error("Something went wrong");
+                  }
+                }}
+              >
+                Validate Fix
+              </Button>
+            </TableCell>
+            <TableCell className="w-[1200px]" align="left">
+              <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateAll} onChange={(e) => {setValidateAll(e.target.checked)}}></input>&nbsp;All</label>
+              <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateBrokenLinks} onChange={(e) => {setValidateBrokenLinks(e.target.checked)}}></input>&nbsp;Broken / External Links</label>
+              <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateBannedWords} onChange={(e) => {setValidateBannedWords(e.target.checked)}}></input>&nbsp;Products Description</label>
+            </TableCell>
+            <TableCell>
+              <Button variant="ghost" size="sm" onClick={handleDownloadCSV}>
+                <Download className="!h-8 !w-8 text-primary" />
+              </Button>
+            </TableCell>
+            </TableRow>
+          </TableHeader>
+      </Table>
 
       {/*<hr style={{width:"inherit", height:"3px", backgroundColor:"#1e6439"}}></hr>*/}
       <Table ref={tableRef_BrokenLinks}>{/*Headre Table*/}
@@ -1053,7 +1207,7 @@ export default function ScanLogs({
                           </div>
                         </Link>
                         <Link
-                          href={words.url || "#"}
+                          href={shopifyAdminBaseUrl + scan.shopifyId + shopifyAdminProductUrl + words.productId || "#"}
                           target="_blank" style={{
                             maxWidth:"250px",
                             marginLeft:"2px",

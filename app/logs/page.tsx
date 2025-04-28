@@ -182,6 +182,7 @@ const ScanLogsPage = () => {
             externalLinksFound: 0,
             user: fallbackUser,
             validating: false,
+            shopifyId: updatedScan.shopifyId ?? null,
           };
 
           return [newScan, ...prevLogs.slice(0, PAGE_SIZE - 1)];
