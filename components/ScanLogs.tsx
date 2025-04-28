@@ -286,8 +286,8 @@ export default function ScanLogs({
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                   {selectedTypes.length > 0
-                    ? `Showing: ${selectedTypes.join(", ")}`
-                    : "Filter by Type"}
+                    ? `${selectedTypes.join(", ")}`
+                    : "Filter"}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56" align="start">
