@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import PushSetup from "@/components/PushSetup";
 import { useSession } from "next-auth/react";
-import { Scan } from "@prisma/client";
+import { Feature, Scan } from "@prisma/client";
 import {
   Table,
   TableBody,
@@ -48,11 +48,13 @@ interface ScanWithCount extends Scan {
   };
 }
 
+
 export default function Page() {
   const [storeUrl, setStoreUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const { data: session } = useSession();
   const [scans, setScans] = useState<ScanWithCount[]>([]);
+  const [features, setFeatures] = useState<Feature[]>([]);
   const [expandedScanId, setExpandedScanId] = useState<string | null>(null);
   const scansRef = useRef<ScanWithCount[]>([]);
   scansRef.current = scans;
@@ -199,6 +201,7 @@ export default function Page() {
       const completedAt = data.completedAt
         ? new Date(data.completedAt)
         : undefined;
+      
 
       setScans((prev) => {
         const exists = prev.some((scan) => scan.id === normalizedId);
@@ -242,6 +245,53 @@ export default function Page() {
         }
       });
     });
+
+
+    //REGION CS-Code
+    socket.on("feature:status", (data) => {
+      const normalizedId =
+      typeof data._id === "object" && data._id !== null
+        ? data._id.toString()
+        : data._id || data.id;
+
+
+      setFeatures((prev) => {
+        const exists = prev.some((feature) => feature.id === normalizedId && feature.featureName === data.featureName)
+
+        if(exists){
+          return prev.map((feature) => {
+            feature.id === normalizedId && feature.featureName === data.featureName ? {
+              ...feature,
+              id: feature.id,
+              scanId: feature.scanId,
+              featureName: feature.featureName,
+              scans: feature.scans,
+              status: feature.status,
+              lastScaned: feature.lastScaned
+            } : feature
+          })
+        }
+        else{
+          return [
+            {
+              ...data,
+              id: normalizedId,
+            },
+            ...prev,
+          ]
+        }
+      })
+      
+
+      const lastScaned = data.lastScaned ? new Date(data.lastScaned) : new Date();
+      
+
+
+
+    })
+    //ENDREGION
+
+
 
     const handleNewBrokenLink = (link: { scanId: string }) => {
       setScans((prev) =>
@@ -701,6 +751,7 @@ export default function Page() {
                             <ScanLogs
                               scan={scan}
                               scanRunning={scan.status === "running"}
+                              scanFeatures={features.filter((feature) => feature.scanId === scan.id)}
                             />
                           </TableCell>
                         </TableRow>

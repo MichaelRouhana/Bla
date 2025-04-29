@@ -90,6 +90,8 @@ model Scan {
   validating         Boolean?       @default(false)
   shopifyId          String?
 
+  features Feature[]
+
   newBannedWord      NewBannedWord[]
   newWarningWord     NewWarningWord[]
 
@@ -100,6 +102,16 @@ model Scan {
   user       User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, storeUrl])
+}
+
+model Feature {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  scanId String @db.ObjectId
+  featureName String
+  scan   Scan   @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  scans Int?
+  status String?
+  lastScaned DateTime @default(now())
 }
 
 model BrokenLink {

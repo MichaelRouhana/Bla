@@ -59,23 +59,23 @@ export async function GET(
     const fetchWarningWord = wordsTypes.includes("warning");
 
     // ✅ Return ALL 404 links (no pagination) — used for revalidation
-    if (all && fetchBroken && errorCode === "404") {
-      const links = await prisma.brokenLink.findMany({
-        where: { scanId, errorCode: "404" },
-        include: { occurrences: true },
-      });
+    // if (all && fetchBroken && errorCode === "404") {
+    //   const links = await prisma.brokenLink.findMany({
+    //     where: { scanId, errorCode: "404" },
+    //     include: { occurrences: true },
+    //   });
 
-      return NextResponse.json({
-        links: links.map((link) => ({
-          id: link.id,
-          type: "broken",
-          url: link.brokenUrl,
-          errorCode: link.errorCode,
-          createdAt: link.createdAt,
-          occurrences: link.occurrences,
-        })),
-      });
-    }
+    //   return NextResponse.json({
+    //     links: links.map((link) => ({
+    //       id: link.id,
+    //       type: "broken",
+    //       url: link.brokenUrl,
+    //       errorCode: link.errorCode,
+    //       createdAt: link.createdAt,
+    //       occurrences: link.occurrences,
+    //     })),
+    //   });
+    // }
 
     // Regular paginated fetch below
     const links_promises: Promise<LinkWithOccurrences[]>[] = [];
@@ -246,11 +246,15 @@ export async function GET(
     );
 
 
-    const warningWordsResults = warningWordsList.flat continuee hereeeee
+    const warningWordsResults = warningWordsList.flat();
+
+    const warningWordsSorted = warningWordsResults.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
 
 
 
-    const paginated = sorted.slice((page - 1) * limit, page * limit);
+    //const paginated = sorted.slice((page - 1) * limit, page * limit);
     const total = totalCounts.reduce((acc, curr) => acc + curr, 0);
 
     const totalCategoryCounts = await Promise.all([
@@ -277,6 +281,7 @@ export async function GET(
       links: sorted,
       shopifyId: idddd,
       bannedWords: bannedWordsSorted,
+      warningWords: warningWordsSorted,
       total,
       stats: {
         broken: totalCategoryCounts[0],
