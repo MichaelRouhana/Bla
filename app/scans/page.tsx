@@ -479,9 +479,7 @@ export default function Page() {
                           </div>
                         ) : (
                           <>
-                            {(scan._count?.brokenLinks || 0) +
-                              (scan._count?.externalLinks || 0) >
-                            0 ? (
+                            {(scan.brokenLinkErrors || 0) > 0 ? (
                               <div className="flex items-center gap-2 text-destructive justify-center">
                                 <XCircle className="h-5 w-5" />
                               </div>
@@ -493,10 +491,7 @@ export default function Page() {
                           </>
                         )}
                       </TableCell>
-                      <TableCell>
-                        {(scan._count?.brokenLinks || 0) +
-                          (scan._count?.externalLinks || 0)}
-                      </TableCell>
+                      <TableCell>{scan.brokenLinkErrors || 0}</TableCell>
                       <TableCell className="max-w-[150px]">
                         {new Date(scan.createdAt).toLocaleString("en-US", {
                           year: "numeric",
