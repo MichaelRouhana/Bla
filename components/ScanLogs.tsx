@@ -33,6 +33,8 @@ import {
 } from "./ui/dropdown-menu";
 import { BACKEND_URL } from "@/lib/config";
 import { IconRefresh } from "@tabler/icons-react";
+import { features } from "process";
+import { Progress } from "@/components/ui/progress";
 
 interface ScanWithCount extends Scan {
   _count?: {
@@ -155,8 +157,8 @@ export default function ScanLogs({
   const [warningWordsMap, setWarningWordsMap] = useState<Map<string, WarningWordTemplate>>(new Map())
 
 
-  const [sortedFeatures, setSortedFeatures] = useState<FeaturesObject>({BrokenLinks:{id:"", scanId:"", featureName:"BrokenLinks", scans:0, status:"", lastScaned: new Date(0)},
-                                                                        ProductsDescription:{id:"", scanId:"", featureName:"ProductsDescription", scans:0, status:"", lastScaned: new Date(0)}});
+  const [sortedFeatures, setSortedFeatures] = useState<FeaturesObject>({BrokenLinks:{id:"", scanId:"", featureName:"BrokenLinks", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0},
+                                                                        ProductsDescription:{id:"", scanId:"", featureName:"ProductsDescription", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0}});
 
   const [stats, setStats] = useState({
     broken: 0,
@@ -387,17 +389,15 @@ export default function ScanLogs({
 
   useEffect(() => {
     var newArr: FeaturesObject = {
-      BrokenLinks: {id:"", scanId:"", featureName:"BrokenLinks", scans:0, status:"", lastScaned: new Date(0)},
-      ProductsDescription: {id:"", scanId:"", featureName:"ProductsDescription", scans:0, status:"", lastScaned: new Date(0)}};
+      BrokenLinks: {id:"", scanId:"", featureName:"BrokenLinks", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0},
+      ProductsDescription: {id:"", scanId:"", featureName:"ProductsDescription", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0}};
 
     for(var i = 0; i < scanFeatures.length; i++){
       if(scanFeatures[i].featureName === "BrokenLinks"){
         newArr.BrokenLinks = scanFeatures[i];
-        break;
       }
       if(scanFeatures[i].featureName === "ProductsDescription"){
         newArr.ProductsDescription = scanFeatures[i];
-        break;
       }
     }
 
@@ -743,151 +743,156 @@ export default function ScanLogs({
   //     </div>
 
 
+  function asdsdffgadgfsafg(){}
+  //REGION upper table validate fix
+  // <Table>{/*Validate Fix Table*/}
+  //       <TableHeader>
+  //         <TableRow>
+  //           <TableCell>
+  //             <Button
+  //               variant="secondary"
+  //               size="sm"
+  //               className="text-primary"
+  //               disabled={scan.validating as boolean}
+  //               onClick={async () => {
+  //                 try {
+                    
+  //                   toast.success("Sending Revalidation Request...");
+
+  //                   var url_query = ""
+
+  //                   var payload: RevalidatePayload = {
+  //                     links: [],
+  //                     descriptions: [],
+  //                     store_name: scan.storeName,
+  //                     user_id: scan.userId,
+  //                   };
+
+  //                   if(validateBrokenLinks){
+  //                     var extras = "type=broken";
+  //                     if(url_query == ""){url_query = extras}
+  //                     else{url_query += "&" + extras}
+  //                   }
+
+  //                   if(validateBannedWords){
+  //                     var extras = "wordsType=banned&wordsType=warning"
+  //                     if(url_query == ""){url_query = extras}
+  //                     else{url_query += "&" + extras}
+  //                   }
+
+  //                   if(url_query == "" || url_query.length <= 0){
+  //                     toast.warning("Please select an error type to revalidate")
+  //                     return
+  //                   }
+
+  //                   const res = await fetch(
+  //                     `/api/get-scan/${scan.id}?${url_query}`
+  //                   );
+  //                   const data = await res.json();
+
+  //                   if(validateBrokenLinks){
+  //                     const allBroken404 = data.links || [];
+
+  //                     if (allBroken404.length === 0) {
+  //                       toast.warning("No 404 links to revalidate");
+  //                       return;
+  //                     }
+
+  //                     payload.links = allBroken404.map((link: CombinedLinkResponse) => ({
+  //                       id: link.id,
+  //                       brokenUrl: link.url,
+  //                       pageUrls: link.occurrences.map((o) => o.pageUrl),
+  //                     }))
+  //                   }
+
+  //                   if(validateBannedWords){
+  //                     const allBannedDescriptions = data.bannedWords || [];
+  //                     const allWarningDescription = data.warningWords || [];
+
+  //                     if (allBannedDescriptions.length === 0 && allWarningDescription.length === 0) {
+  //                       toast.warning("No descriptions to revalidate");
+  //                       return;
+  //                     }
+
+  //                     allBannedDescriptions.forEach((words: { id: any; url: any; }) => {
+  //                       payload.descriptions.push({
+  //                         id: words.id,
+  //                         url: words.url,
+  //                       })
+  //                     })
+
+  //                     allWarningDescription.forEach((words: { id: any; url: any; }) => {
+  //                       payload.descriptions.push({
+  //                         id: words.id,
+  //                         url: words.url,
+  //                       })
+  //                     })
+
+
+  //                     // payload.descriptions = allBannedDescriptions.map((description: BannedWordTemplate) => ({
+  //                     //   id: description.id,
+  //                     //   url: description.url,
+  //                     // }))
+  //                   }
+
+                    
+
+                    
+
+  //                   // const payload: RevalidatePayload = {
+  //                   //   links: allBroken404.map((link: CombinedLinkResponse) => ({
+  //                   //     id: link.id,
+  //                   //     brokenUrl: link.url,
+  //                   //     pageUrls: link.occurrences.map((o) => o.pageUrl),
+  //                   //   })),
+  //                   //   descriptions: [],
+  //                   //   store_name: scan.storeName,
+  //                   //   user_id: scan.userId,
+  //                   // };
+
+  //                   const revalidateRes = await fetch(
+  //                     `${BACKEND_URL}/revalidate-fix/${scan.id}`,
+  //                     {
+  //                       method: "POST",
+  //                       headers: { "Content-Type": "application/json" },
+  //                       body: JSON.stringify(payload),
+  //                     }
+  //                   );
+
+  //                   if (revalidateRes.ok) {
+  //                     toast.success("Revalidation started...");
+  //                   } else {
+  //                     toast.error("Failed to revalidate");
+  //                   }
+  //                 } catch (err) {
+  //                   console.error(err);
+  //                   toast.error("Something went wrong");
+  //                 }
+  //               }}
+  //             >
+  //               Validate Fix
+  //             </Button>
+  //           </TableCell>
+  //           <TableCell className="w-[1200px]" align="left">
+  //             <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateAll} onChange={(e) => {setValidateAll(e.target.checked)}}></input>&nbsp;All</label>
+  //             <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateBrokenLinks} onChange={(e) => {setValidateBrokenLinks(e.target.checked)}}></input>&nbsp;Broken / External Links</label>
+  //             <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateBannedWords} onChange={(e) => {setValidateBannedWords(e.target.checked)}}></input>&nbsp;Products Description</label>
+  //           </TableCell>
+  //           <TableCell>
+  //             <Button variant="ghost" size="sm" onClick={handleDownloadCSV}>
+  //               <Download className="!h-8 !w-8 text-primary" />
+  //             </Button>
+  //           </TableCell>
+  //           </TableRow>
+  //         </TableHeader>
+  //     </Table>
+  //endregion
+
 
   return (
     <div className="bg-sidebar rounded-xl p-2">
       
-      <Table>{/*Validate Fix Table*/}
-        <TableHeader>
-          <TableRow>
-            <TableCell>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="text-primary"
-                disabled={scan.validating as boolean}
-                onClick={async () => {
-                  try {
-                    
-                    toast.success("Sending Revalidation Request...");
-
-                    var url_query = ""
-
-                    var payload: RevalidatePayload = {
-                      links: [],
-                      descriptions: [],
-                      store_name: scan.storeName,
-                      user_id: scan.userId,
-                    };
-
-                    if(validateBrokenLinks){
-                      var extras = "type=broken";
-                      if(url_query == ""){url_query = extras}
-                      else{url_query += "&" + extras}
-                    }
-
-                    if(validateBannedWords){
-                      var extras = "wordsType=banned&wordsType=warning"
-                      if(url_query == ""){url_query = extras}
-                      else{url_query += "&" + extras}
-                    }
-
-                    if(url_query == "" || url_query.length <= 0){
-                      toast.warning("Please select an error type to revalidate")
-                      return
-                    }
-
-                    const res = await fetch(
-                      `/api/get-scan/${scan.id}?${url_query}`
-                    );
-                    const data = await res.json();
-
-                    if(validateBrokenLinks){
-                      const allBroken404 = data.links || [];
-
-                      if (allBroken404.length === 0) {
-                        toast.warning("No 404 links to revalidate");
-                        return;
-                      }
-
-                      payload.links = allBroken404.map((link: CombinedLinkResponse) => ({
-                        id: link.id,
-                        brokenUrl: link.url,
-                        pageUrls: link.occurrences.map((o) => o.pageUrl),
-                      }))
-                    }
-
-                    if(validateBannedWords){
-                      const allBannedDescriptions = data.bannedWords || [];
-                      const allWarningDescription = data.warningWords || [];
-
-                      if (allBannedDescriptions.length === 0 && allWarningDescription.length === 0) {
-                        toast.warning("No descriptions to revalidate");
-                        return;
-                      }
-
-                      allBannedDescriptions.forEach((words: { id: any; url: any; }) => {
-                        payload.descriptions.push({
-                          id: words.id,
-                          url: words.url,
-                        })
-                      })
-
-                      allWarningDescription.forEach((words: { id: any; url: any; }) => {
-                        payload.descriptions.push({
-                          id: words.id,
-                          url: words.url,
-                        })
-                      })
-
-
-                      // payload.descriptions = allBannedDescriptions.map((description: BannedWordTemplate) => ({
-                      //   id: description.id,
-                      //   url: description.url,
-                      // }))
-                    }
-
-                    
-
-                    
-
-                    // const payload: RevalidatePayload = {
-                    //   links: allBroken404.map((link: CombinedLinkResponse) => ({
-                    //     id: link.id,
-                    //     brokenUrl: link.url,
-                    //     pageUrls: link.occurrences.map((o) => o.pageUrl),
-                    //   })),
-                    //   descriptions: [],
-                    //   store_name: scan.storeName,
-                    //   user_id: scan.userId,
-                    // };
-
-                    const revalidateRes = await fetch(
-                      `${BACKEND_URL}/revalidate-fix/${scan.id}`,
-                      {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(payload),
-                      }
-                    );
-
-                    if (revalidateRes.ok) {
-                      toast.success("Revalidation started...");
-                    } else {
-                      toast.error("Failed to revalidate");
-                    }
-                  } catch (err) {
-                    console.error(err);
-                    toast.error("Something went wrong");
-                  }
-                }}
-              >
-                Validate Fix
-              </Button>
-            </TableCell>
-            <TableCell className="w-[1200px]" align="left">
-              <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateAll} onChange={(e) => {setValidateAll(e.target.checked)}}></input>&nbsp;All</label>
-              <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateBrokenLinks} onChange={(e) => {setValidateBrokenLinks(e.target.checked)}}></input>&nbsp;Broken / External Links</label>
-              <label style={{marginLeft:"20px", marginRight:"20px"}}><input type="checkbox" checked={validateBannedWords} onChange={(e) => {setValidateBannedWords(e.target.checked)}}></input>&nbsp;Products Description</label>
-            </TableCell>
-            <TableCell>
-              <Button variant="ghost" size="sm" onClick={handleDownloadCSV}>
-                <Download className="!h-8 !w-8 text-primary" />
-              </Button>
-            </TableCell>
-            </TableRow>
-          </TableHeader>
-      </Table>
+      
 
       {/*<hr style={{width:"inherit", height:"3px", backgroundColor:"#1e6439"}}></hr>*/}
       <Table ref={tableRef_BrokenLinks}>{/*Headre Table*/}
@@ -916,26 +921,30 @@ export default function ScanLogs({
                   )} {/* 👈 button text changes based on state */}
                 </Button>
             </TableHead>
-            <TableHead align="left" className="w-[250px]"
+            <TableHead align="left" className="w-[350px]"
               style={{textAlign:"left", marginLeft:"0px", paddingLeft:"0px"}}
             >
                 Broken / External Links
             </TableHead>
-            <TableHead>{scanFeatures[0]?.scans || 0} {scanFeatures[0]?.scans === 1 ? "Scan" : "Scans"}</TableHead>
-            <TableHead>Last Scaned {new Date(sortedFeatures.BrokenLinks.lastScaned || 0).toLocaleString("en-US", {
+            <TableHead className="w-[400px]"
+            
+                  style={{textAlign:"left"}}
+
+            >{sortedFeatures.BrokenLinks.scans || 0} {sortedFeatures.BrokenLinks.scans === 1 ? "Scan" : "Scans"}</TableHead>
+            <TableHead 
+            
+            style={{textAlign:"left"}}
+            
+            >Last Scaned {sortedFeatures.BrokenLinks.lastScaned && new Date(sortedFeatures.BrokenLinks.lastScaned).getMilliseconds() > 0 ? new Date(sortedFeatures.BrokenLinks.lastScaned).toLocaleString("en-US", {
                           year: "numeric",
                           month: "long",
                           day: "numeric",
                           hour: "numeric",
                           minute: "2-digit",
                           hour12: false,
-                        })}
+                        }) : " - - - - - - -"}
             </TableHead>
-            <TableHead className="w-[50px]">
-              <Button
-                variant={"secondary"}
-                className="hover:!bg-transparent"
-              >
+            <TableHead className="w-[50px] h-[50px]">
                 {sortedFeatures.BrokenLinks.status === "running" ? (
                   <Button
                     size="sm"
@@ -990,12 +999,54 @@ export default function ScanLogs({
                     <IconRefresh className="text-primary !h-6 !w-6" />
                   </Button>
                 )}
-              </Button>
             </TableHead>
             <TableHead className="w-[50px]">
               <Download></Download>
             </TableHead>
           </TableRow>
+          
+          {sortedFeatures.BrokenLinks.status === "running" && (
+            <TableRow>
+              <TableCell colSpan={12}>
+                <div className="mb-2 space-y-2 px-4">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Scanning in progress...
+                  </p>
+                  <Progress
+                    value={
+                      sortedFeatures.BrokenLinks.pagesFound &&
+                      sortedFeatures.BrokenLinks.pagesFound > 0 &&
+                      sortedFeatures.BrokenLinks.totalCrawled != null
+                        ? Math.min(
+                            (sortedFeatures.BrokenLinks.totalCrawled /
+                              sortedFeatures.BrokenLinks.pagesFound) *
+                              100,
+                            100
+                          )
+                        : undefined
+                    }
+                    className="h-2 bg-white/10 [&>div]:bg-primary"
+                  />
+                  <div className="text-xs text-muted-foreground text-right">
+                    {sortedFeatures.BrokenLinks.pagesFound &&
+                    sortedFeatures.BrokenLinks.pagesFound > 0 &&
+                    sortedFeatures.BrokenLinks.totalCrawled != null
+                      ? `${sortedFeatures.BrokenLinks.totalCrawled} / ${
+                        sortedFeatures.BrokenLinks.pagesFound
+                        } pages (${Math.min(
+                          Math.round(
+                            (sortedFeatures.BrokenLinks.totalCrawled /
+                              sortedFeatures.BrokenLinks.pagesFound) *
+                              100
+                          ),
+                          100
+                        )}%)`
+                      : "Discovering pages..."}
+                  </div>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
         </TableHeader>
         {isCollapsedBrokenLinks || isLoading ? (<></>
         ) : (<TableBody>
@@ -1216,11 +1267,11 @@ export default function ScanLogs({
       
       <Table ref={tableRef_BannedWords}>{/*Headre Table*/}
         <TableHeader>
-          <TableRow 
+        <TableRow 
             onClick={() => setIsCollapsedBannedWords(!isCollapsedBannedWords)}
             style={{cursor: "pointer"}}
-          >
-            <TableHead className="w-[100px]">
+            >
+            <TableHead className="w-[100px]"  style={{textAlign:"right", marginRight:"0px", paddingRight:"0px"}}>
               {/* 2️⃣ Toggle collapse state on button click */}
                 <Button
                   variant="ghost"
@@ -1230,22 +1281,156 @@ export default function ScanLogs({
                   {isCollapsedBannedWords ? (
                     <>
                       <ChevronDown className="w-4 h-4 hover:bg-transparent"></ChevronDown>
-                      Show
+                      {/*Show*/}
                     </>
                   ) : (
                     <>
                       <ChevronUp className="w-4 h-4 hover:bg-transparent"></ChevronUp>
-                      Hide
+                      {/*Hide*/}
                     </>
                   )} {/* 👈 button text changes based on state */}
                 </Button>
             </TableHead>
-            <TableHead className="w-[500px]"
-              style={{paddingRight:"300px"}}
+            <TableHead align="left" className="w-[350px]"
+              style={{textAlign:"left", marginLeft:"0px", paddingLeft:"0px"}}
             >
-              Products Description
+                Products Derscription
+            </TableHead>
+            <TableHead
+            className="w-[400px]"
+            style={{textAlign:"left"}}
+
+            >{sortedFeatures.ProductsDescription.scans || 0} {sortedFeatures.ProductsDescription.scans === 1 ? "Scan" : "Scans"}</TableHead>
+            <TableHead
+              style={{textAlign:"left"}}
+            >Last Scaned {new Date(sortedFeatures.ProductsDescription.lastScaned || 0).toLocaleString("en-US", {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: false,
+                        })}
+            </TableHead>
+            <TableHead className="w-[50px] h-[50px]">
+                {sortedFeatures.ProductsDescription.status === "running" ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="hover:!bg-transparent"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      try {
+                        await fetch(
+                          `${BACKEND_URL}/stop-scan/${scan.id}`,
+                          { method: "POST" }
+                        );
+                        toast.success("Scan stopping...");
+                      } catch {
+                        toast.error("Failed to stop scan");
+                      }
+                    }}
+                    
+                  >
+                    <StopCircle className="text-destructive !h-6 !w-6" />
+                  </Button>
+                ) : sortedFeatures.ProductsDescription.status === "queued" ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="hover:!bg-transparent"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      try {
+                        await fetch(
+                          `${BACKEND_URL}/cancel-scan/${scan.id}`,
+                          { method: "POST" }
+                        );
+                        toast.success("Scan cancelled.");
+                      } catch {
+                        toast.error("Failed to cancel scan");
+                      }
+                    }}
+                  >
+                    <XCircle className="text-destructive !h-6 !w-6" />
+                  </Button>
+                ) : (
+                  <Button
+                    variant={"secondary"}
+                    className="hover:!bg-transparent"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      try {
+                        const res = await fetch(`${BACKEND_URL}/start-scan`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            url: scan.storeUrl,
+                            user_id: session?.user.id,
+                            broken_links: false,
+                            product_description: true,
+                          }),
+                        });
+                        if(res.ok){
+                          toast.success("Rescan Products Description Started")
+                        }
+                      } catch(err){
+                        toast.error("Failed To Send Rescan Request")
+                      }
+                    }}
+                  >
+                    <IconRefresh className="text-primary !h-6 !w-6" />
+                  </Button>
+                )}
+            </TableHead>
+            <TableHead className="w-[50px]">
+              <Download></Download>
             </TableHead>
           </TableRow>
+          {sortedFeatures.ProductsDescription.status === "running" && (
+            <TableRow>
+              <TableCell colSpan={12}>
+                <div className="mb-2 space-y-2 px-4">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Scanning in Progress...
+                  </p>
+                  
+                  <Progress
+                    value={
+                      sortedFeatures.ProductsDescription.pagesFound &&
+                      sortedFeatures.ProductsDescription.pagesFound > 0 &&
+                      sortedFeatures.ProductsDescription.totalCrawled
+                        ? Math.min(
+                            (sortedFeatures.ProductsDescription.totalCrawled /
+                              sortedFeatures.ProductsDescription.pagesFound) *
+                              100,
+                            100
+                          )
+                        : undefined
+                    }
+                    className="h-2 bg-white/10 [&>div]:bg-primary"
+                  />
+                  <div className="text-xs text-muted-foreground text-right">
+                    {sortedFeatures.ProductsDescription.pagesFound &&
+                    sortedFeatures.ProductsDescription.pagesFound > 0 &&
+                    sortedFeatures.ProductsDescription.totalCrawled != null
+                      ? `${sortedFeatures.ProductsDescription.totalCrawled} / ${
+                        sortedFeatures.ProductsDescription.pagesFound
+                        } pages (${Math.min(
+                          Math.round(
+                            (sortedFeatures.ProductsDescription.totalCrawled /
+                              sortedFeatures.ProductsDescription.pagesFound) *
+                              100
+                          ),
+                          100
+                        )}%)`
+                      : "Discovering pages..."}
+                  </div>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
         </TableHeader>
         {isCollapsedBannedWords || isLoading ? (<></>
         ) : (<TableBody>

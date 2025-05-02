@@ -109,7 +109,6 @@ export default function Page() {
   }
 
 
-
   useEffect(() => {
     function updateAllScans(){
       if(brokenLinks === true && productDescription === true){
@@ -186,6 +185,7 @@ export default function Page() {
     }
   };
 
+
   useEffect(() => {
     if (!session?.user?.id) return;
 
@@ -251,45 +251,60 @@ export default function Page() {
     socket.on("feature:status", (data) => {
       const normalizedId =
       typeof data._id === "object" && data._id !== null
-        ? data._id.toString()
-        : data._id || data.id;
+      ? data._id.toString()
+      : data._id || data.id;
 
 
       setFeatures((prev) => {
-        const exists = prev.some((feature) => feature.id === normalizedId && feature.featureName === data.featureName)
+        var newArr : Feature[] = []
+        var found = false;
+        for(var i = 0; i < prev.length; i++){
+          if(prev[i].scanId === data.scanId && prev[i].featureName === data.featureName){
+            found = true;
+            
+            var newFeatures : Feature = {
+              id: data._id,
+              status: data.status,
+              scanId: data.scanId,
+              scans: data.scans,
+              userId: data.userId,
+              featureName: data.featureName,
+              lastScaned: data.lastScaned,
+              pagesFound: data.pagesFound,
+              totalCrawled: data.totalCrawled
+            }
+            
+            newArr.push(newFeatures)
 
-        if(exists){
-          return prev.map((feature) => {
-            feature.id === normalizedId && feature.featureName === data.featureName ? {
-              ...feature,
-              id: feature.id,
-              scanId: feature.scanId,
-              featureName: feature.featureName,
-              scans: feature.scans,
-              status: feature.status,
-              lastScaned: feature.lastScaned
-            } : feature
-          })
+          }
+          else{
+            newArr.push(prev[i])
+          }
         }
-        else{
-          return [
-            {
-              ...data,
-              id: normalizedId,
-            },
-            ...prev,
-          ]
+        
+        if(found === false){
+          var newFeatures : Feature = {
+            id: data._id,
+            status: data.status,
+            scanId: data.scanId,
+            scans: data.scans,
+            userId: data.userId,
+            featureName: data.featureName,
+            lastScaned: data.lastScaned,
+            pagesFound: data.pagesFound,
+            totalCrawled: data.totalCrawled
+          }
+          newArr.push(newFeatures)
         }
+
+        return newArr
       })
-      
-
-      const lastScaned = data.lastScaned ? new Date(data.lastScaned) : new Date();
-      
-
-
 
     })
     //ENDREGION
+
+
+
 
 
 
@@ -345,10 +360,16 @@ export default function Page() {
   }, [session?.user.id]);
 
   useEffect(() => {
-    if (session?.user.id)
+    if (session?.user.id){
       axios
         .get(`/api/scans/${session.user.id}`)
         .then((res) => setScans(res.data));
+
+      axios.get(`/api/features/${session.user.id}`).then((res) => {
+        setFeatures(res.data);
+      })
+      
+    }
   }, [session?.user.id]);
 
   useEffect(() => {
@@ -704,7 +725,7 @@ export default function Page() {
                     </TableRow>
                     {expandedScanId === scan.id ? (
                       <>
-                        {scan.status === "running" && (
+                        {/* {scan.status === "running" && (
                           <TableRow>
                             <TableCell colSpan={12}>
                               <div className="mb-2 space-y-2 px-4">
@@ -745,7 +766,7 @@ export default function Page() {
                               </div>
                             </TableCell>
                           </TableRow>
-                        )}
+                        )} */}
                         <TableRow>
                           <TableCell colSpan={12} className="w-full">
                             <ScanLogs
