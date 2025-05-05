@@ -23,7 +23,7 @@ import axios from "axios";
 import { useSession } from "next-auth/react";
 import socket from "@/lib/socket";
 import { toast } from "sonner";
-import { ChevronDown, ChevronUp, Copy, Download, Eye, EyeOffIcon, Icon, icons, Loader2, Pencil, StopCircle, XCircle } from "lucide-react";
+import { CheckCircle, CheckCircle2, ChevronDown, ChevronUp, Copy, Download, Eye, EyeOffIcon, Icon, icons, Loader2, Pencil, StopCircle, XCircle } from "lucide-react";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -157,8 +157,8 @@ export default function ScanLogs({
   const [warningWordsMap, setWarningWordsMap] = useState<Map<string, WarningWordTemplate>>(new Map())
 
 
-  const [sortedFeatures, setSortedFeatures] = useState<FeaturesObject>({BrokenLinks:{id:"", scanId:"", featureName:"BrokenLinks", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0},
-                                                                        ProductsDescription:{id:"", scanId:"", featureName:"ProductsDescription", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0}});
+  const [sortedFeatures, setSortedFeatures] = useState<FeaturesObject>({BrokenLinks:{id:"", scanId:"", featureName:"BrokenLinks", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0, errors: 0, warnings: 0},
+                                                                        ProductsDescription:{id:"", scanId:"", featureName:"ProductsDescription", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0, errors: 0, warnings: 0}});
 
   const [stats, setStats] = useState({
     broken: 0,
@@ -180,6 +180,11 @@ export default function ScanLogs({
   const [validateAll, setValidateAll] = useState(true);
   const [validateBrokenLinks, setValidateBrokenLinks] = useState(true);
   const [validateBannedWords, setValidateBannedWords] = useState(true);
+
+
+
+  const prevBrokenLinksStatus = useRef("running");
+  const prevProductsDescriptionStatus = useRef("running");
 
 
   const shopifyAdminBaseUrl = "https://admin.shopify.com/store/"
@@ -219,7 +224,8 @@ export default function ScanLogs({
     }
   };
 
-  function handleDownloadCSV() {
+  function handleDownloadCSV_BrokenLinks() {
+
     const rows = [
       ["Type", "URL", "Error Code", "First Page Title", "First Page URL"],
       ...Array.from(linksMap.values())
@@ -247,7 +253,47 @@ export default function ScanLogs({
     const encodedUri = encodeURI(csvContent);
     const linkEl = document.createElement("a");
     linkEl.setAttribute("href", encodedUri);
-    linkEl.setAttribute("download", `scan-${scanId}.csv`);
+    linkEl.setAttribute("download", `scan-links-${scanId}.csv`);
+    document.body.appendChild(linkEl);
+    linkEl.click();
+    document.body.removeChild(linkEl);
+  }
+
+  function handleDownloadCSV_ProductionDescription() {
+
+    const rows = [
+      ["Type", "Title", "Url", "Words", "Admin Url"],
+      ...Array.from(bannedWordsMap.values())
+        .map((word) => [
+          "Banned Word",
+          word.title,
+          word.url,
+          word.bannedWords.join(", "),
+          shopifyAdminBaseUrl + scan.shopifyId + shopifyAdminProductUrl + word.productId
+        ]),
+    ];
+    
+    const rows2 = [
+      ...Array.from(warningWordsMap.values())
+        .map((word) => [
+          "Banned Word",
+          word.title,
+          word.url,
+          word.warningWords.join(", "),
+          shopifyAdminBaseUrl + scan.shopifyId + shopifyAdminProductUrl + word.productId
+        ]),
+    ]
+
+
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      rows.map((row) => row.map((cell) => `"${cell}"`).join(",")).join("\n") + "\n" + 
+      rows2.map((row) => row.map((cell) => `"${cell}"`).join(",")).join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const linkEl = document.createElement("a");
+    linkEl.setAttribute("href", encodedUri);
+    linkEl.setAttribute("download", `scan-description-${scanId}.csv`);
     document.body.appendChild(linkEl);
     linkEl.click();
     document.body.removeChild(linkEl);
@@ -389,8 +435,8 @@ export default function ScanLogs({
 
   useEffect(() => {
     var newArr: FeaturesObject = {
-      BrokenLinks: {id:"", scanId:"", featureName:"BrokenLinks", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0},
-      ProductsDescription: {id:"", scanId:"", featureName:"ProductsDescription", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0}};
+      BrokenLinks: {id:"", scanId:"", featureName:"BrokenLinks", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0, errors: 0, warnings: 0},
+      ProductsDescription: {id:"", scanId:"", featureName:"ProductsDescription", scans:0, status:"", lastScaned: new Date(0), userId:"", pagesFound: 0, totalCrawled: 0, errors: 0, warnings: 0}};
 
     for(var i = 0; i < scanFeatures.length; i++){
       if(scanFeatures[i].featureName === "BrokenLinks"){
@@ -404,6 +450,102 @@ export default function ScanLogs({
     setSortedFeatures(newArr)
 
   }, [scanId, session, scanFeatures])
+
+
+
+  useEffect(() => {
+    if(sortedFeatures.BrokenLinks.status !== "running"){
+      if(prevBrokenLinksStatus.current === "running"){
+        setIsLoading(true);
+        const params = new URLSearchParams();
+        params.set("page", "1");
+        const getShopifyId = scan.shopifyId == null || scan.shopifyId == undefined || scan.shopifyId.length <= 0 ? true : false
+        params.set("getShopifyId", getShopifyId ? "true" : "false")
+        selectedTypes.forEach((type) => params.append("type", type));
+        try{
+          axios
+            .get<ScanApiResponse>(`/api/get-scan/${scanId}?${params.toString()}`)
+            .then((res) => {
+              const map = new Map<string, CombinedLink>();
+
+              res.data.links.forEach((link) => {
+                map.set(link.id, {
+                  id: link.id,
+                  type: link.type,
+                  url: link.url,
+                  action: ["broken"].includes(link.type) ? "fix" :  "warning",
+                  errorCode: link.errorCode,
+                  occurrences: link.occurrences,
+                });
+              });
+
+              if(getShopifyId){
+                scan.shopifyId = res.data.shopifyId;
+              }
+
+              setLinksMap(map);
+              setTotal(res.data.total || 0);
+              setStats(res.data.stats || { broken: 0, unauthorized: 0, external: 0, bannedWord: 0 });
+            })
+            .finally(() => setIsLoading(false));
+        } catch(err){}
+      }
+    }
+
+    if(sortedFeatures.ProductsDescription.status !== "running"){
+      if(prevProductsDescriptionStatus.current === "running"){
+        setIsLoading(true);
+        const params = new URLSearchParams();
+        params.set("page", "1");
+        const getShopifyId = scan.shopifyId == null || scan.shopifyId == undefined || scan.shopifyId.length <= 0 ? true : false
+        params.set("getShopifyId", getShopifyId ? "true" : "false")
+        selectedBannedWordTypes.forEach((type) => params.append("wordsType", type));
+        try{
+          axios
+            .get<ScanApiResponse>(`/api/get-scan/${scanId}?${params.toString()}`)
+            .then((res) => {
+              const localBannedWordMap = new Map<string, BannedWordTemplate>();
+              const localWarningWordsMap = new Map<string, WarningWordTemplate>();
+
+              res.data.bannedWords.forEach((words) => {
+                localBannedWordMap.set(words.id, {
+                  id: words.id,
+                  url: words.url,
+                  title: words.title,
+                  productId: words.productId,
+                  bannedWords: words.bannedWords,
+                })
+
+              })
+
+              res.data.warningWords.forEach((words) => {
+                localWarningWordsMap.set(words.id, {
+                  id: words.id,
+                  url: words.url,
+                  title: words.title,
+                  productId: words.productId,
+                  warningWords: words.warningWords
+                })
+              })
+
+              if(getShopifyId){
+                scan.shopifyId = res.data.shopifyId;
+              }
+
+              setBannedWordsMap(localBannedWordMap)
+              setWarningWordsMap(localWarningWordsMap)
+              setTotal(res.data.total || 0);
+              setStats(res.data.stats || { broken: 0, unauthorized: 0, external: 0, bannedWord: 0 });
+            })
+            .finally(() => setIsLoading(false));
+        }catch(err){}
+      }
+    }
+
+    prevBrokenLinksStatus.current = "" + sortedFeatures.BrokenLinks.status;
+    prevProductsDescriptionStatus.current = "" + sortedFeatures.ProductsDescription.status;
+
+  }, [sortedFeatures])
 
 
   async function scrollToTopOfBrokenLinks(){
@@ -921,12 +1063,17 @@ export default function ScanLogs({
                   )} {/* 👈 button text changes based on state */}
                 </Button>
             </TableHead>
-            <TableHead align="left" className="w-[350px]"
+            <TableHead align="left" className="w-[250px]"
               style={{textAlign:"left", marginLeft:"0px", paddingLeft:"0px"}}
             >
                 Broken / External Links
             </TableHead>
-            <TableHead className="w-[400px]"
+            <TableHead align="left" className="w-[250px]"
+              style={{textAlign:"left"}}
+            >
+              {sortedFeatures.BrokenLinks.errors}&nbsp;Errors&nbsp;&nbsp;&nbsp;{sortedFeatures.BrokenLinks.warnings}&nbsp;Warnings
+            </TableHead>
+            <TableHead className="w-[300px]"
             
                   style={{textAlign:"left"}}
 
@@ -944,6 +1091,18 @@ export default function ScanLogs({
                           hour12: false,
                         }) : " - - - - - - -"}
             </TableHead>
+            <TableHead className="w-[170px]">
+              {sortedFeatures.BrokenLinks.status === "running" || sortedFeatures.BrokenLinks.status === "queued" ? (
+                <div className="flex items-center text-primary justify-center">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  &nbsp; {sortedFeatures.BrokenLinks.status}...
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                  <CheckCircle2 className="h-5 w-5" /> &nbsp; Finished
+                </div>
+              )}
+            </TableHead>
             <TableHead className="w-[50px] h-[50px]">
                 {sortedFeatures.BrokenLinks.status === "running" ? (
                   <Button
@@ -953,15 +1112,27 @@ export default function ScanLogs({
                     onClick={async (e) => {
                       e.stopPropagation();
                       try {
-                        await fetch(
+                        const res = await fetch(
                           `${BACKEND_URL}/stop-scan/${scan.id}`,
-                          { method: "POST" }
+                          { method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              user_id: session?.user.id,
+                              broken_links: true,
+                              product_description: false,
+                              broken_links_feature_id: sortedFeatures.BrokenLinks.id,
+                              product_description_feature_id: sortedFeatures.ProductsDescription.id,
+                            }),
+                          }
                         );
-                        toast.success("Scan stopping...");
+                        if(res.ok){
+                          toast.success("Scan stopping...");
+                        }
                       } catch {
                         toast.error("Failed to stop scan");
                       }
                     }}
+                    
                   >
                     <StopCircle className="text-destructive !h-6 !w-6" />
                   </Button>
@@ -973,11 +1144,22 @@ export default function ScanLogs({
                     onClick={async (e) => {
                       e.stopPropagation();
                       try {
-                        await fetch(
+                        const res = await fetch(
                           `${BACKEND_URL}/cancel-scan/${scan.id}`,
-                          { method: "POST" }
+                          { method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              user_id: session?.user.id,
+                              broken_links: true,
+                              product_description: false,
+                              broken_links_feature_id: sortedFeatures.BrokenLinks.id,
+                              product_description_feature_id: sortedFeatures.ProductsDescription.id,
+                            }),
+                          }
                         );
-                        toast.success("Scan cancelled.");
+                        if(res.ok){
+                          toast.success("Scan cancelled.");
+                        }
                       } catch {
                         toast.error("Failed to cancel scan");
                       }
@@ -989,19 +1171,37 @@ export default function ScanLogs({
                   <Button
                     variant={"secondary"}
                     className="hover:!bg-transparent"
-                    // onClick={async (e) => {
-                    //   e.stopPropagation();
-                    //   e.preventDefault();
-                    //   setRestartingScanId(scan.storeUrl);
-                    //   await handleStartScan(scan.storeUrl);
-                    // }}
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      try {
+                        const res = await fetch(`${BACKEND_URL}/start-scan`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            url: scan.storeUrl,
+                            user_id: session?.user.id,
+                            broken_links: true,
+                            product_description: false,
+                          }),
+                        });
+                        if(res.ok){
+                          toast.success("Rescan Started")
+                        }
+                      } catch(err){
+                        toast.error("Failed To Send Rescan Request")
+                      }
+                    }}
                   >
                     <IconRefresh className="text-primary !h-6 !w-6" />
                   </Button>
                 )}
             </TableHead>
             <TableHead className="w-[50px]">
-              <Download></Download>
+                <Download onClick={(e) => {
+                  e.stopPropagation();
+                  handleDownloadCSV_BrokenLinks()}}>
+                </Download>
             </TableHead>
           </TableRow>
           
@@ -1280,24 +1480,30 @@ export default function ScanLogs({
                 >
                   {isCollapsedBannedWords ? (
                     <>
-                      <ChevronDown className="w-4 h-4 hover:bg-transparent"></ChevronDown>
+                      <ChevronDown className="w-4 h-4"></ChevronDown>
                       {/*Show*/}
                     </>
                   ) : (
                     <>
-                      <ChevronUp className="w-4 h-4 hover:bg-transparent"></ChevronUp>
+                      <ChevronUp className="w-4 h-4"></ChevronUp>
                       {/*Hide*/}
                     </>
                   )} {/* 👈 button text changes based on state */}
                 </Button>
             </TableHead>
-            <TableHead align="left" className="w-[350px]"
+            <TableHead align="left" className="w-[250px]"
               style={{textAlign:"left", marginLeft:"0px", paddingLeft:"0px"}}
             >
                 Products Derscription
             </TableHead>
+            
+            <TableHead align="left" className="w-[250px]"
+              style={{textAlign:"left"}}
+            >
+              {sortedFeatures.ProductsDescription.errors}&nbsp;Errors&nbsp;&nbsp;&nbsp;{sortedFeatures.ProductsDescription.warnings}&nbsp;Warnings
+            </TableHead>
             <TableHead
-            className="w-[400px]"
+            className="w-[300px]"
             style={{textAlign:"left"}}
 
             >{sortedFeatures.ProductsDescription.scans || 0} {sortedFeatures.ProductsDescription.scans === 1 ? "Scan" : "Scans"}</TableHead>
@@ -1312,6 +1518,18 @@ export default function ScanLogs({
                           hour12: false,
                         })}
             </TableHead>
+            <TableHead className="w-[170px]">
+              {sortedFeatures.ProductsDescription.status === "running" || sortedFeatures.ProductsDescription.status === "queued" ? (
+                <div className="flex items-center text-primary justify-center">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  &nbsp; {sortedFeatures.ProductsDescription.status}...
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                  <CheckCircle2 className="h-5 w-5" /> &nbsp; Finished
+                </div>
+              )}
+            </TableHead>
             <TableHead className="w-[50px] h-[50px]">
                 {sortedFeatures.ProductsDescription.status === "running" ? (
                   <Button
@@ -1321,11 +1539,22 @@ export default function ScanLogs({
                     onClick={async (e) => {
                       e.stopPropagation();
                       try {
-                        await fetch(
+                        const res = await fetch(
                           `${BACKEND_URL}/stop-scan/${scan.id}`,
-                          { method: "POST" }
+                          { method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              user_id: session?.user.id,
+                              broken_links: false,
+                              product_description: true,
+                              broken_links_feature_id: sortedFeatures.BrokenLinks.id,
+                              product_description_feature_id: sortedFeatures.ProductsDescription.id,
+                            }),
+                          }
                         );
-                        toast.success("Scan stopping...");
+                        if(res.ok){
+                          toast.success("Scan stopping...");
+                        }
                       } catch {
                         toast.error("Failed to stop scan");
                       }
@@ -1342,11 +1571,22 @@ export default function ScanLogs({
                     onClick={async (e) => {
                       e.stopPropagation();
                       try {
-                        await fetch(
+                        const res = await fetch(
                           `${BACKEND_URL}/cancel-scan/${scan.id}`,
-                          { method: "POST" }
+                          { method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              user_id: session?.user.id,
+                              broken_links: false,
+                              product_description: true,
+                              broken_links_feature_id: sortedFeatures.BrokenLinks.id,
+                              product_description_feature_id: sortedFeatures.ProductsDescription.id,
+                            }),
+                          }
                         );
-                        toast.success("Scan cancelled.");
+                        if(res.ok){
+                          toast.success("Scan cancelled.");
+                        }
                       } catch {
                         toast.error("Failed to cancel scan");
                       }
@@ -1385,7 +1625,12 @@ export default function ScanLogs({
                 )}
             </TableHead>
             <TableHead className="w-[50px]">
-              <Download></Download>
+              <Download
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleDownloadCSV_ProductionDescription()
+                }}
+              ></Download>
             </TableHead>
           </TableRow>
           {sortedFeatures.ProductsDescription.status === "running" && (

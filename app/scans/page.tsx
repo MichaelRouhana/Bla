@@ -271,7 +271,9 @@ export default function Page() {
               featureName: data.featureName,
               lastScaned: data.lastScaned,
               pagesFound: data.pagesFound,
-              totalCrawled: data.totalCrawled
+              totalCrawled: data.totalCrawled,
+              errors: data.errors,
+              warnings: data.warnings
             }
             
             newArr.push(newFeatures)
@@ -292,7 +294,9 @@ export default function Page() {
             featureName: data.featureName,
             lastScaned: data.lastScaned,
             pagesFound: data.pagesFound,
-            totalCrawled: data.totalCrawled
+            totalCrawled: data.totalCrawled,
+            errors: data.errors,
+            warnings: data.warnings
           }
           newArr.push(newFeatures)
         }
