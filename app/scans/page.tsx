@@ -480,17 +480,18 @@ export default function Page() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-[48px]" />
-              <TableHead className="w-[220px]">Store Name</TableHead>
+              {/* <TableHead className="w-[220px]">Store Name</TableHead> */}
               <TableHead className="w-[180px]">URL</TableHead>
               <TableHead className="w-[60px]">Scans</TableHead>
-              <TableHead className="w-[60px]">Status</TableHead>
-              <TableHead className="w-[80px]">Duration</TableHead>
+              {/* <TableHead className="w-[60px]">Status</TableHead> */}
+              {/* <TableHead className="w-[80px]">Duration</TableHead> */}
               <TableHead className="w-[60px]">Links</TableHead>
               <TableHead className="w-[80px]">Pages</TableHead>
-              <TableHead className="w-[60px]">Result</TableHead>
-              <TableHead className="w-[60px]">Errors</TableHead>
-              <TableHead className="w-[180px]">Date</TableHead>
-              <TableHead className="w-[60px]">Action</TableHead>
+              <TableHead className="w-[60px]">Products</TableHead>
+              <TableHead className="w-[60px]">Status</TableHead>
+              <TableHead className="w-[60px]">Links Errors</TableHead>
+              {/* <TableHead className="w-[180px]">Date</TableHead> */}
+              <TableHead className="w-[60px]">Products Errors</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -531,7 +532,7 @@ export default function Page() {
                         )
                       }
                     >
-                      <TableCell className="w-12">
+                      <TableCell className="w-12" style={{textAlign:"center"}}>
                         <Button
                           size="icon"
                           variant="ghost"
@@ -550,18 +551,32 @@ export default function Page() {
                           )}
                         </Button>
                       </TableCell>
-                      <TableCell className="whitespace-normal break-all max-w-[250px]">
+                      {/* <TableCell className="whitespace-normal break-all max-w-[250px]">
                         <Link href={scan.storeUrl} target="_blank">
                           {scan.storeName}
                         </Link>
-                      </TableCell>
+                      </TableCell> */}
                       <TableCell className="whitespace-normal break-all max-w-[150px]">
                         <Link href={scan.storeUrl} target="_blank">
                           {scan.storeUrl}
                         </Link>
                       </TableCell>
                       <TableCell>{scan.scans}</TableCell>
-                      <TableCell>
+                      <TableCell>{scan.totalChecked}</TableCell>
+                      <TableCell>{scan.pagesFound}</TableCell>
+                      <TableCell>{scan.productsCount || 0}</TableCell>
+                      <TableCell>{scan.brokenLinkErrors > 0 || scan.productsErrors && scan.productsErrors > 0 ? (
+                        <div className="flex items-center gap-2 text-destructive justify-center">
+                          <XCircle className="h-5 w-5" />
+                        </div>
+                        ) : (
+                          <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                            <CheckCircle2 className="h-5 w-5" />
+                          </div>
+                        )}</TableCell>
+                      <TableCell>{scan.brokenLinkErrors || 0}</TableCell>
+                      <TableCell>{scan.productsErrors || 0}</TableCell>
+                      {/* <TableCell>
                         {scan.status === "running" ? (
                           <div className="flex items-center text-primary justify-center">
                             <Loader2 className="h-5 w-5 animate-spin" />
@@ -583,8 +598,8 @@ export default function Page() {
                             <XCircle className="h-5 w-5" />
                           </div>
                         ) : null}
-                      </TableCell>
-                      <TableCell>
+                      </TableCell> */}
+                      {/* <TableCell>
                         {(scan.status === "completed" ||
                           scan.status === "stopped") &&
                         scan.completedAt
@@ -629,9 +644,9 @@ export default function Page() {
                           : scan.status === "cancelled"
                           ? `0s`
                           : "⏳"}
-                      </TableCell>
-                      <TableCell>{scan.totalChecked || "-"}</TableCell>
-                      <TableCell>
+                      </TableCell> */}
+                      {/* <TableCell>{scan.totalChecked || "-"}</TableCell> */}
+                      {/* <TableCell>
                         {scan.totalCrawled || "-"}/{scan.pagesFound || "-"}
                       </TableCell>
                       <TableCell>
@@ -669,8 +684,8 @@ export default function Page() {
                           minute: "2-digit",
                           hour12: false,
                         })}
-                      </TableCell>
-                      <TableCell>
+                      </TableCell> */}
+                      {/* <TableCell>
                         {scan.status === "running" ? (
                           <Button
                             size="sm"
@@ -725,7 +740,7 @@ export default function Page() {
                             <IconRefresh className="text-primary !h-6 !w-6" />
                           </Button>
                         )}
-                      </TableCell>
+                      </TableCell> */}
                     </TableRow>
                     {expandedScanId === scan.id ? (
                       <>
@@ -772,7 +787,7 @@ export default function Page() {
                           </TableRow>
                         )} */}
                         <TableRow>
-                          <TableCell colSpan={12} className="w-full">
+                          <TableCell colSpan={9} className="w-full">
                             <ScanLogs
                               scan={scan}
                               scanRunning={scan.status === "running"}

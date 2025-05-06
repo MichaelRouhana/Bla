@@ -86,6 +86,8 @@ model Scan {
   scans              Int            @default(1)
   externalLinks      ExternalLink[]
   externalLinksFound Int?
+  productsErrors     Int?           @default(0)
+  productsCount      Int?           @default(0)
   totalCrawled       Int?
   pagesFound         Int?
   validating         Boolean?       @default(false)

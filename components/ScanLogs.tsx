@@ -1069,18 +1069,18 @@ export default function ScanLogs({
                 Broken / External Links
             </TableHead>
             <TableHead align="left" className="w-[250px]"
-              style={{textAlign:"left"}}
+              style={{textAlign:"left", color:"white"}}
             >
               {sortedFeatures.BrokenLinks.errors}&nbsp;Errors&nbsp;&nbsp;&nbsp;{sortedFeatures.BrokenLinks.warnings}&nbsp;Warnings
             </TableHead>
             <TableHead className="w-[300px]"
             
-                  style={{textAlign:"left"}}
+                  style={{textAlign:"left", color:"white"}}
 
             >{sortedFeatures.BrokenLinks.scans || 0} {sortedFeatures.BrokenLinks.scans === 1 ? "Scan" : "Scans"}</TableHead>
             <TableHead 
             
-            style={{textAlign:"left"}}
+            style={{textAlign:"left", color:"white"}}
             
             >Last Scaned {sortedFeatures.BrokenLinks.lastScaned && new Date(sortedFeatures.BrokenLinks.lastScaned).getMilliseconds() > 0 ? new Date(sortedFeatures.BrokenLinks.lastScaned).toLocaleString("en-US", {
                           year: "numeric",
@@ -1209,7 +1209,7 @@ export default function ScanLogs({
             <TableRow>
               <TableCell colSpan={12}>
                 <div className="mb-2 space-y-2 px-4">
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <p className="text-sm font-medium text-muted-foreground" style={{textAlign:"center"}}>
                     Scanning in progress...
                   </p>
                   <Progress
@@ -1269,10 +1269,10 @@ export default function ScanLogs({
         <Table>
           <TableHeader>
             <TableRow key={"Loading"}>
-              <TableCell colSpan={7} className="text-center py-10">
-                <span className="text-muted-foreground">
+              <TableCell colSpan={7} className="text-center py-10" style={{textAlign:"center"}}>
+                <span className="text-muted-foreground" style={{textAlign:"center", display:"flex", justifyContent:"center"}}>
                   <Loader2 className="h-5 w-5 animate-spin" />
-                  Loading scan data...
+                  &nbsp;&nbsp;Loading scan data...
                 </span>
               </TableCell>
             </TableRow>
@@ -1282,8 +1282,8 @@ export default function ScanLogs({
         <Table>
           <TableHeader>
             <TableRow key={"Empty"}>
-              <TableCell colSpan={7} className="text-center py-10">
-                <span className="text-muted-foreground">
+              <TableCell colSpan={7} className="text-center py-10" style={{textAlign:"center"}}>
+                <span className="text-muted-foreground" style={{textAlign:"center"}}>
                   There Are No Broken / External Links !!
                 </span>
               </TableCell>
@@ -1292,15 +1292,15 @@ export default function ScanLogs({
         </Table>
       ) : (
         <div>
-          <Table>
+          <Table style={{backgroundColor:"#404040", marginBottom:"30px"}}>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[10px]" />
-                <TableHead className="w-[50px]">Type</TableHead>
-                <TableHead className="w-[50px]">Action</TableHead>
-                <TableHead className="w-[200px]">Link</TableHead>
-                <TableHead className="w-[250px]">Title</TableHead>
-                <TableHead className="w-[100px]">Sources</TableHead>
+                <TableHead className="min-w-[150px]">Type</TableHead>
+                <TableHead className="min-w-[150px]">Action</TableHead>
+                <TableHead className="max-w-[500px]">Link</TableHead>
+                <TableHead className="min-w-[450px]">Title</TableHead>
+                <TableHead className="min-w-[150px]">Sources</TableHead>
               </TableRow>
             </TableHeader>
           
@@ -1328,14 +1328,14 @@ export default function ScanLogs({
                   <TableRow key={`${link.type}-${link.id}-${i + page}`}>
                     <TableCell>{(page - 1) * limit + (i + 1)}</TableCell>
                     <TableCell className="capitalize">{link.type}</TableCell>
-                    <TableCell>
+                    <TableCell style={{textAlign:"center"}}>
                       <Badge
                         variant={link.action === "fix" ? "destructive" : "warning"}
                       >
                         {link.action === "fix" ? "Fix" : "Warning"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="gap-2 max-w-[400px] flex text-center text-sm justify-start">
+                    <TableCell  className="gap-2 flex text-center text-sm justify-start" style={{overflow:"hidden"}}>
                       <Button
                         size="icon"
                         variant="ghost"
@@ -1344,7 +1344,8 @@ export default function ScanLogs({
                       >
                         <Copy className="!h-4 !w-4" />
                       </Button>
-                      <span className="truncate max-w-[250px]">{link.url}</span>
+                      <a href={link.url || ""} target="_blank" className="truncate" style={{overflow:"hidden", maxWidth:"500px"}}>{link.url}</a>
+                      {/* <textarea maxLength={50}>{link.url}</textarea> */}
                     </TableCell>
                     <TableCell className="max-w-[450px] text-sm text-left">
                       <div className="flex items-center gap-2 w-full justify-start">
@@ -1363,14 +1364,14 @@ export default function ScanLogs({
                         >
                           <Copy className="!h-4 !w-4" />
                         </Button>
-                        <span className="truncate flex-1">
+                        <span className="truncate">
                           {link.occurrences[0]?.pageTitle}
                         </span>
                         <Link
                           href={link.occurrences[0]?.pageUrl || "#"}
                           target="_blank"
                         >
-                          <div className="justify-end inline-flex">
+                          <div className="justify-start inline-flex">
                             <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
                           </div>
                         </Link>
@@ -1498,17 +1499,17 @@ export default function ScanLogs({
             </TableHead>
             
             <TableHead align="left" className="w-[250px]"
-              style={{textAlign:"left"}}
+              style={{textAlign:"left", color:"white"}}
             >
               {sortedFeatures.ProductsDescription.errors}&nbsp;Errors&nbsp;&nbsp;&nbsp;{sortedFeatures.ProductsDescription.warnings}&nbsp;Warnings
             </TableHead>
             <TableHead
             className="w-[300px]"
-            style={{textAlign:"left"}}
+            style={{textAlign:"left", color:"white"}}
 
             >{sortedFeatures.ProductsDescription.scans || 0} {sortedFeatures.ProductsDescription.scans === 1 ? "Scan" : "Scans"}</TableHead>
             <TableHead
-              style={{textAlign:"left"}}
+              style={{textAlign:"left", color:"white"}}
             >Last Scaned {new Date(sortedFeatures.ProductsDescription.lastScaned || 0).toLocaleString("en-US", {
                           year: "numeric",
                           month: "long",
@@ -1637,7 +1638,7 @@ export default function ScanLogs({
             <TableRow>
               <TableCell colSpan={12}>
                 <div className="mb-2 space-y-2 px-4">
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <p className="text-sm font-medium text-muted-foreground" style={{textAlign:"center"}}>
                     Scanning in Progress...
                   </p>
                   
@@ -1696,10 +1697,10 @@ export default function ScanLogs({
         <Table>
           <TableHeader>
             <TableRow key={"Loading"}>
-              <TableCell colSpan={7} className="text-center py-10">
-                <span className="text-muted-foreground">
+              <TableCell colSpan={7} className="text-center py-10" style={{textAlign:"center"}}>
+                <span className="text-muted-foreground" style={{textAlign:"center", display:"flex", justifyContent:"center"}}>
                   <Loader2 className="h-5 w-5 animate-spin" />
-                  Loading scan data...
+                  &nbsp;&nbsp;Loading scan data...
                 </span>
               </TableCell>
             </TableRow>
@@ -1709,7 +1710,7 @@ export default function ScanLogs({
           <Table>
             <TableHeader>
               <TableRow key={"Empty"}>
-                <TableCell colSpan={7} className="text-center py-10">
+                <TableCell colSpan={7} className="text-center py-10" style={{textAlign:"center"}}>
                   <span className="text-muted-foreground">
                     There Are No Words !!
                   </span>
@@ -1719,15 +1720,16 @@ export default function ScanLogs({
           </Table>
       ) : (
         <>
-          <Table>
+          <Table  style={{backgroundColor:"#404040", marginBottom:"30px"}}>
           <TableHeader>
               <TableRow>
                 <TableHead className="w-[10px]" />
-                <TableHead className="w-[50px]">Type</TableHead>
-                <TableHead className="w-[50px]">Action</TableHead>
-                <TableHead className="w-[200px]">Link</TableHead>
-                <TableHead className="w-[250px]">Title</TableHead>
-                <TableHead className="w-[100px]">Words</TableHead>
+                <TableHead className="min-w-[160px]">Type</TableHead>
+                <TableHead className="min-w-[160px]">Action</TableHead>
+                <TableHead className="min-w-[300px]">Link</TableHead>
+                <TableHead className="min-w-[300px]">Title</TableHead>
+                <TableHead className="min-w-[150px]">Words</TableHead>
+                <TableHead className="min-w-[150px]">Extras</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -1736,7 +1738,7 @@ export default function ScanLogs({
                     <TableCell>{(bannedWordsPage - 1) * limit + (i + 1)}</TableCell>
                     <TableCell className="capitalize">
                       {words.action === "fix" ? "Banned Word" : "Warning Word"}</TableCell>
-                    <TableCell className="min-w-[100px]">
+                    <TableCell className="min-w-[100px]" style={{textAlign:"center"}}>
                       <Badge
                         variant={words.action === "fix" ? "destructive" : "warning"}
                       >
@@ -1752,7 +1754,7 @@ export default function ScanLogs({
                         >
                           <Copy className="!h-4 !w-4" />
                         </Button>
-                        <a href={words.url} className="truncate max-w-[250px]" style={{maxWidth:"250px", display:"inline-block"}}>{words.url}</a>
+                        <a href={words.url} className="truncate max-w-[300px]" style={{maxWidth:"300px", display:"inline-block"}}>{words.url}</a>
                     </TableCell>
                     <TableCell className="max-w-[450px] text-sm text-left">
                       <div className="flex items-center gap-2 w-full justify-start">
@@ -1771,14 +1773,14 @@ export default function ScanLogs({
                         >
                           <Copy className="!h-4 !w-4" />
                         </Button>
-                        <span className="truncate flex-1 w-[250px]">
+                        <span className="truncate max-w-[250px]">
                           {words.title}
                         </span>
                         <Link
                           href={words.url || "#"}
                           target="_blank"
                         >
-                          <div className="justify-end inline-flex w-[50px]">
+                          <div className="justify-start inline-flex w-[50px]">
                             <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
                           </div>
                         </Link>
@@ -1793,7 +1795,7 @@ export default function ScanLogs({
                           wordWrap: "break-word", // Fix this!
                           whiteSpace: "normal"   // Allow wrapping
                         }}>{words.words.join(", ")}</a>
-                        <div style={{display:"inline-block"}}>
+                        {/* <div style={{display:"inline-block"}}>
                         <Link
                           href={words.url || "#"}
                           target="_blank" style={{
@@ -1818,7 +1820,35 @@ export default function ScanLogs({
                             <Pencil className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
                           </div>
                         </Link>
+                      </div> */}
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      <div style={{display:"flex", justifyContent:"space-around"}}>
+                        <Link
+                          href={words.url || "#"}
+                          target="_blank" style={{
+                            maxWidth:"250px",
+                            marginLeft:"2px",
+                            marginRight:"2px"
+                          }}
+                        >
+                          <div className="justify-end inline-flex">
+                            <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                          </div>
+                        </Link>
+                        <Link
+                          href={shopifyAdminBaseUrl + scan.shopifyId + shopifyAdminProductUrl + words.productId || "#"}
+                          target="_blank" style={{
+                            maxWidth:"250px",
+                            marginLeft:"2px",
+                            marginRight:"2px"
+                          }}
+                        >
+                          <div className="justify-end inline-flex">
+                            <Pencil className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                          </div>
+                        </Link>
                       </div>
                     </TableCell>
                   </TableRow>
