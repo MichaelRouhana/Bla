@@ -205,7 +205,6 @@ export default function Page() {
 
       setScans((prev) => {
         const exists = prev.some((scan) => scan.id === normalizedId);
-
         if (exists) {
           return prev.map((scan) =>
             scan.id === normalizedId
@@ -228,6 +227,8 @@ export default function Page() {
                   pagesFound: data.pagesFound ?? scan.pagesFound,
                   validating: data.validating ?? scan.validating,
                   shopifyId: data.shopifyId ?? scan.shopifyId,
+                  productsErrors: data.productsErrors ?? scan.productsErrors,
+                  productsCount: data.productsCount ?? scan.productsCount
                 }
               : scan
           );
@@ -481,7 +482,7 @@ export default function Page() {
             <TableRow>
               <TableHead className="w-[48px]" />
               {/* <TableHead className="w-[220px]">Store Name</TableHead> */}
-              <TableHead className="w-[180px]">URL</TableHead>
+              <TableHead className="w-[180px]" style={{textAlign:"left"}}>URL</TableHead>
               <TableHead className="w-[60px]">Scans</TableHead>
               {/* <TableHead className="w-[60px]">Status</TableHead> */}
               {/* <TableHead className="w-[80px]">Duration</TableHead> */}
@@ -500,6 +501,7 @@ export default function Page() {
                 <TableCell
                   colSpan={12}
                   className="text-center py-10 text-muted-foreground"
+                  style={{textAlign:"center"}}
                 >
                   No scans yet. Click the + button below to start your first
                   scan.
@@ -561,11 +563,11 @@ export default function Page() {
                           {scan.storeUrl}
                         </Link>
                       </TableCell>
-                      <TableCell>{scan.scans}</TableCell>
-                      <TableCell>{scan.totalChecked}</TableCell>
-                      <TableCell>{scan.pagesFound}</TableCell>
-                      <TableCell>{scan.productsCount || 0}</TableCell>
-                      <TableCell>{scan.brokenLinkErrors > 0 || scan.productsErrors && scan.productsErrors > 0 ? (
+                      <TableCell style={{textAlign:"center"}}>{scan.scans}</TableCell>
+                      <TableCell style={{textAlign:"center"}}>{scan.totalChecked}</TableCell>
+                      <TableCell style={{textAlign:"center"}}>{scan.pagesFound}</TableCell>
+                      <TableCell style={{textAlign:"center"}}>{scan.productsCount || 0}</TableCell>
+                      <TableCell style={{textAlign:"center"}}>{scan.brokenLinkErrors > 0 || scan.productsErrors && scan.productsErrors > 0 ? (
                         <div className="flex items-center gap-2 text-destructive justify-center">
                           <XCircle className="h-5 w-5" />
                         </div>
@@ -574,8 +576,8 @@ export default function Page() {
                             <CheckCircle2 className="h-5 w-5" />
                           </div>
                         )}</TableCell>
-                      <TableCell>{scan.brokenLinkErrors || 0}</TableCell>
-                      <TableCell>{scan.productsErrors || 0}</TableCell>
+                      <TableCell style={{textAlign:"center"}}>{scan.brokenLinkErrors || 0}</TableCell>
+                      <TableCell style={{textAlign:"center"}}>{scan.productsErrors || 0}</TableCell>
                       {/* <TableCell>
                         {scan.status === "running" ? (
                           <div className="flex items-center text-primary justify-center">

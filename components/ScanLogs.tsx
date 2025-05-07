@@ -413,6 +413,7 @@ export default function ScanLogs({
           action: newLink.errorCode === "404" ? "fix" : "warning",
           errorCode: newLink.errorCode,
           occurrences: [],
+
         });
 
         return newMap;
@@ -1510,14 +1511,14 @@ export default function ScanLogs({
             >{sortedFeatures.ProductsDescription.scans || 0} {sortedFeatures.ProductsDescription.scans === 1 ? "Scan" : "Scans"}</TableHead>
             <TableHead
               style={{textAlign:"left", color:"white"}}
-            >Last Scaned {new Date(sortedFeatures.ProductsDescription.lastScaned || 0).toLocaleString("en-US", {
-                          year: "numeric",
-                          month: "long",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                          hour12: false,
-                        })}
+            >Last Scaned {sortedFeatures.ProductsDescription.lastScaned && new Date(sortedFeatures.ProductsDescription.lastScaned).getMilliseconds() > 0 ? new Date(sortedFeatures.ProductsDescription.lastScaned).toLocaleString("en-US", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: false,
+            }) : " - - - - - - -"}
             </TableHead>
             <TableHead className="w-[170px]">
               {sortedFeatures.ProductsDescription.status === "running" || sortedFeatures.ProductsDescription.status === "queued" ? (
@@ -1729,7 +1730,7 @@ export default function ScanLogs({
                 <TableHead className="min-w-[300px]">Link</TableHead>
                 <TableHead className="min-w-[300px]">Title</TableHead>
                 <TableHead className="min-w-[150px]">Words</TableHead>
-                <TableHead className="min-w-[150px]">Extras</TableHead>
+                <TableHead className="min-w-[100px]">Extras</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -1754,7 +1755,7 @@ export default function ScanLogs({
                         >
                           <Copy className="!h-4 !w-4" />
                         </Button>
-                        <a href={words.url} className="truncate max-w-[300px]" style={{maxWidth:"300px", display:"inline-block"}}>{words.url}</a>
+                        <a href={words.url} target="_blank" className="truncate max-w-[300px]" style={{maxWidth:"300px", display:"inline-block"}}>{words.url}</a>
                     </TableCell>
                     <TableCell className="max-w-[450px] text-sm text-left">
                       <div className="flex items-center gap-2 w-full justify-start">
