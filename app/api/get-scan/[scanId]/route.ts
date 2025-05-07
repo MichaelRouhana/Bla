@@ -23,7 +23,7 @@ interface BannedWordsInterface {
   createdAt: Date;
 }
 
-interface WarningWordsInterface{
+interface WarningWordsInterface {
   id: string;
   url: string;
   title: string;
@@ -32,10 +32,9 @@ interface WarningWordsInterface{
   createdAt: Date;
 }
 
-
 export async function GET(
   req: NextRequest,
-  context: { params: Promise<{ scanId: string, getShopifyId: string }> }
+  context: { params: Promise<{ scanId: string; getShopifyId: string }> }
 ) {
   try {
     const { scanId } = await context.params;
@@ -47,10 +46,7 @@ export async function GET(
     const page = parseInt(searchParams.get("page") || "1");
     const types = searchParams.getAll("type");
     const wordsTypes = searchParams.getAll("wordsType");
-    const all = searchParams.get("all") === "true";
-    const errorCode = searchParams.get("errorCode");
     const getShopifyId = searchParams.get("getShopifyId") === "true";
-    
 
     const fetchBroken = types.includes("broken");
     const fetchUnauthorized = types.includes("unauthorized");
@@ -177,7 +173,7 @@ export async function GET(
               productId: word.productId,
               //errorCode: null,
               createdAt: word.createdAt,
-              bannedWords: word.bannedWords
+              bannedWords: word.bannedWords,
               //occurrences: link.occurrences,
             }))
           )
@@ -189,8 +185,6 @@ export async function GET(
         })
       );
     }
-
-
 
     if (fetchWarningWord) {
       warningWords_promises.push(
@@ -208,28 +202,29 @@ export async function GET(
               productId: word.productId,
               //errorCode: null,
               createdAt: word.createdAt,
-              warningWords: word.warningWords
+              warningWords: word.warningWords,
               //occurrences: link.occurrences,
             }))
           )
       );
     }
 
-    var idddd : string | null | undefined = null
+    let idddd: string | null | undefined = null;
 
-    if(getShopifyId){
-      var newScan = await prisma.scan.findFirst({
-        where: { id: scanId }
+    if (getShopifyId) {
+      const newScan = await prisma.scan.findFirst({
+        where: { id: scanId },
       });
       idddd = newScan?.shopifyId;
     }
 
-    const [resultsList, bannedWordsList, warningWordsList, totalCounts] = await Promise.all([
-      Promise.all(links_promises),
-      Promise.all(bannedWords_promises),
-      Promise.all(warningWords_promises),
-      Promise.all(totalCountPromises),
-    ]);
+    const [resultsList, bannedWordsList, warningWordsList, totalCounts] =
+      await Promise.all([
+        Promise.all(links_promises),
+        Promise.all(bannedWords_promises),
+        Promise.all(warningWords_promises),
+        Promise.all(totalCountPromises),
+      ]);
 
     const allLinks = resultsList.flat();
 
@@ -241,18 +236,16 @@ export async function GET(
     const bannedWordsResults = bannedWordsList.flat();
 
     const bannedWordsSorted = bannedWordsResults.sort(
-      (a, b) => 
+      (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-
 
     const warningWordsResults = warningWordsList.flat();
 
     const warningWordsSorted = warningWordsResults.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    )
-
-
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
 
     //const paginated = sorted.slice((page - 1) * limit, page * limit);
     const total = totalCounts.reduce((acc, curr) => acc + curr, 0);
@@ -273,7 +266,7 @@ export async function GET(
         where: { scanId },
       }),
       prisma.newBannedWord.count({
-        where: { scanId }
+        where: { scanId },
       }),
     ]);
 

@@ -30,16 +30,13 @@ import {
   ChevronUp,
   Loader2,
   Plus,
-  StopCircle,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { IconRefresh } from "@tabler/icons-react";
 import Link from "next/link";
 import { BACKEND_URL } from "@/lib/config";
 import socket from "@/lib/socket";
 import ScanLogs from "@/components/ScanLogs";
-import { Progress } from "@/components/ui/progress";
 
 interface ScanWithCount extends Scan {
   _count?: {
@@ -47,7 +44,6 @@ interface ScanWithCount extends Scan {
     externalLinks: number;
   };
 }
-
 
 export default function Page() {
   const [storeUrl, setStoreUrl] = useState("");
@@ -59,76 +55,63 @@ export default function Page() {
   const scansRef = useRef<ScanWithCount[]>([]);
   scansRef.current = scans;
   const [filterQuery, setFilterQuery] = useState("");
-
-  const [liveDurations, setLiveDurations] = useState<Record<string, number>>(
-    {}
-  );
   const [restartingScanId, setRestartingScanId] = useState<string | null>(null);
-
 
   const [allScans, setAllScans] = useState(false);
   const [brokenLinks, setBrokenLinks] = useState(false);
   const [productDescription, setProductDescription] = useState(false);
 
-
   const dialogTriggerRef = useRef<HTMLButtonElement>(null);
 
-
-  const handleAllScansChange = function(e: React.ChangeEvent<HTMLInputElement>){
-    if(e.target.checked === true){
+  const handleAllScansChange = function (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    if (e.target.checked === true) {
       setAllScans(true);
       setBrokenLinks(true);
       setProductDescription(true);
-    }
-    else{
+    } else {
       setAllScans(false);
       setBrokenLinks(false);
       setProductDescription(false);
     }
-  }
+  };
 
-
-  const handleBrokenLinkChange = function(e: React.ChangeEvent<HTMLInputElement>){
-    if(e.target.checked === true){
+  const handleBrokenLinkChange = function (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    if (e.target.checked === true) {
       setBrokenLinks(true);
-    }
-    else{
+    } else {
       setBrokenLinks(false);
     }
+  };
 
-  }
-
-  const handleProductDescriptionChange = function(e: React.ChangeEvent<HTMLInputElement>){
-    if(e.target.checked === true){
+  const handleProductDescriptionChange = function (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    if (e.target.checked === true) {
       setProductDescription(true);
-    }
-    else{
+    } else {
       setProductDescription(false);
     }
-
-  }
-
+  };
 
   useEffect(() => {
-    function updateAllScans(){
-      if(brokenLinks === true && productDescription === true){
-        if(allScans === false){
+    function updateAllScans() {
+      if (brokenLinks === true && productDescription === true) {
+        if (allScans === false) {
           setAllScans(true);
         }
-      }
-      else{
-        if(allScans === true){
+      } else {
+        if (allScans === true) {
           setAllScans(false);
         }
       }
     }
 
     updateAllScans();
-  }, [brokenLinks, productDescription])
-  
-
-
-
+  }, [brokenLinks, productDescription, allScans]);
 
   const handleStartScan = async (url?: string) => {
     const finalUrl = normalizeUrl(url || storeUrl);
@@ -185,7 +168,6 @@ export default function Page() {
     }
   };
 
-
   useEffect(() => {
     if (!session?.user?.id) return;
 
@@ -201,7 +183,6 @@ export default function Page() {
       const completedAt = data.completedAt
         ? new Date(data.completedAt)
         : undefined;
-      
 
       setScans((prev) => {
         const exists = prev.some((scan) => scan.id === normalizedId);
@@ -228,7 +209,7 @@ export default function Page() {
                   validating: data.validating ?? scan.validating,
                   shopifyId: data.shopifyId ?? scan.shopifyId,
                   productsErrors: data.productsErrors ?? scan.productsErrors,
-                  productsCount: data.productsCount ?? scan.productsCount
+                  productsCount: data.productsCount ?? scan.productsCount,
                 }
               : scan
           );
@@ -247,23 +228,19 @@ export default function Page() {
       });
     });
 
-
     //REGION CS-Code
     socket.on("feature:status", (data) => {
-      const normalizedId =
-      typeof data._id === "object" && data._id !== null
-      ? data._id.toString()
-      : data._id || data.id;
-
-
       setFeatures((prev) => {
-        var newArr : Feature[] = []
-        var found = false;
-        for(var i = 0; i < prev.length; i++){
-          if(prev[i].scanId === data.scanId && prev[i].featureName === data.featureName){
+        const newArr: Feature[] = [];
+        let found = false;
+        for (let i = 0; i < prev.length; i++) {
+          if (
+            prev[i].scanId === data.scanId &&
+            prev[i].featureName === data.featureName
+          ) {
             found = true;
-            
-            var newFeatures : Feature = {
+
+            const newFeatures: Feature = {
               id: data._id,
               status: data.status,
               scanId: data.scanId,
@@ -274,19 +251,17 @@ export default function Page() {
               pagesFound: data.pagesFound,
               totalCrawled: data.totalCrawled,
               errors: data.errors,
-              warnings: data.warnings
-            }
-            
-            newArr.push(newFeatures)
+              warnings: data.warnings,
+            };
 
-          }
-          else{
-            newArr.push(prev[i])
+            newArr.push(newFeatures);
+          } else {
+            newArr.push(prev[i]);
           }
         }
-        
-        if(found === false){
-          var newFeatures : Feature = {
+
+        if (found === false) {
+          const newFeatures: Feature = {
             id: data._id,
             status: data.status,
             scanId: data.scanId,
@@ -297,21 +272,15 @@ export default function Page() {
             pagesFound: data.pagesFound,
             totalCrawled: data.totalCrawled,
             errors: data.errors,
-            warnings: data.warnings
-          }
-          newArr.push(newFeatures)
+            warnings: data.warnings,
+          };
+          newArr.push(newFeatures);
         }
 
-        return newArr
-      })
-
-    })
+        return newArr;
+      });
+    });
     //ENDREGION
-
-
-
-
-
 
     const handleNewBrokenLink = (link: { scanId: string }) => {
       setScans((prev) =>
@@ -365,19 +334,19 @@ export default function Page() {
   }, [session?.user.id]);
 
   useEffect(() => {
-    if (session?.user.id){
+    if (session?.user.id) {
       axios
         .get(`/api/scans/${session.user.id}`)
         .then((res) => setScans(res.data));
 
       axios.get(`/api/features/${session.user.id}`).then((res) => {
         setFeatures(res.data);
-      })
-      
+      });
     }
   }, [session?.user.id]);
 
-  useEffect(() => {
+  {
+    /*useEffect(() => {
     const interval = setInterval(() => {
       const updated: Record<string, number> = {};
       for (const scan of scansRef.current) {
@@ -387,11 +356,11 @@ export default function Page() {
           updated[scan.id] = Math.floor((now - startedAt) / 1000);
         }
       }
-      setLiveDurations(updated);
     }, 1000);
 
     return () => clearInterval(interval);
-  }, []); // <- run ONCE, do not depend on scans
+  }, []);*/
+  } // <- run ONCE, do not depend on scans
 
   return (
     <div>
@@ -432,21 +401,39 @@ export default function Page() {
                 />
                 <div>
                   <label>
-                    <input type="checkbox" value="BrokenExternalLinks" id="AllScans" checked={allScans} onChange={handleAllScansChange}/>
+                    <input
+                      type="checkbox"
+                      value="BrokenExternalLinks"
+                      id="AllScans"
+                      checked={allScans}
+                      onChange={handleAllScansChange}
+                    />
                     &nbsp;&nbsp;All
-                  </label> 
+                  </label>
                 </div>
                 <div>
                   <label>
-                    <input type="checkbox" value="BrokenExternalLinks" id="BELinks" checked={brokenLinks} onChange={handleBrokenLinkChange}/>
+                    <input
+                      type="checkbox"
+                      value="BrokenExternalLinks"
+                      id="BELinks"
+                      checked={brokenLinks}
+                      onChange={handleBrokenLinkChange}
+                    />
                     &nbsp;&nbsp;Broken / External Links
-                  </label> 
+                  </label>
                 </div>
                 <div>
                   <label>
-                    <input type="checkbox" value="BrokenExternalLinks" id="ProductDescription" checked={productDescription} onChange={handleProductDescriptionChange}/>
+                    <input
+                      type="checkbox"
+                      value="BrokenExternalLinks"
+                      id="ProductDescription"
+                      checked={productDescription}
+                      onChange={handleProductDescriptionChange}
+                    />
                     &nbsp;&nbsp;Products Description
-                  </label> 
+                  </label>
                 </div>
               </div>
               {brokenLinks === true || productDescription === true ? (
@@ -457,8 +444,9 @@ export default function Page() {
                 >
                   {loading ? "Starting..." : "Start Scan"}
                 </Button>
-                ) : (<></>)
-              }
+              ) : (
+                <></>
+              )}
             </div>
           </DialogContent>
         </Dialog>
@@ -482,7 +470,9 @@ export default function Page() {
             <TableRow>
               <TableHead className="w-[48px]" />
               {/* <TableHead className="w-[220px]">Store Name</TableHead> */}
-              <TableHead className="w-[180px]" style={{textAlign:"left"}}>URL</TableHead>
+              <TableHead className="w-[180px]" style={{ textAlign: "left" }}>
+                URL
+              </TableHead>
               <TableHead className="w-[60px]">Scans</TableHead>
               {/* <TableHead className="w-[60px]">Status</TableHead> */}
               {/* <TableHead className="w-[80px]">Duration</TableHead> */}
@@ -501,7 +491,7 @@ export default function Page() {
                 <TableCell
                   colSpan={12}
                   className="text-center py-10 text-muted-foreground"
-                  style={{textAlign:"center"}}
+                  style={{ textAlign: "center" }}
                 >
                   No scans yet. Click the + button below to start your first
                   scan.
@@ -534,7 +524,10 @@ export default function Page() {
                         )
                       }
                     >
-                      <TableCell className="w-12" style={{textAlign:"center"}}>
+                      <TableCell
+                        className="w-12"
+                        style={{ textAlign: "center" }}
+                      >
                         <Button
                           size="icon"
                           variant="ghost"
@@ -563,21 +556,36 @@ export default function Page() {
                           {scan.storeUrl}
                         </Link>
                       </TableCell>
-                      <TableCell style={{textAlign:"center"}}>{scan.scans}</TableCell>
-                      <TableCell style={{textAlign:"center"}}>{scan.totalChecked}</TableCell>
-                      <TableCell style={{textAlign:"center"}}>{scan.pagesFound}</TableCell>
-                      <TableCell style={{textAlign:"center"}}>{scan.productsCount || 0}</TableCell>
-                      <TableCell style={{textAlign:"center"}}>{scan.brokenLinkErrors > 0 || scan.productsErrors && scan.productsErrors > 0 ? (
-                        <div className="flex items-center gap-2 text-destructive justify-center">
-                          <XCircle className="h-5 w-5" />
-                        </div>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.scans}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.totalChecked}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.pagesFound}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.productsCount || 0}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.brokenLinkErrors > 0 ||
+                        (scan.productsErrors && scan.productsErrors > 0) ? (
+                          <div className="flex items-center gap-2 text-destructive justify-center">
+                            <XCircle className="h-5 w-5" />
+                          </div>
                         ) : (
                           <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
                             <CheckCircle2 className="h-5 w-5" />
                           </div>
-                        )}</TableCell>
-                      <TableCell style={{textAlign:"center"}}>{scan.brokenLinkErrors || 0}</TableCell>
-                      <TableCell style={{textAlign:"center"}}>{scan.productsErrors || 0}</TableCell>
+                        )}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.brokenLinkErrors || 0}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.productsErrors || 0}
+                      </TableCell>
                       {/* <TableCell>
                         {scan.status === "running" ? (
                           <div className="flex items-center text-primary justify-center">
@@ -793,7 +801,9 @@ export default function Page() {
                             <ScanLogs
                               scan={scan}
                               scanRunning={scan.status === "running"}
-                              scanFeatures={features.filter((feature) => feature.scanId === scan.id)}
+                              scanFeatures={features.filter(
+                                (feature) => feature.scanId === scan.id
+                              )}
                             />
                           </TableCell>
                         </TableRow>

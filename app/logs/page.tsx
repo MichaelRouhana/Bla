@@ -183,6 +183,8 @@ const ScanLogsPage = () => {
             user: fallbackUser,
             validating: false,
             shopifyId: updatedScan.shopifyId ?? null,
+            productsCount: updatedScan.productsCount ?? 0,
+            productsErrors: updatedScan.productsErrors ?? 0,
           };
 
           return [newScan, ...prevLogs.slice(0, PAGE_SIZE - 1)];
