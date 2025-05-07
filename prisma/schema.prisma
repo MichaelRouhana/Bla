@@ -1,0 +1,255 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String              @id @default(auto()) @map("_id") @db.ObjectId
+  name               String?
+  email              String              @unique
+  emailVerified      DateTime?
+  image              String?
+  hashedPassword     String?
+  logs               Logs[]
+  notifications      Notification[]
+  pushSubscriptions  PushSubscription[]
+  scans              Scan[]
+  credits            Int                 @default(1)
+  creditTransactions CreditTransaction[]
+  features           Feature[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  roleId String @db.ObjectId
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+}
+
+model Logs {
+  id    String @id @default(auto()) @map("_id") @db.ObjectId
+  title String
+  body  String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+
+  // Relations
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  title     String
+  body      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushSubscription {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  endpoint String @unique
+  p256dh   String
+  auth     String
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Scan {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  storeName          String?
+  storeUrl           String
+  status             String
+  completedAt        DateTime?
+  errorMessage       String?
+  totalChecked       Int?
+  brokenLinks        BrokenLink[]
+  brokenLinkErrors   Int            @default(0)
+  scans              Int            @default(1)
+  externalLinks      ExternalLink[]
+  externalLinksFound Int?
+  productsErrors     Int?           @default(0)
+  productsCount      Int?           @default(0)
+  totalCrawled       Int?
+  pagesFound         Int?
+  validating         Boolean?       @default(false)
+  shopifyId          String?
+
+  features Feature[]
+
+  newBannedWord      NewBannedWord[]
+  newWarningWord     NewWarningWord[]
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  userId     String?      @db.ObjectId
+  user       User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, storeUrl])
+}
+
+model Feature {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  scanId String @db.ObjectId
+  featureName String
+  scan   Scan   @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  scans Int?
+  status String?
+  lastScaned DateTime @default(now())
+  totalCrawled       Int?
+  pagesFound         Int?
+  errors     Int?
+  warnings   Int?
+  userId     String?      @db.ObjectId
+  user       User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BrokenLink {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  scanId String @db.ObjectId
+  scan   Scan   @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  brokenUrl       String
+  errorCode       String
+  occurrenceCount Int    @default(1)
+
+  occurrences BrokenLinkOccurrence[]
+
+  createdAt DateTime @default(now())
+}
+
+model BrokenLinkOccurrence {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  brokenLinkId String     @db.ObjectId
+  brokenLink   BrokenLink @relation(fields: [brokenLinkId], references: [id], onDelete: Cascade)
+  count        Int        @default(1)
+
+  pageTitle String
+  pageUrl   String
+
+  createdAt DateTime @default(now())
+}
+
+model ExternalLink {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  scanId String @db.ObjectId
+  scan   Scan   @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  externalUrl     String
+  occurrences     ExternalLinkOccurrence[]
+  occurrenceCount Int                      @default(1)
+
+  createdAt DateTime @default(now())
+}
+
+model ExternalLinkOccurrence {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  externalLinkId String       @db.ObjectId
+  externalLink   ExternalLink @relation(fields: [externalLinkId], references: [id], onDelete: Cascade)
+  count          Int          @default(1)
+
+  pageTitle String
+  pageUrl   String
+
+  createdAt DateTime @default(now())
+}
+
+
+model NewBannedWord {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  scanId       String   @db.ObjectId
+  scan         Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  url          String
+  title        String
+  productId    String?
+  bannedWords  String[]
+  createdAt    DateTime @default(now())
+}
+
+
+model NewWarningWord {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  scanId       String   @db.ObjectId
+  scan         Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  url          String
+  title        String
+  productId    String?
+  warningWords String[]
+  createdAt    DateTime @default(now())
+}
+
+
+model IgnoredBrokenLink {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  url       String   @unique
+  createdAt DateTime @default(now())
+}
+
+model IgnoredExternalLink {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  url       String   @unique
+  createdAt DateTime @default(now())
+}
+
+model CreditTransaction {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type   String
+  amount Int
+  reason transactionType? @default(TOPUP)
+
+  createdAt DateTime @default(now())
+}
+
+model Role {
+  id          String           @id @default(auto()) @map("_id") @db.ObjectId
+  name        String           @unique
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(auto()) @map("_id") @db.ObjectId
+  name        String           @unique
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  id           String @id @default(auto()) @map("_id") @db.ObjectId
+  roleId       String @db.ObjectId
+  permissionId String @db.ObjectId
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+enum transactionType {
+  SCAN
+  TOPUP
+}
