@@ -155,10 +155,8 @@ export default function ScanLogs({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>(["broken","external","unauthorized",]);
   const selectedTypesRef001 = useRef(selectedTypes);
-  const selectedTypesRef002 = useRef(selectedTypes);
   const [selectedBannedWordTypes, setSelectedBannedWordTypes] = useState<string[]>(["banned", "warning"]);
   const selectedBannedWordTypesRef001 = useRef(selectedBannedWordTypes)
-  const selectedBannedWordTypesRef002 = useRef(selectedBannedWordTypes)
   const [page, setPage] = useState(1);
   const [bannedWordsPage, setBannedWordsPage] = useState(1);
   const limit = 50;
@@ -548,7 +546,7 @@ export default function ScanLogs({
     const handleNewWarningWord = (newWord : SocketWarningWordTemplate) => {
       
       setWarningWordsMap((prev) => {
-        let newMap = new Map(prev);
+        const newMap = new Map(prev);
 
         newMap.set(newWord._id, {
           id: newWord._id,
@@ -565,7 +563,7 @@ export default function ScanLogs({
     const handleNewBannedWord = (newWord : SocketBannedWordTemplate) => {
       
       setBannedWordsMap((prev) => {
-        let newMap = new Map(prev);
+        const newMap = new Map(prev);
 
         newMap.set(newWord._id, {
           id: newWord._id,
