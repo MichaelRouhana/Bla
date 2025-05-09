@@ -800,7 +800,7 @@ export default function Page() {
                           <TableCell colSpan={9} className="w-full">
                             <ScanLogs
                               scan={scan}
-                              scanRunning={scan.status === "running"}
+                              scanRunning={Array.from(features.values()).some((feature) => {return feature.scanId == scan.id && feature.status == "running"})}
                               scanFeatures={features.filter(
                                 (feature) => feature.scanId === scan.id
                               )}

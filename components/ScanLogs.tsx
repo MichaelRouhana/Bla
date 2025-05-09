@@ -21,6 +21,8 @@ import {
 import {
   BrokenLink,
   BrokenLinkOccurrence,
+  ExternalLink,
+  ExternalLinkOccurrence,
   Feature,
   Scan,
 } from "@prisma/client";
@@ -50,6 +52,14 @@ interface ScanWithCount extends Scan {
     brokenLinks: number;
     externalLinks: number;
   };
+}
+
+interface SocketBrokenLink extends BrokenLink{
+  _id : string;
+}
+
+interface SocketExternalLink extends ExternalLink{
+  _id : string;
 }
 
 type CombinedLinkResponse = {
@@ -95,8 +105,24 @@ type BannedWordTemplate = {
   bannedWords: string[];
 };
 
+type SocketBannedWordTemplate = {
+  _id: string;
+  url: string;
+  title: string;
+  productId: string | null;
+  bannedWords: string[];
+};
+
 type WarningWordTemplate = {
   id: string;
+  url: string;
+  title: string;
+  productId: string | null;
+  warningWords: string[];
+};
+
+type SocketWarningWordTemplate = {
+  _id: string;
   url: string;
   title: string;
   productId: string | null;
@@ -127,14 +153,12 @@ export default function ScanLogs({
   scanFeatures: Feature[];
 }) {
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [selectedTypes, setSelectedTypes] = useState<string[]>([
-    "broken",
-    "external",
-    "unauthorized",
-  ]);
-  const [selectedBannedWordTypes, setSelectedBannedWordTypes] = useState<
-    string[]
-  >(["banned", "warning"]);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>(["broken","external","unauthorized",]);
+  const selectedTypesRef001 = useRef(selectedTypes);
+  const selectedTypesRef002 = useRef(selectedTypes);
+  const [selectedBannedWordTypes, setSelectedBannedWordTypes] = useState<string[]>(["banned", "warning"]);
+  const selectedBannedWordTypesRef001 = useRef(selectedBannedWordTypes)
+  const selectedBannedWordTypesRef002 = useRef(selectedBannedWordTypes)
   const [page, setPage] = useState(1);
   const [bannedWordsPage, setBannedWordsPage] = useState(1);
   const limit = 50;
@@ -311,75 +335,122 @@ export default function ScanLogs({
     document.body.removeChild(linkEl);
   }
 
+
+  // useEffect(() => {
+
+  //   const isUselessChangeInSelectedTypes = function (){
+  //     try{
+  //       let s1 = false;
+  //       let s2 = false;
+  //       if(selectedTypesRef001.current.length === selectedTypes.length){
+  //         for(let i = 0; i < selectedTypes.length;i++){
+  //           if(selectedTypesRef001.current[i] !== selectedTypes[i]){
+  //             s1 = true;
+  //             break;
+  //           }
+  //         }
+  //       }
+  //       else{
+  //         s1 = true;
+  //       }
+  //       if(selectedBannedWordTypesRef001.current.length === selectedBannedWordTypes.length){
+  //         for(let i = 0; i < selectedBannedWordTypes.length;i++){
+  //           if(selectedBannedWordTypesRef001.current[i] !== selectedBannedWordTypes[i]){
+  //             s2 = true;
+  //             break;
+  //           }
+  //         }
+  //       }
+  //       else{
+  //         s2 = true;
+  //       }
+  //       if(s1 || s2){
+  //         selectedTypesRef001.current = selectedTypes
+  //         selectedBannedWordTypesRef001.current = selectedBannedWordTypes
+  //         return true;
+  //       }
+  //     }
+  //     catch{
+  //       selectedTypesRef001.current = selectedTypes
+  //       selectedBannedWordTypesRef001.current = selectedBannedWordTypes
+  //       return true;
+  //     }
+  //     return false;
+  //   }
+
+  //   if(isUselessChangeInSelectedTypes()) return;
+
+  //   setIsLoading(true);
+  //   const params = new URLSearchParams();
+  //   params.set("page", "1");
+  //   const getShopifyId =
+  //     scan.shopifyId == null ||
+  //     scan.shopifyId == undefined ||
+  //     scan.shopifyId.length <= 0
+  //       ? true
+  //       : false;
+  //   params.set("getShopifyId", getShopifyId ? "true" : "false");
+  //   selectedTypes.forEach((type) => params.append("type", type));
+  //   selectedBannedWordTypes.forEach((type) => params.append("wordsType", type));
+  //   try {
+  //     axios
+  //       .get<ScanApiResponse>(`/api/get-scan/${scanId}?${params.toString()}`)
+  //       .then((res) => {
+  //         const map = new Map<string, CombinedLink>();
+  //         const localBannedWordMap = new Map<string, BannedWordTemplate>();
+  //         const localWarningWordsMap = new Map<string, WarningWordTemplate>();
+
+  //         res.data.links.forEach((link) => {
+  //           map.set(link.id, {
+  //             id: link.id,
+  //             type: link.type,
+  //             url: link.url,
+  //             action: ["broken"].includes(link.type) ? "fix" : "warning",
+  //             errorCode: link.errorCode,
+  //             occurrences: link.occurrences,
+  //           });
+  //         });
+
+  //         res.data.bannedWords.forEach((words) => {
+  //           localBannedWordMap.set(words.id, {
+  //             id: words.id,
+  //             url: words.url,
+  //             title: words.title,
+  //             productId: words.productId,
+  //             bannedWords: words.bannedWords,
+  //           });
+  //         });
+
+  //         res.data.warningWords.forEach((words) => {
+  //           localWarningWordsMap.set(words.id, {
+  //             id: words.id,
+  //             url: words.url,
+  //             title: words.title,
+  //             productId: words.productId,
+  //             warningWords: words.warningWords,
+  //           });
+  //         });
+
+  //         if (getShopifyId) {
+  //           scan.shopifyId = res.data.shopifyId;
+  //         }
+
+  //         setLinksMap(map);
+  //         setBannedWordsMap(localBannedWordMap);
+  //         setWarningWordsMap(localWarningWordsMap);
+  //       })
+  //       .finally(() => setIsLoading(false));
+  //   } catch {}
+  // }, [scanId, selectedBannedWordTypes, selectedTypes, scan]);
+
   useEffect(() => {
-    setIsLoading(true);
-    const params = new URLSearchParams();
-    params.set("page", page.toString());
-    const getShopifyId =
-      scan.shopifyId == null ||
-      scan.shopifyId == undefined ||
-      scan.shopifyId.length <= 0
-        ? true
-        : false;
-    params.set("getShopifyId", getShopifyId ? "true" : "false");
-    selectedTypes.forEach((type) => params.append("type", type));
-    selectedBannedWordTypes.forEach((type) => params.append("wordsType", type));
-    try {
-      axios
-        .get<ScanApiResponse>(`/api/get-scan/${scanId}?${params.toString()}`)
-        .then((res) => {
-          const map = new Map<string, CombinedLink>();
-          const localBannedWordMap = new Map<string, BannedWordTemplate>();
-          const localWarningWordsMap = new Map<string, WarningWordTemplate>();
+    
+    if (sortedFeatures.BrokenLinks.status !== "running" &&  sortedFeatures.BrokenLinks.status !== "queued" 
+        && sortedFeatures.ProductsDescription.status !== "running" && sortedFeatures.ProductsDescription.status !== "queued" 
+        || !session?.user) return;
 
-          res.data.links.forEach((link) => {
-            map.set(link.id, {
-              id: link.id,
-              type: link.type,
-              url: link.url,
-              action: ["broken"].includes(link.type) ? "fix" : "warning",
-              errorCode: link.errorCode,
-              occurrences: link.occurrences,
-            });
-          });
-
-          res.data.bannedWords.forEach((words) => {
-            localBannedWordMap.set(words.id, {
-              id: words.id,
-              url: words.url,
-              title: words.title,
-              productId: words.productId,
-              bannedWords: words.bannedWords,
-            });
-          });
-
-          res.data.warningWords.forEach((words) => {
-            localWarningWordsMap.set(words.id, {
-              id: words.id,
-              url: words.url,
-              title: words.title,
-              productId: words.productId,
-              warningWords: words.warningWords,
-            });
-          });
-
-          if (getShopifyId) {
-            scan.shopifyId = res.data.shopifyId;
-          }
-
-          setLinksMap(map);
-          setBannedWordsMap(localBannedWordMap);
-          setWarningWordsMap(localWarningWordsMap);
-        })
-        .finally(() => setIsLoading(false));
-    } catch {}
-  }, [scanId, page, selectedBannedWordTypes, selectedTypes, scan]);
-
-  useEffect(() => {
-    if (!scanRunning || !session?.user || page !== 1) return;
-
-    socket.emit("join", { room: `scan-${scanId}` });
-    socket.emit("join", { room: `scan-${session.user.id}` });
+    socket.emit("join-scan", { room: `scan-${scanId}` });
+    //socket.emit("join", { room: `scan-${session.user.id}` });
 
     const handleBrokenLinkDeleted = ({
       brokenLinkId,
@@ -415,13 +486,13 @@ export default function ScanLogs({
       });
     };
 
-    const handleNewBrokenLink = (newLink: BrokenLink) => {
+    const handleNewBrokenLink = (newLink: SocketBrokenLink) => {
       setLinksMap((prev) => {
-        if (prev.has(newLink.id)) return prev;
+        if (prev.has(newLink._id)) return prev;
 
         const newMap = new Map(prev);
-        newMap.set(newLink.id, {
-          id: newLink.id,
+        newMap.set(newLink._id, {
+          id: newLink._id,
           type: newLink.errorCode === "404" ? "broken" : "unauthorized",
           url: newLink.brokenUrl,
           action: newLink.errorCode === "404" ? "fix" : "warning",
@@ -433,17 +504,106 @@ export default function ScanLogs({
       });
     };
 
+
+
+    const handleExternalOccurrence = (occ: ExternalLinkOccurrence) => {
+      setLinksMap((prev) => {
+        const link = prev.get(occ.externalLinkId);
+        if (!link) return prev;
+
+        const newMap = new Map(prev);
+        const updatedLink = {
+          ...link,
+          occurrences: [
+            ...link.occurrences.slice(-9), // limit to last 10
+            {
+              pageTitle: occ.pageTitle,
+              pageUrl: occ.pageUrl,
+            },
+          ],
+        };
+        newMap.set(link.id, updatedLink);
+        return newMap;
+      });
+    };
+
+    const handleNewExternalLink = (newLink: SocketExternalLink) => {
+      setLinksMap((prev) => {
+        if (prev.has(newLink._id)) return prev;
+
+        const newMap = new Map(prev);
+        newMap.set(newLink._id, {
+          id: newLink._id,
+          type: "external",
+          url: newLink.externalUrl,
+          action: "warning",
+          errorCode: undefined,
+          occurrences: [],
+        });
+
+        return newMap;
+      });
+    };
+
+    const handleNewWarningWord = (newWord : SocketWarningWordTemplate) => {
+      
+      setWarningWordsMap((prev) => {
+        let newMap = new Map(prev);
+
+        newMap.set(newWord._id, {
+          id: newWord._id,
+          url: newWord.url,
+          title: newWord.title,
+          productId: newWord.productId,
+          warningWords: newWord.warningWords,
+        });
+
+        return newMap;
+      })
+    }
+
+    const handleNewBannedWord = (newWord : SocketBannedWordTemplate) => {
+      
+      setBannedWordsMap((prev) => {
+        let newMap = new Map(prev);
+
+        newMap.set(newWord._id, {
+          id: newWord._id,
+          url: newWord.url,
+          title: newWord.title,
+          productId: newWord.productId,
+          bannedWords: newWord.bannedWords,
+        });
+
+        return newMap;
+      })
+    }
+
     socket.on("brokenlink:deleted", handleBrokenLinkDeleted);
     socket.on("brokenlink:new", handleNewBrokenLink);
     socket.on("brokenlink:occurrence", handleBrokenOccurrence);
+    socket.on("externallink:new", handleNewExternalLink);
+    socket.on("externallink:occurrence", handleExternalOccurrence);
+    socket.on("warningWord:new", handleNewWarningWord);
+    socket.on("bannedWord:new", handleNewBannedWord);
 
     return () => {
       socket.emit("leave", { room: `scan-${scanId}` });
       socket.off("brokenlink:deleted", handleBrokenLinkDeleted);
       socket.off("brokenlink:new", handleNewBrokenLink);
       socket.off("brokenlink:occurrence", handleBrokenOccurrence);
+      socket.off("externallink:new", handleNewExternalLink);
+      socket.off("externallink:occurrence", handleExternalOccurrence);
+      socket.off("warningWord:new", handleNewWarningWord);
+      socket.off("bannedWord:new", handleNewBannedWord);
+
     };
-  }, [scanId, scanRunning, session, page]);
+  }, [scanId, scanRunning, session?.user, sortedFeatures.BrokenLinks.status, sortedFeatures.ProductsDescription.status]);
+
+
+  useEffect(() => {
+    console.log("Lengthhhh : " + Array.from(warningWordsMap.values()).length)
+  }, [warningWordsMap])
 
   useEffect(() => {
     const newArr: FeaturesObject = {
@@ -487,7 +647,11 @@ export default function ScanLogs({
     setSortedFeatures(newArr);
   }, [scanId, session, scanFeatures]);
 
+
+  
+
   useEffect(() => {
+
     if (sortedFeatures.BrokenLinks.status !== "running") {
       if (prevBrokenLinksStatus.current === "running") {
         setIsLoading(true);
@@ -528,6 +692,11 @@ export default function ScanLogs({
             })
             .finally(() => setIsLoading(false));
         } catch {}
+      }
+    }
+    else{
+      if(prevBrokenLinksStatus.current !== "running"){
+        setLinksMap(new Map<string, CombinedLink>());
       }
     }
 
@@ -589,11 +758,25 @@ export default function ScanLogs({
         } catch {}
       }
     }
+    else{
+      if(prevProductsDescriptionStatus.current!== "running"){
+        setBannedWordsMap(new Map<string, BannedWordTemplate>());
+        setWarningWordsMap(new Map<string, WarningWordTemplate>());
+      }
+    }
 
     prevBrokenLinksStatus.current = "" + sortedFeatures.BrokenLinks.status;
     prevProductsDescriptionStatus.current =
       "" + sortedFeatures.ProductsDescription.status;
   }, [sortedFeatures, scan, scanId, selectedBannedWordTypes, selectedTypes]);
+
+
+
+  useEffect(() => {
+    selectedBannedWordTypesRef001.current = selectedBannedWordTypes
+    selectedTypesRef001.current = selectedTypes
+  }, [selectedTypes, selectedBannedWordTypes])
+
 
   async function scrollToTopOfBrokenLinks() {
     await new Promise((resolve) => setTimeout(resolve, 120));
