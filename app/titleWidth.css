@@ -1,0 +1,20 @@
+.title-width{
+    max-width: 230px;
+}
+
+@media screen and (min-width:1600px){
+    .title-width{
+        max-width: 250px;
+    }
+}
+
+@media screen and (min-width:1700px){
+    .title-width{
+        max-width: 300px;
+    }
+}
+@media screen and (min-width:1800px){
+    .title-width{
+        max-width: 350px;
+    }
+}

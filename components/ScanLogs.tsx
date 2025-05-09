@@ -47,6 +47,8 @@ import { BACKEND_URL } from "@/lib/config";
 import { IconRefresh } from "@tabler/icons-react";
 import { Progress } from "@/components/ui/progress";
 
+import '../app/titleWidth.css'
+
 interface ScanWithCount extends Scan {
   _count?: {
     brokenLinks: number;
@@ -1612,11 +1614,11 @@ export default function ScanLogs({
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[10px]" />
-                <TableHead className="min-w-[150px]">Type</TableHead>
-                <TableHead className="min-w-[150px]">Action</TableHead>
+                <TableHead className="min-w-[100px]">Type</TableHead>
+                <TableHead className="min-w-[100px]">Action</TableHead>
                 <TableHead className="max-w-[500px]">Link</TableHead>
-                <TableHead className="min-w-[450px]">Title</TableHead>
-                <TableHead className="min-w-[150px]">Sources</TableHead>
+                <TableHead className="min-w-[250px]">Title</TableHead>
+                <TableHead className="min-w-[100px]">Sources</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -2143,11 +2145,11 @@ export default function ScanLogs({
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[10px]" />
-                <TableHead className="min-w-[160px]">Type</TableHead>
-                <TableHead className="min-w-[160px]">Action</TableHead>
-                <TableHead className="min-w-[300px]">Link</TableHead>
-                <TableHead className="min-w-[300px]">Title</TableHead>
-                <TableHead className="min-w-[150px]">Words</TableHead>
+                <TableHead className="min-w-[100px]">Type</TableHead>
+                <TableHead className="min-w-[100px]">Action</TableHead>
+                <TableHead className="min-w-[200px]">Link</TableHead>
+                <TableHead className="min-w-[200px]">Title</TableHead>
+                <TableHead className="max-w-[350px]">Words</TableHead>
                 <TableHead className="min-w-[100px]">Extras</TableHead>
               </TableRow>
             </TableHeader>
@@ -2190,7 +2192,7 @@ export default function ScanLogs({
                       {words.url}
                     </a>
                   </TableCell>
-                  <TableCell className="max-w-[450px] text-sm text-left">
+                  <TableCell className="max-w-[400px] text-sm text-left">
                     <div className="flex items-center gap-2 w-full justify-start">
                       <Button
                         size="icon"
@@ -2204,11 +2206,11 @@ export default function ScanLogs({
                       >
                         <Copy className="!h-4 !w-4" />
                       </Button>
-                      <span className="truncate max-w-[250px]">
+                      <span className="truncate title-width">
                         {words.title}
                       </span>
                       <Link href={words.url || "#"} target="_blank">
-                        <div className="justify-start inline-flex w-[50px]">
+                        <div className="justify-start inline-flex w-[20px]">
                           <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
                         </div>
                       </Link>
@@ -2216,7 +2218,7 @@ export default function ScanLogs({
                   </TableCell>
                   <TableCell
                     align="left"
-                    className="max-w-[400px] text-sm min-w-[400px]"
+                    className="max-w-[200px] text-sm min-w-[200px]"
                   >
                     <div
                       style={{
