@@ -37,6 +37,7 @@ import Link from "next/link";
 import { BACKEND_URL } from "@/lib/config";
 import socket from "@/lib/socket";
 import ScanLogs from "@/components/ScanLogs";
+import '../animation.css'
 
 interface ScanWithCount extends Scan {
   _count?: {

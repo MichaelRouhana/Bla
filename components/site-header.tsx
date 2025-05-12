@@ -4,7 +4,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { signOut, useSession } from "next-auth/react";
 import Image from "next/image";
-import { Bell } from "lucide-react";
+import { Bell, Triangle } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -116,91 +116,133 @@ export function SiteHeader() {
           </div>
 
           {/* Notifications */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <div className="relative cursor-pointer">
-                <Bell size={18} />
-                {notifications &&
-                  notifications.some((n: Notification) => !n.read) && (
-                    <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
-                    </span>
-                  )}
-              </div>
-            </PopoverTrigger>
-            <PopoverContent
-              side="bottom"
-              align="end"
-              className="w-80 max-h-96 overflow-y-auto p-4 space-y-4"
-            >
-              <div className="flex justify-between items-center">
-                <h4 className="text-base font-semibold">Notifications</h4>
-                {notifications.some((n) => !n.read) && (
-                  <Button
-                    className="text-sm"
-                    onClick={async () => {
-                      await fetch("/api/notifications/mark-all-read", {
-                        method: "PATCH",
+          <div style={{position:"relative"}}>
+            {notifications && notifications.some((n: Notification) => !n.read) && (
+              <div className="glown-notifictaion" style={{position:"absolute", top:"110%", right:"-150%", backgroundColor:"#beff94", color:"black", width:"315px", padding:"10px", margin:"10px", borderRadius:"10px", zIndex:"2"}}>
+                <div className="font-medium text-black font-extrabold">{notifications.filter((notf) => notf.read === false)[0].title}</div>
+                <div className="text-sm text-muted-foreground">{notifications.filter((notf) => notf.read === false)[0].body}</div>
+                <div style={{position:"absolute", top:"-4px", right:"11px", backgroundColor:"#beff94", width:"30px", height:"30px", borderRadius:"3px", transform:"Rotate(45deg)", zIndex:"0"}}/>
+                
+                <div style={{marginTop:"10px"}}>
+                  <button className="text-sm text-muted-foreground" style={{marginLeft:"auto", display:"block", backgroundColor:"#00efa0", padding:"8px", borderRadius:"10px", fontSize:"12px"}}
+                    onClick={
+                      async (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const curNotif = notifications.filter((notf) => notf.read === false)[0]
+
+                        setNotifications((prev) =>
+                          prev.map((notif) =>
+                            notif.id === curNotif.id
+                              ? { ...notif, read: true }
+                              : notif
+                          )
+                        );
+
+
+                        await fetch(`/api/notifications/${curNotif.id}`, {
+                          method: "PATCH",
                       });
                       setNotifications((prev) =>
-                        prev.map((n) => ({ ...n, read: true }))
-                      );
-                    }}
-                  >
-                    Mark all as read
-                  </Button>
-                )}
+                        prev.map((notif) =>
+                          notif.id === curNotif.id
+                            ? { ...notif, read: true }
+                            : notif
+                        )
+                      );}
+                    }
+                    >
+                      dismiss
+                  </button>
+                </div>
               </div>
-
-              <Separator />
-
-              {notifications.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No notifications yet.
-                </p>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {notifications.map((n: Notification, i: number) => (
-                    <div
-                      key={`${String(n.id)}-${i}`}
-                      className={`p-3 rounded-lg border cursor-pointer transition-colors ${
-                        !n.read
-                          ? "bg-primary hover:bg-muted/60 border-border text-black hover:text-white"
-                          : "bg-background hover:bg-muted/20 border-border text-muted-foreground"
-                      }`}
+            )}
+            <Popover>
+              <PopoverTrigger asChild>
+                <div className="relative cursor-pointer">
+                  <Bell size={18} />
+                  {notifications &&
+                    notifications.some((n: Notification) => !n.read) && (
+                      <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
+                      </span>
+                    )}
+                </div>
+              </PopoverTrigger>
+              <PopoverContent
+                side="bottom"
+                align="end"
+                className="w-80 max-h-96 overflow-y-auto p-4 space-y-4"
+              >
+                <div className="flex justify-between items-center">
+                  <h4 className="text-base font-semibold">Notifications</h4>
+                  {notifications.some((n) => !n.read) && (
+                    <Button
+                      className="text-sm"
                       onClick={async () => {
-                        if (!n.read) {
-                          await fetch(`/api/notifications/${n.id}`, {
-                            method: "PATCH",
-                          });
-                          setNotifications((prev) =>
-                            prev.map((notif) =>
-                              notif.id === n.id
-                                ? { ...notif, read: true }
-                                : notif
-                            )
-                          );
-                        }
+                        await fetch("/api/notifications/mark-all-read", {
+                          method: "PATCH",
+                        });
+                        setNotifications((prev) =>
+                          prev.map((n) => ({ ...n, read: true }))
+                        );
                       }}
                     >
-                      <h5
-                        className={`font-medium ${
-                          n.read ? "text-primary" : "text-black font-extrabold"
-                        }`}
-                      >
-                        {n.title}
-                      </h5>
-                      <p className="text-sm text-muted-foreground">{n.body}</p>
-                      <span className="text-xs text-muted-foreground block mt-1 ml-2">
-                        {new Date(n.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+                      Mark all as read
+                    </Button>
+                  )}
                 </div>
-              )}
-            </PopoverContent>
-          </Popover>
+
+                <Separator />
+
+                {notifications.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No notifications yet.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {notifications.map((n: Notification, i: number) => (
+                      <div
+                        key={`${String(n.id)}-${i}`}
+                        className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                          !n.read
+                            ? "bg-primary hover:bg-muted/60 border-border text-black hover:text-white"
+                            : "bg-background hover:bg-muted/20 border-border text-muted-foreground"
+                        }`}
+                        onClick={async () => {
+                          if (!n.read) {
+                            await fetch(`/api/notifications/${n.id}`, {
+                              method: "PATCH",
+                            });
+                            setNotifications((prev) =>
+                              prev.map((notif) =>
+                                notif.id === n.id
+                                  ? { ...notif, read: true }
+                                  : notif
+                              )
+                            );
+                          }
+                        }}
+                      >
+                        <h5
+                          className={`font-medium ${
+                            n.read ? "text-primary" : "text-black font-extrabold"
+                          }`}
+                        >
+                          {n.title}
+                        </h5>
+                        <p className="text-sm text-muted-foreground">{n.body}</p>
+                        <span className="text-xs text-muted-foreground block mt-1 ml-2">
+                          {new Date(n.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          </div>
 
           {/* Avatar */}
           <Image

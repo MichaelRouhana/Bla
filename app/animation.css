@@ -1,0 +1,17 @@
+
+.glown-notifictaion{
+    animation: notificationGlow 2s infinite ease-in-out;
+}
+
+
+@keyframes notificationGlow{
+    0%{
+        box-shadow: 0 0 20px 10px rgba(0, 255, 0, 1);
+    }
+    50%{
+        box-shadow: 0 0 20px 0px rgba(0, 255, 0, 0.5);
+    }
+    100%{
+        box-shadow: 0 0 20px 10px rgba(0, 255, 0, 1);
+    }
+}
