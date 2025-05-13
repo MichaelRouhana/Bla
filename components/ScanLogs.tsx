@@ -602,10 +602,6 @@ export default function ScanLogs({
 
 
   useEffect(() => {
-    console.log("Lengthhhh : " + Array.from(warningWordsMap.values()).length)
-  }, [warningWordsMap])
-
-  useEffect(() => {
     const newArr: FeaturesObject = {
       BrokenLinks: {
         id: "",

@@ -47,7 +47,8 @@ export default function RootLayout({
         <AuthContext>
           <ThemeProvider
             attribute="class"
-            defaultTheme="system"
+            // defaultTheme="system"
+            defaultTheme="dark"
             enableSystem
             disableTransitionOnChange
           >

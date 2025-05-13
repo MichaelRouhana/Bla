@@ -17,6 +17,10 @@ import { Button } from "./ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import socket from "@/lib/socket"; // instead of pusher
 
+interface SocketNotification extends Notification{
+  _id: string;
+}
+
 export function SiteHeader() {
   const { data: session, status } = useSession();
   const userImage = session?.user.image || "/placeholder.png";
@@ -44,10 +48,20 @@ export function SiteHeader() {
       });
     });
 
-    socket.on("notification:new", (newNotification: Notification) => {
+    socket.on("notification:new", (newNotification: SocketNotification) => {
+
+      const trueNotification: Notification = {
+        id: newNotification._id,
+        title: newNotification.title,
+        body: newNotification.body,
+        read: newNotification.read,
+        createdAt: newNotification.createdAt,
+        userId: newNotification.userId
+      }
+
       setNotifications((prev) => {
-        if (prev.find((n) => n.id === newNotification.id)) return prev;
-        return [newNotification, ...prev];
+        if (prev.find((n) => n.id === trueNotification.id)) return prev;
+        return [trueNotification, ...prev];
       });
     });
 
@@ -71,6 +85,7 @@ export function SiteHeader() {
     const fetchNotifications = async () => {
       const res = await fetch("/api/notifications");
       const data = await res.json();
+      console.log("Dataaaa : " + JSON.stringify(data))
       setNotifications(data);
     };
 
