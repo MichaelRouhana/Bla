@@ -46,6 +46,7 @@ const data = {
       title: "Topup",
       url: "/topup",
       icon: IconMoneybag,
+      permissions: ["topup:send"],
     },
     {
       title: "Users",

@@ -14,7 +14,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { IgnoredBrokenLink, IgnoredExternalLink } from "@prisma/client";
+// import { DescriptionWord, IgnoredBrokenLink, IgnoredExternalLink} from "@prisma/client";
+import { IgnoredBrokenLink, IgnoredExternalLink} from "@prisma/client";
+import { ChevronDown, ChevronUp } from "lucide-react";
+
+// type FetchedWord = {
+//   word: string;
+//   language: string;
+// }
 
 const Page = () => {
   // State for external links
@@ -24,13 +31,39 @@ const Page = () => {
   const [brokenLink, setBrokenLink] = useState("");
   const [brokenLinks, setBrokenLinks] = useState<string[]>([]);
 
+  // const [descriptionWords, setDescriptionWords] = useState<FetchedWord[]>([]);
+  // const [englishWords, setEnglishWords] = useState<string[]>([]);
+  // const [frenchWords, setFrenchWords] = useState<string[]>([]);
+  // const [germanWords, setGermanWords] = useState<string[]>([]);
+  // const [dutchWords, setDutchWords] = useState<string[]>([]);
+  // const [italianWords, setItalianWords] = useState<string[]>([]);
+  // const [spanishWords, setSpanishWords] = useState<string[]>([]);
+  // const [danishWords, setDanishWords] = useState<string[]>([]);
+  // const [czechWords, setCzechWords] = useState<string[]>([]);
+
+  const [collapsedLinksTable, setCollapsedLinksTable] = useState(true)
+  const [collapsedDescriptionTable, setCollapsedDescriptonTable] = useState(true)
+
   useEffect(() => {
     const fetchLinks = async () => {
       try {
-        const [externalRes, brokenRes] = await Promise.all([
+        const [externalRes, brokenRes, descriptionRes] = await Promise.all([
           axios.get("/api/ignore-link/external"),
           axios.get("/api/ignore-link/broken"),
+          axios.get("/api/description-word"),
         ]);
+
+        if(descriptionRes && descriptionRes.data){
+          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "en").map((word: DescriptionWord) => word.word))
+          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "fr").map((word: DescriptionWord) => word.word))
+          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "de").map((word: DescriptionWord) => word.word))
+          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "nl").map((word: DescriptionWord) => word.word))
+          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "it").map((word: DescriptionWord) => word.word))
+          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "es").map((word: DescriptionWord) => word.word))
+          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "da").map((word: DescriptionWord) => word.word))
+          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "cs").map((word: DescriptionWord) => word.word))
+          // setDescriptionWords(descriptionRes.data.map((wordd : DescriptionWord) => ({word:wordd.word, language:wordd.language})))
+        }
 
         setExternalLinks(
           externalRes.data.map((l: IgnoredExternalLink) => l.url)
@@ -92,9 +125,67 @@ const Page = () => {
     }
   };
 
+  // function concatinateRows(){
+  //   let index = -1;
+  //   let rows : any = [];
+  //   for(let i = 0; ; i++){
+  //     if(englishWords.length > i || frenchWords.length > i || germanWords.length > i || dutchWords.length > i || italianWords.length > i || spanishWords.length > i || danishWords.length > i || czechWords.length > i){
+  //       index++;
+  //       rows[index] = [];
+
+  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
+  //       frenchWords.length > i ? rows[index].push(frenchWords[i]) : rows[index].push(null);
+  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
+  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
+  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
+  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
+  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
+  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
+
+  //       if(englishWords.length > i){
+  //         rows[index].push(englishWords[i])
+  //       }
+  //     }
+      
+  //   }
+  // }
+
   return (
     <div className="p-4 w-full">
-      <h1 className="text-3xl font-bold mb-6 text-center">Ignore Links</h1>
+      <h1 className="text-3xl font-bold mb-6 text-center" 
+        style={{cursor:"pointer", backgroundColor:"rgba(0, 255, 0, 0.4)", padding:"20px", borderRadius:"10px", marginBottom:"40px"}}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if(collapsedLinksTable === true){
+            setCollapsedLinksTable(false)
+
+            if(collapsedDescriptionTable === false){
+              setCollapsedDescriptonTable(true);
+            }
+          }
+          else{
+            setCollapsedLinksTable(true)
+          }
+        }}
+      >
+        <div style={{display:"inline-block"}}>
+          <div style={{display:"inline-block", transform:"translateY(10px)", marginRight:"10px"}}>
+            {collapsedLinksTable ? ( 
+              <ChevronDown style={{width:"35px", height:"35px"}}/>
+            ) : (
+              <ChevronUp style={{width:"35px", height:"35px"}}/>
+            )}
+          </div>
+          <div style={{display:"inline-block"}}>
+            Ignore Links
+          </div>
+        </div>
+      </h1>
+      {collapsedLinksTable ? (
+        <></>
+      ) : (
+        <>
       {/* Full-width container for the two tables */}
       <div className="w-full flex justify-between">
         {/* Left: External Links Table */}
@@ -209,6 +300,61 @@ const Page = () => {
           </Table>
         </div>
       </div>
+      </>)}
+
+
+      <h1 className="text-3xl font-bold mb-6 text-center" 
+        style={{cursor:"pointer", backgroundColor:"rgba(0, 255, 0, 0.4)", padding:"20px", borderRadius:"10px", marginBottom:"40px", marginTop:"40px"}}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if(collapsedDescriptionTable === true){
+            setCollapsedDescriptonTable(false)
+
+            if(collapsedLinksTable === false){
+              setCollapsedLinksTable(true);
+            }
+          }
+          else{
+            setCollapsedDescriptonTable(true)
+          }
+        }}
+      >
+        <div style={{display:"inline-block"}}>
+          <div style={{display:"inline-block", transform:"translateY(10px)", marginRight:"10px"}}>
+            {collapsedDescriptionTable ? ( 
+              <ChevronDown style={{width:"35px", height:"35px"}}/>
+            ) : (
+              <ChevronUp style={{width:"35px", height:"35px"}}/>
+            )}
+          </div>
+          <div style={{display:"inline-block"}}>
+            Products Description
+          </div>
+        </div>
+      </h1>
+
+      {collapsedDescriptionTable ? (
+        <></>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>English</TableHead>
+              <TableHead>French</TableHead>
+              <TableHead>German</TableHead>
+              <TableHead>Dutch</TableHead>
+              <TableHead>Italian</TableHead>
+              <TableHead>Spanish</TableHead>
+              <TableHead>Danish</TableHead>
+              <TableHead>Czech</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {/* {descriptionWords.map()} */}
+          </TableBody>
+        </Table>
+      )}
     </div>
   );
 };

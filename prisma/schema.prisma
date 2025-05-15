@@ -212,6 +212,13 @@ model IgnoredExternalLink {
   createdAt DateTime @default(now())
 }
 
+model DescriptionWord {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  word String
+  language String
+  createdAt DateTime @default(now())
+}
+
 model CreditTransaction {
   id     String @id @default(auto()) @map("_id") @db.ObjectId
   userId String @db.ObjectId

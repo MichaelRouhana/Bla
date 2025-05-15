@@ -9,6 +9,8 @@ export async function POST(req: Request) {
   const permissions = ["topup:send"];
   const session = await getServerSession(authOptions);
 
+  if (!session) return NextResponse.json("Unathorized", {status: 401})
+
   const user = await prisma.user.findUnique({
     where: {
       email: session?.user.email,
