@@ -3,7 +3,7 @@ import { hasPermission } from "./utils/permissions";
 
 const protectedRoutes = {
   "/users": ["user:create"],
-  "/config": ["user:delete"],
+  "/config": ["config:description_add"],
   "/logs": ["user:delete"],
   "/topup": ["topup:send"],
 };

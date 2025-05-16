@@ -58,7 +58,7 @@ const data = {
       title: "Configuration",
       url: "/config",
       icon: IconBraces,
-      permissions: ["user:delete"],
+      permissions: ["config:description_add"],
     },
     {
       title: "Logs",

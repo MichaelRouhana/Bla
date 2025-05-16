@@ -85,7 +85,6 @@ export function SiteHeader() {
     const fetchNotifications = async () => {
       const res = await fetch("/api/notifications");
       const data = await res.json();
-      console.log("Dataaaa : " + JSON.stringify(data))
       setNotifications(data);
     };
 
