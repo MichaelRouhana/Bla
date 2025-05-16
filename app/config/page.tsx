@@ -14,8 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-// import { DescriptionWord, IgnoredBrokenLink, IgnoredExternalLink} from "@prisma/client";
-import { IgnoredBrokenLink, IgnoredExternalLink} from "@prisma/client";
+import { DescriptionWord, IgnoredBrokenLink, IgnoredExternalLink} from "@prisma/client";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
 // type FetchedWord = {
@@ -31,18 +30,21 @@ const Page = () => {
   const [brokenLink, setBrokenLink] = useState("");
   const [brokenLinks, setBrokenLinks] = useState<string[]>([]);
 
-  // const [descriptionWords, setDescriptionWords] = useState<FetchedWord[]>([]);
-  // const [englishWords, setEnglishWords] = useState<string[]>([]);
-  // const [frenchWords, setFrenchWords] = useState<string[]>([]);
-  // const [germanWords, setGermanWords] = useState<string[]>([]);
-  // const [dutchWords, setDutchWords] = useState<string[]>([]);
-  // const [italianWords, setItalianWords] = useState<string[]>([]);
-  // const [spanishWords, setSpanishWords] = useState<string[]>([]);
-  // const [danishWords, setDanishWords] = useState<string[]>([]);
-  // const [czechWords, setCzechWords] = useState<string[]>([]);
+  const [englishWords, setEnglishWords] = useState<string[]>([]);
+  const [frenchWords, setFrenchWords] = useState<string[]>([]);
+  const [germanWords, setGermanWords] = useState<string[]>([]);
+  const [dutchWords, setDutchWords] = useState<string[]>([]);
+  const [italianWords, setItalianWords] = useState<string[]>([]);
+  const [spanishWords, setSpanishWords] = useState<string[]>([]);
+  const [danishWords, setDanishWords] = useState<string[]>([]);
+  const [czechWords, setCzechWords] = useState<string[]>([]);
+
+  const [selectedLanguage, setSelectedLanguage] = useState("en");
 
   const [collapsedLinksTable, setCollapsedLinksTable] = useState(true)
   const [collapsedDescriptionTable, setCollapsedDescriptonTable] = useState(true)
+
+  const languages = ["en", "fr", "de", "nl", "it", "es", "da", "cs"]
 
   useEffect(() => {
     const fetchLinks = async () => {
@@ -50,19 +52,18 @@ const Page = () => {
         const [externalRes, brokenRes, descriptionRes] = await Promise.all([
           axios.get("/api/ignore-link/external"),
           axios.get("/api/ignore-link/broken"),
-          axios.get("/api/description-word"),
+          axios.get("/api/description"),
         ]);
 
         if(descriptionRes && descriptionRes.data){
-          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "en").map((word: DescriptionWord) => word.word))
-          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "fr").map((word: DescriptionWord) => word.word))
-          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "de").map((word: DescriptionWord) => word.word))
-          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "nl").map((word: DescriptionWord) => word.word))
-          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "it").map((word: DescriptionWord) => word.word))
-          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "es").map((word: DescriptionWord) => word.word))
-          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "da").map((word: DescriptionWord) => word.word))
-          // setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "cs").map((word: DescriptionWord) => word.word))
-          // setDescriptionWords(descriptionRes.data.map((wordd : DescriptionWord) => ({word:wordd.word, language:wordd.language})))
+          setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "en").map((word: DescriptionWord) => word.word))
+          setFrenchWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "fr").map((word: DescriptionWord) => word.word))
+          setGermanWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "de").map((word: DescriptionWord) => word.word))
+          setDutchWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "nl").map((word: DescriptionWord) => word.word))
+          setItalianWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "it").map((word: DescriptionWord) => word.word))
+          setSpanishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "es").map((word: DescriptionWord) => word.word))
+          setDanishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "da").map((word: DescriptionWord) => word.word))
+          setCzechWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "cs").map((word: DescriptionWord) => word.word))
         }
 
         setExternalLinks(
@@ -125,30 +126,79 @@ const Page = () => {
     }
   };
 
-  // function concatinateRows(){
-  //   let index = -1;
-  //   let rows : any = [];
-  //   for(let i = 0; ; i++){
-  //     if(englishWords.length > i || frenchWords.length > i || germanWords.length > i || dutchWords.length > i || italianWords.length > i || spanishWords.length > i || danishWords.length > i || czechWords.length > i){
-  //       index++;
-  //       rows[index] = [];
+  
 
-  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
-  //       frenchWords.length > i ? rows[index].push(frenchWords[i]) : rows[index].push(null);
-  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
-  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
-  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
-  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
-  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
-  //       englishWords.length > i ? rows[index].push(englishWords[i]) : rows[index].push(null);
+  function concatinateRows() : (string | null)[][]{
+    let index = -1;
+    const rows : (string | null)[][] = [];
+    for(let i = 0; ; i++){
+      if(englishWords.length > i || frenchWords.length > i || germanWords.length > i || dutchWords.length > i || italianWords.length > i || spanishWords.length > i || danishWords.length > i || czechWords.length > i){
+        index++;
+        rows[index] = [];
 
-  //       if(englishWords.length > i){
-  //         rows[index].push(englishWords[i])
-  //       }
-  //     }
+        if(englishWords.length > i) {rows[index].push(englishWords[i])} else{rows[index].push("");}
+        if(frenchWords.length > i) {rows[index].push(frenchWords[i])} else{rows[index].push("");}
+        if(germanWords.length > i) {rows[index].push(germanWords[i])} else{rows[index].push("");}
+        if(dutchWords.length > i) {rows[index].push(dutchWords[i])} else{rows[index].push("");}
+        if(italianWords.length > i) {rows[index].push(italianWords[i])} else{rows[index].push("");}
+        if(spanishWords.length > i) {rows[index].push(spanishWords[i])} else{rows[index].push("");}
+        if(danishWords.length > i) {rows[index].push(danishWords[i])} else{rows[index].push("");}
+        if(czechWords.length > i) {rows[index].push(czechWords[i])} else{rows[index].push("");}
+      }
+      else{
+        break;
+      }
       
-  //   }
-  // }
+    }
+    return rows;
+  }
+
+  async function handleCreateNewWord(expression : string, lang : string){
+    try{
+      toast.message("Adding New Word....");
+      await axios.post(`/api/description`, {word: expression, language: lang});
+      setNewLanguages(expression, lang, "insert");
+      toast.success("Word Added Successfully");
+    }
+    catch{
+      toast.error("Failed To Add Word");
+    }
+  }
+
+  async function handleDeleteWord(word : string, language: string){
+    try{
+      toast.message("Deleting Word....");
+      await axios.delete(`/api/description`, { data: { word: word, language: language } })
+      setNewLanguages(word, language, "delete");
+      toast.success("Word Deleted Successfully")
+    }
+    catch{
+      toast.error("Failed To Delete Word")
+    }
+  }
+
+  function setNewLanguages(word : string, language : string, operation : string){
+    if(operation === "insert"){
+      if(language === "en"){ setEnglishWords((prev) => [...prev, word]) }
+      if(language === "fr"){ setFrenchWords((prev) => [...prev, word]) }
+      if(language === "de"){ setGermanWords((prev) => [...prev, word]) }
+      if(language === "nl"){ setDutchWords((prev) => [...prev, word]) }
+      if(language === "it"){ setItalianWords((prev) => [...prev, word]) }
+      if(language === "es"){ setSpanishWords((prev) => [...prev, word]) }
+      if(language === "da"){ setDanishWords((prev) => [...prev, word]) }
+      if(language === "cs"){ setCzechWords((prev) => [...prev, word]) }
+    }
+    else{ // operation === "delete"
+      if(language === "en"){ setEnglishWords((prev) => prev.filter((wordd) => wordd != word)) }
+      if(language === "fr"){ setFrenchWords((prev) => prev.filter((wordd) => wordd != word)) }
+      if(language === "de"){ setGermanWords((prev) => prev.filter((wordd) => wordd != word)) }
+      if(language === "nl"){ setDutchWords((prev) => prev.filter((wordd) => wordd != word)) }
+      if(language === "it"){ setItalianWords((prev) => prev.filter((wordd) => wordd != word)) }
+      if(language === "es"){ setSpanishWords((prev) => prev.filter((wordd) => wordd != word)) }
+      if(language === "da"){ setDanishWords((prev) => prev.filter((wordd) => wordd != word)) }
+      if(language === "cs"){ setCzechWords((prev) => prev.filter((wordd) => wordd != word)) }
+    }
+  }
 
   return (
     <div className="p-4 w-full">
@@ -337,23 +387,70 @@ const Page = () => {
       {collapsedDescriptionTable ? (
         <></>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>English</TableHead>
-              <TableHead>French</TableHead>
-              <TableHead>German</TableHead>
-              <TableHead>Dutch</TableHead>
-              <TableHead>Italian</TableHead>
-              <TableHead>Spanish</TableHead>
-              <TableHead>Danish</TableHead>
-              <TableHead>Czech</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {/* {descriptionWords.map()} */}
-          </TableBody>
-        </Table>
+
+        <>
+          <div style={{margin:"10px"}}>Add New Word or Expression</div>
+          <div style={{margin:"10px 10px 30px 10px"}}>
+            <label>Expression:&nbsp;&nbsp;<input id="NewWordInputField" type="text" placeholder="Elevate your style" style={{padding:"3px 7px 3px 7px"}}></input>&nbsp;&nbsp;</label> {/*value={newWord} onChange={(e) => setNewWord(e.target.value)}*/}
+            <label>Language:
+              <select onChange={(e) => setSelectedLanguage(e.target.value)} style={{backgroundColor:"black"}}>
+                <option value={"en"}>English</option>
+                <option value={"fr"}>French</option>
+                <option value={"de"}>German</option>
+                <option value={"nl"}>Dutch</option>
+                <option value={"it"}>Italian</option>
+                <option value={"es"}>Spanish</option>
+                <option value={"da"}>Danish</option>
+                <option value={"cs"}>Czech</option>
+              </select>
+            </label>
+            <button 
+              style={{margin:"3px 25px 3px 25px", backgroundColor:"rgba(0, 255, 0, 0.4)", padding:"3px 7px 3px 7px", borderRadius:"5px"}}
+              onClick={() => {
+                const inputElement = document.getElementById("NewWordInputField") as HTMLInputElement;
+                const inputValue = inputElement.value;
+                handleCreateNewWord(inputValue, selectedLanguage);
+            }}>Add</button>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead colSpan={2}>English</TableHead>
+                <TableHead colSpan={2}>French</TableHead>
+                <TableHead colSpan={2}>German</TableHead>
+                <TableHead colSpan={2}>Dutch</TableHead>
+                <TableHead colSpan={2}>Italian</TableHead>
+                <TableHead colSpan={2}>Spanish</TableHead>
+                <TableHead colSpan={2}>Danish</TableHead>
+                <TableHead colSpan={2}>Czech</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {concatinateRows().map((row, index) => {
+                return <TableRow key={index}>
+                  {row.map((word, inx) => {
+                    return <React.Fragment key={index + "-" + inx}>
+                    <TableCell key={inx} style={{borderRight:"None", textAlign:"left"}}>
+                      <span style={{display:"inline-block", margin:"3px"}}>{word}</span>
+                    </TableCell>
+                    <TableCell key={"Action-"+inx}>
+                    {word != "" && (
+                        <button 
+                        className="bg-destructive"
+                        style={{display:"inline-block", width:"fill", marginRight:"5px", marginLeft:"5px", padding:"5px",  borderRadius:"10px"}}
+                        onClick={() => {
+                          const expression = word === null ? "" : word;
+                          handleDeleteWord(expression, languages[inx])}}
+                        >Delete</button>
+                      )}
+                    </TableCell>
+                    </React.Fragment>
+                  })}
+                </TableRow>
+              })}
+            </TableBody>
+          </Table>
+        </>
       )}
     </div>
   );

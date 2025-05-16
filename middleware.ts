@@ -5,7 +5,7 @@ const protectedRoutes = {
   "/users": ["user:create"],
   "/config": ["user:delete"],
   "/logs": ["user:delete"],
-  "/topup": ["topup:send"]
+  "/topup": ["topup:send"],
 };
 
 export default withAuth({
