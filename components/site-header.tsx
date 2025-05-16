@@ -132,7 +132,7 @@ export function SiteHeader() {
 
           {/* Notifications */}
           <div style={{position:"relative"}}>
-            {notifications && notifications.some((n: Notification) => !n.read) && (
+            {/* {notifications && notifications.some((n: Notification) => !n.read) && (
               <div className="glown-notifictaion" style={{position:"absolute", top:"110%", right:"-150%", backgroundColor:"#beff94", color:"black", width:"315px", padding:"10px", margin:"10px", borderRadius:"10px", zIndex:"2"}}>
                 <div className="font-medium text-black font-extrabold">{notifications.filter((notf) => notf.read === false)[0].title}</div>
                 <div className="text-sm text-muted-foreground">{notifications.filter((notf) => notf.read === false)[0].body}</div>
@@ -171,7 +171,7 @@ export function SiteHeader() {
                   </button>
                 </div>
               </div>
-            )}
+            )} */}
             <Popover>
               <PopoverTrigger asChild>
                 <div className="relative cursor-pointer">
