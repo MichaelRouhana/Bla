@@ -1598,7 +1598,7 @@ export default function ScanLogs({
                   className="text-muted-foreground"
                   style={{ textAlign: "center" }}
                 >
-                  There Are No Broken / External Links !!
+                  No Errors Detected !!
                 </span>
               </TableCell>
             </TableRow>
@@ -2129,7 +2129,7 @@ export default function ScanLogs({
                 style={{ textAlign: "center" }}
               >
                 <span className="text-muted-foreground">
-                  There Are No Words !!
+                  No Errors Detected !!
                 </span>
               </TableCell>
             </TableRow>
