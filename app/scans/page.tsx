@@ -64,6 +64,11 @@ export default function Page() {
 
   const dialogTriggerRef = useRef<HTMLButtonElement>(null);
 
+  const [joinedRooms, setJoinedRooms] = useState<string[]>([]);
+  const [useless, setUseless] = useState(true);
+
+
+
   const handleAllScansChange = function (
     e: React.ChangeEvent<HTMLInputElement>
   ) {
@@ -122,6 +127,7 @@ export default function Page() {
     setLoading(true);
 
     try {
+      toast.message("Starting scan...");
       const res = await fetch(`${BACKEND_URL}/start-scan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -168,6 +174,76 @@ export default function Page() {
       setLoading(false);
     }
   };
+
+
+
+  useEffect(() => {
+
+    async function alwaysReconnect(){
+      const min = 500, max = 1500;
+      let i = 0;
+
+      while(true){
+
+        try{
+          if (!socket.connected) {
+            socket.connect();
+          }
+          else{
+
+            if(expandedScanId && expandedScanId !== null){
+              if(!joinedRooms.includes(`scan-${expandedScanId}`)){
+                console.log(`Reconnecting111...    joined rooms : ${JSON.stringify(joinedRooms)}`)
+                socket.emit("join-scan", { room: `scan-${expandedScanId}` });
+
+                await new Promise(resolve => setTimeout(resolve, 500));
+          
+                try{
+                  axios.get(`/api/features/${session?.user.id}`).then((res) => {
+                    setFeatures(res.data);
+                  })
+                }
+                catch{}
+
+                setUseless(!useless);
+              }
+            }
+
+            if(session?.user.id && session?.user.id !== null){
+              if(!joinedRooms.includes(`user-${session?.user.id}`)){
+                console.log(`Reconnecting222...    joined rooms : ${JSON.stringify(joinedRooms)}`)
+                socket.emit("join", { userId: session?.user.id });
+
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                try{
+                  axios.get(`/api/scans/${session?.user.id}`).then((res) => {
+                    setScans(res.data);
+                  });
+                }
+                catch{}
+
+                setUseless(!useless);
+              }
+            }
+
+
+            break;
+          }
+        }
+        catch{}
+
+        i = min + Math.floor(Math.random() * (max - min + 1));
+        await new Promise(resolve => setTimeout(resolve, i));
+        
+      }
+    }
+
+    alwaysReconnect();
+
+  }, [socket.connected, session?.user.id, expandedScanId, joinedRooms, useless]);
+
+
 
   useEffect(() => {
     if (!session?.user?.id) return;
@@ -284,6 +360,22 @@ export default function Page() {
     });
     //ENDREGION
 
+    socket.on("joined-room", (data) => {
+        setJoinedRooms((prev) => {
+          if(prev.includes(data)){
+            return prev;
+          }
+          else{
+            return [...prev, data];
+          }
+        }
+      )
+    })
+
+    socket.on("disconnect", () => {
+      setJoinedRooms([]);
+    })
+
     const handleNewBrokenLink = (link: { scanId: string }) => {
       setScans((prev) =>
         prev.map((scan) =>
@@ -317,10 +409,21 @@ export default function Page() {
     };
 
     const handleReconnect = () => {
-      console.log("Socket reconnected, syncing scans...");
-      axios.get(`/api/scans/${session.user.id}`).then((res) => {
-        setScans(res.data);
-      });
+      console.log("Socket reconnected, syncing scans and features...");
+
+      try{
+        axios.get(`/api/scans/${session.user.id}`).then((res) => {
+          setScans(res.data);
+        });
+      }
+      catch{}
+
+      try{
+        axios.get(`/api/features/${session.user.id}`).then((res) => {
+          setFeatures(res.data);
+        })
+      }
+      catch{}
     };
 
     socket.on("brokenlink:new", handleNewBrokenLink);
