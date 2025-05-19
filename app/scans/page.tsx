@@ -570,8 +570,7 @@ export default function Page() {
                         {scan.productsCount || 0}
                       </TableCell>
                       <TableCell style={{ textAlign: "center" }}>
-                        {scan.brokenLinkErrors > 0 ||
-                        (scan.productsErrors && scan.productsErrors > 0) ? (
+                        {scan.brokenLinkErrors > 0 ? (
                           <div className="flex items-center gap-2 text-destructive justify-center">
                             <XCircle className="h-5 w-5" />
                           </div>
