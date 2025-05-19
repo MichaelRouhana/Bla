@@ -211,6 +211,7 @@ export default function Page() {
                   shopifyId: data.shopifyId ?? scan.shopifyId,
                   productsErrors: data.productsErrors ?? scan.productsErrors,
                   productsCount: data.productsCount ?? scan.productsCount,
+                  scans: data.scans ?? scan.scans,
                 }
               : scan
           );
@@ -570,14 +571,20 @@ export default function Page() {
                         {scan.productsCount || 0}
                       </TableCell>
                       <TableCell style={{ textAlign: "center" }}>
-                        {scan.brokenLinkErrors > 0 ? (
-                          <div className="flex items-center gap-2 text-destructive justify-center">
-                            <XCircle className="h-5 w-5" />
-                          </div>
+                        {scan.scans <= 0 ? (
+                          <div>-</div>
                         ) : (
-                          <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
-                            <CheckCircle2 className="h-5 w-5" />
-                          </div>
+                          <>
+                            {scan.brokenLinkErrors > 0 ? (
+                              <div className="flex items-center gap-2 text-destructive justify-center">
+                                <XCircle className="h-5 w-5" />
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                                <CheckCircle2 className="h-5 w-5" />
+                              </div>
+                            )}
+                          </>
                         )}
                       </TableCell>
                       <TableCell style={{ textAlign: "center" }}>

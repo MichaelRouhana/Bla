@@ -1297,12 +1297,11 @@ export default function ScanLogs({
               {sortedFeatures.BrokenLinks.scans === 1 ? "Scan" : "Scans"}
             </TableHead>
             <TableHead style={{ textAlign: "left", color: "white" }}>
-              Last Scaned{" "}
-              {sortedFeatures.BrokenLinks.lastScaned &&
+            {sortedFeatures.BrokenLinks.lastScaned &&
               new Date(
                 sortedFeatures.BrokenLinks.lastScaned
-              ).getMilliseconds() > 0
-                ? new Date(
+              ).getMilliseconds() > 0 ? (
+                <> LastScaned {" "} {new Date(
                     sortedFeatures.BrokenLinks.lastScaned
                   ).toLocaleString("en-US", {
                     year: "numeric",
@@ -1311,21 +1310,26 @@ export default function ScanLogs({
                     hour: "numeric",
                     minute: "2-digit",
                     hour12: false,
-                  })
-                : " - - - - - - -"}
+                  })}
+                </>
+              ) : (
+                <div style={{width:"200px", textAlign:"center"}}> - </div>
+              )}
             </TableHead>
             <TableHead className="w-[170px]">
               {sortedFeatures.BrokenLinks.status === "running" ||
-              sortedFeatures.BrokenLinks.status === "queued" ? (
-                <div className="flex items-center text-primary justify-center">
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  &nbsp; {sortedFeatures.BrokenLinks.status}...
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
-                  <CheckCircle2 className="h-5 w-5" /> &nbsp; Finished
-                </div>
-              )}
+                sortedFeatures.BrokenLinks.status === "queued" ? (
+                  <div className="flex items-center text-primary justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    &nbsp; {sortedFeatures.BrokenLinks.status}...
+                  </div>
+                ) : sortedFeatures.BrokenLinks.scans && sortedFeatures.BrokenLinks.scans > 0 ? (
+                  <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                    <CheckCircle2 className="h-5 w-5" /> &nbsp; Finished
+                  </div>
+                ) : (
+                  <div style={{width:"100px"}}></div>
+                )}
             </TableHead>
             <TableHead className="w-[50px] h-[50px]">
               {sortedFeatures.BrokenLinks.status === "running" ? (
@@ -1863,12 +1867,11 @@ export default function ScanLogs({
                 : "Scans"}
             </TableHead>
             <TableHead style={{ textAlign: "left", color: "white" }}>
-              Last Scaned{" "}
               {sortedFeatures.ProductsDescription.lastScaned &&
               new Date(
                 sortedFeatures.ProductsDescription.lastScaned
-              ).getMilliseconds() > 0
-                ? new Date(
+              ).getMilliseconds() > 0 ? (
+                <> LastScaned {" "} {new Date(
                     sortedFeatures.ProductsDescription.lastScaned
                   ).toLocaleString("en-US", {
                     year: "numeric",
@@ -1877,8 +1880,11 @@ export default function ScanLogs({
                     hour: "numeric",
                     minute: "2-digit",
                     hour12: false,
-                  })
-                : " - - - - - - -"}
+                  })}
+                </>
+              ) : (
+                <div style={{width:"200px", textAlign:"center"}}> - </div>
+              )}
             </TableHead>
             <TableHead className="w-[170px]">
               {sortedFeatures.ProductsDescription.status === "running" ||
@@ -1887,10 +1893,12 @@ export default function ScanLogs({
                   <Loader2 className="h-5 w-5 animate-spin" />
                   &nbsp; {sortedFeatures.ProductsDescription.status}...
                 </div>
-              ) : (
+              ) : sortedFeatures.ProductsDescription.scans && sortedFeatures.ProductsDescription.scans > 0 ? (
                 <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
                   <CheckCircle2 className="h-5 w-5" /> &nbsp; Finished
                 </div>
+              ) : (
+                <div style={{width:"100px"}}></div>
               )}
             </TableHead>
             <TableHead className="w-[50px] h-[50px]">
