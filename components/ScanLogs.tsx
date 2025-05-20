@@ -187,6 +187,7 @@ export default function ScanLogs({
       totalCrawled: 0,
       errors: 0,
       warnings: 0,
+      taskId:"",
     },
     ProductsDescription: {
       id: "",
@@ -200,6 +201,7 @@ export default function ScanLogs({
       totalCrawled: 0,
       errors: 0,
       warnings: 0,
+      taskId:"",
     },
   });
 
@@ -615,6 +617,7 @@ export default function ScanLogs({
         totalCrawled: 0,
         errors: 0,
         warnings: 0,
+        taskId:"",
       },
       ProductsDescription: {
         id: "",
@@ -628,6 +631,7 @@ export default function ScanLogs({
         totalCrawled: 0,
         errors: 0,
         warnings: 0,
+        taskId:"",
       },
     };
 
@@ -1402,11 +1406,18 @@ export default function ScanLogs({
                 </Button>
               ) : (
                 <Button
+                  id={`${scanId}-brokenRescanButton`}
                   variant={"secondary"}
                   className="hover:!bg-transparent"
                   onClick={async (e) => {
                     e.stopPropagation();
                     e.preventDefault();
+
+                    toast.message("Starting Scan...");
+
+                    let button = document.getElementById(`${scanId}-brokenRescanButton`) as HTMLElement;
+                    button.style.display = "None";
+
                     try {
                       const res = await fetch(`${BACKEND_URL}/start-scan`, {
                         method: "POST",
@@ -1424,9 +1435,11 @@ export default function ScanLogs({
                     } catch {
                       toast.error("Failed To Send Rescan Request");
                     }
+
+                    button.style.display = "inline";
                   }}
                 >
-                  <IconRefresh className="text-primary !h-6 !w-6" />
+                  <IconRefresh id={`${scanId}-brokenlinksRescanIcon`} className="text-primary !h-6 !w-6" />
                 </Button>
               )}
             </TableHead>
@@ -1972,11 +1985,19 @@ export default function ScanLogs({
                 </Button>
               ) : (
                 <Button
+
+                  id={`${scanId}-productRescanButton`}
                   variant={"secondary"}
                   className="hover:!bg-transparent"
                   onClick={async (e) => {
                     e.stopPropagation();
                     e.preventDefault();
+
+                    toast.message("Starting Scan...");
+
+                    let button = document.getElementById(`${scanId}-productRescanButton`) as HTMLElement;
+                    button.style.display = "None";
+
                     try {
                       const res = await fetch(`${BACKEND_URL}/start-scan`, {
                         method: "POST",
@@ -1994,6 +2015,8 @@ export default function ScanLogs({
                     } catch {
                       toast.error("Failed To Send Rescan Request");
                     }
+
+                    button.style.display = "inline";
                   }}
                 >
                   <IconRefresh className="text-primary !h-6 !w-6" />

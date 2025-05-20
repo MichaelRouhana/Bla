@@ -330,6 +330,7 @@ export default function Page() {
               totalCrawled: data.totalCrawled,
               errors: data.errors,
               warnings: data.warnings,
+              taskId: data.taskId,
             };
 
             newArr.push(newFeatures);
@@ -351,6 +352,7 @@ export default function Page() {
             totalCrawled: data.totalCrawled,
             errors: data.errors,
             warnings: data.warnings,
+            taskId: data.taskid,
           };
           newArr.push(newFeatures);
         }
