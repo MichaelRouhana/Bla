@@ -1415,7 +1415,7 @@ export default function ScanLogs({
 
                     toast.message("Starting Scan...");
 
-                    let button = document.getElementById(`${scanId}-brokenRescanButton`) as HTMLElement;
+                    const button = document.getElementById(`${scanId}-brokenRescanButton`) as HTMLElement;
                     button.style.display = "None";
 
                     try {
@@ -1995,7 +1995,7 @@ export default function ScanLogs({
 
                     toast.message("Starting Scan...");
 
-                    let button = document.getElementById(`${scanId}-productRescanButton`) as HTMLElement;
+                    const button = document.getElementById(`${scanId}-productRescanButton`) as HTMLElement;
                     button.style.display = "None";
 
                     try {

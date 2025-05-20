@@ -241,7 +241,7 @@ export default function Page() {
 
     alwaysReconnect();
 
-  }, [socket.connected, session?.user.id, expandedScanId, joinedRooms, useless]);
+  }, [session?.user.id, expandedScanId, joinedRooms, useless]);
 
 
 
