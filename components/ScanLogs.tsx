@@ -149,10 +149,12 @@ export default function ScanLogs({
   scan,
   scanRunning,
   scanFeatures,
+  empersonatedUserId,
 }: {
   scan: ScanWithCount;
   scanRunning: boolean;
   scanFeatures: Feature[];
+  empersonatedUserId : String;
 }) {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>(["broken","external","unauthorized",]);
@@ -1350,7 +1352,7 @@ export default function ScanLogs({
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
-                            user_id: session?.user.id,
+                            user_id: empersonatedUserId,
                             broken_links: true,
                             product_description: false,
                             broken_links_feature_id:
@@ -1384,7 +1386,7 @@ export default function ScanLogs({
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
-                            user_id: session?.user.id,
+                            user_id: empersonatedUserId,
                             broken_links: true,
                             product_description: false,
                             broken_links_feature_id:
@@ -1424,7 +1426,7 @@ export default function ScanLogs({
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                           url: scan.storeUrl,
-                          user_id: session?.user.id,
+                          user_id: empersonatedUserId,
                           broken_links: true,
                           product_description: false,
                         }),
@@ -1929,7 +1931,7 @@ export default function ScanLogs({
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
-                            user_id: session?.user.id,
+                            user_id: empersonatedUserId,
                             broken_links: false,
                             product_description: true,
                             broken_links_feature_id:
@@ -1963,7 +1965,7 @@ export default function ScanLogs({
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
-                            user_id: session?.user.id,
+                            user_id: empersonatedUserId,
                             broken_links: false,
                             product_description: true,
                             broken_links_feature_id:
@@ -2004,7 +2006,7 @@ export default function ScanLogs({
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                           url: scan.storeUrl,
-                          user_id: session?.user.id,
+                          user_id: empersonatedUserId,
                           broken_links: false,
                           product_description: true,
                         }),

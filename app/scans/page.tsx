@@ -38,6 +38,7 @@ import { BACKEND_URL } from "@/lib/config";
 import socket from "@/lib/socket";
 import ScanLogs from "@/components/ScanLogs";
 import '../animation.css'
+import Empersonate from "./components/Empersonate";
 
 interface ScanWithCount extends Scan {
   _count?: {
@@ -67,6 +68,7 @@ export default function Page() {
   const [joinedRooms, setJoinedRooms] = useState<string[]>([]);
   const [useless, setUseless] = useState(true);
 
+  const [empersonatedUserId, setEmpersonatedUserId] = useState<string>(session?.user.id.toString() || "");
 
 
   const handleAllScansChange = function (
@@ -103,6 +105,18 @@ export default function Page() {
     }
   };
 
+
+
+  useEffect(() => {
+    setEmpersonatedUserId(session?.user.id.toString() || "");
+  }, [session?.user.id])
+
+  useEffect(() => {
+    console.log("Empersonated userId : " + empersonatedUserId)
+  }, [empersonatedUserId])
+
+
+
   useEffect(() => {
     function updateAllScans() {
       if (brokenLinks === true && productDescription === true) {
@@ -133,7 +147,7 @@ export default function Page() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: finalUrl,
-          user_id: session?.user.id,
+          user_id: empersonatedUserId,
           broken_links: brokenLinks ? true : false,
           product_description: productDescription ? true : false,
         }),
@@ -199,7 +213,7 @@ export default function Page() {
                 await new Promise(resolve => setTimeout(resolve, 500));
           
                 try{
-                  axios.get(`/api/features/${session?.user.id}`).then((res) => {
+                  axios.get(`/api/features/${empersonatedUserId}`).then((res) => {
                     setFeatures(res.data);
                   })
                 }
@@ -209,15 +223,15 @@ export default function Page() {
               }
             }
 
-            if(session?.user.id && session?.user.id !== null){
-              if(!joinedRooms.includes(`user-${session?.user.id}`)){
+            if(empersonatedUserId && empersonatedUserId !== null){
+              if(!joinedRooms.includes(`user-${empersonatedUserId}`)){
                 console.log(`Reconnecting222...    joined rooms : ${JSON.stringify(joinedRooms)}`)
-                socket.emit("join", { userId: session?.user.id });
+                socket.emit("join", { userId: empersonatedUserId });
 
                 await new Promise(resolve => setTimeout(resolve, 500));
 
                 try{
-                  axios.get(`/api/scans/${session?.user.id}`).then((res) => {
+                  axios.get(`/api/scans/${empersonatedUserId}`).then((res) => {
                     setScans(res.data);
                   });
                 }
@@ -241,14 +255,14 @@ export default function Page() {
 
     alwaysReconnect();
 
-  }, [session?.user.id, expandedScanId, joinedRooms, useless]);
+  }, [empersonatedUserId, expandedScanId, joinedRooms, useless]);
 
 
 
   useEffect(() => {
     if (!session?.user?.id) return;
 
-    socket.emit("join", { userId: session.user.id }); // join user-specific room
+    socket.emit("join", { userId: empersonatedUserId }); // join user-specific room
 
     socket.on("scan:status", (data) => {
       const normalizedId =
@@ -414,14 +428,14 @@ export default function Page() {
       console.log("Socket reconnected, syncing scans and features...");
 
       try{
-        axios.get(`/api/scans/${session.user.id}`).then((res) => {
+        axios.get(`/api/scans/${empersonatedUserId}`).then((res) => {
           setScans(res.data);
         });
       }
       catch{}
 
       try{
-        axios.get(`/api/features/${session.user.id}`).then((res) => {
+        axios.get(`/api/features/${empersonatedUserId}`).then((res) => {
           setFeatures(res.data);
         })
       }
@@ -438,19 +452,20 @@ export default function Page() {
       socket.off("externallink:new", handleNewExternalLink);
       socket.off("connect", handleReconnect);
     };
-  }, [session?.user.id]);
+  }, [empersonatedUserId]);
 
   useEffect(() => {
-    if (session?.user.id) {
+    if (empersonatedUserId) {
+      socket.disconnect();
       axios
-        .get(`/api/scans/${session.user.id}`)
+        .get(`/api/scans/${empersonatedUserId}`)
         .then((res) => setScans(res.data));
 
-      axios.get(`/api/features/${session.user.id}`).then((res) => {
+      axios.get(`/api/features/${empersonatedUserId}`).then((res) => {
         setFeatures(res.data);
       });
     }
-  }, [session?.user.id]);
+  }, [empersonatedUserId]);
 
   {
     /*useEffect(() => {
@@ -485,7 +500,13 @@ export default function Page() {
                   <Plus className="!h-8 !w-8" />
                 </Button>
               </DialogTrigger>
+              
             </div>
+
+            {session?.user.permissions.includes("user:delete") && 
+              <label>Empersonate user <Empersonate onChange={(userId: string) => setEmpersonatedUserId(userId)} valuee={empersonatedUserId} /></label>  
+            }
+
             <Input
               placeholder="Filter by store name..."
               value={filterQuery}
@@ -557,7 +578,8 @@ export default function Page() {
             </div>
           </DialogContent>
         </Dialog>
-
+      
+        
         <Dialog
           open={!!restartingScanId}
           onOpenChange={() => setRestartingScanId(null)}
@@ -916,6 +938,7 @@ export default function Page() {
                               scanFeatures={features.filter(
                                 (feature) => feature.scanId === scan.id
                               )}
+                              empersonatedUserId={empersonatedUserId}
                             />
                           </TableCell>
                         </TableRow>
