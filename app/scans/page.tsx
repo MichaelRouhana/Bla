@@ -260,7 +260,7 @@ export default function Page() {
 
 
   useEffect(() => {
-    if (!session?.user?.id) return;
+    if (!empersonatedUserId) return;
 
     socket.emit("join", { userId: empersonatedUserId }); // join user-specific room
 

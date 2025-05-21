@@ -154,7 +154,7 @@ export default function ScanLogs({
   scan: ScanWithCount;
   scanRunning: boolean;
   scanFeatures: Feature[];
-  empersonatedUserId : String;
+  empersonatedUserId : string;
 }) {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>(["broken","external","unauthorized",]);
