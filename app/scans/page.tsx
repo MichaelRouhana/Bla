@@ -700,6 +700,10 @@ export default function Page() {
                       <TableCell style={{ textAlign: "center" }}>
                         {scan.scans <= 0 ? (
                           <div>-</div>
+                        ) : scan.status === "running" ? (
+                          <div className="flex items-center text-primary justify-center">
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                          </div>
                         ) : (
                           <>
                             {scan.brokenLinkErrors > 0 ? (
