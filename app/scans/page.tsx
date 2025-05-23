@@ -560,7 +560,7 @@ export default function Page() {
                       checked={productDescription}
                       onChange={handleProductDescriptionChange}
                     />
-                    &nbsp;&nbsp;Products Description
+                    &nbsp;&nbsp;Pages Text
                   </label>
                 </div>
               </div>

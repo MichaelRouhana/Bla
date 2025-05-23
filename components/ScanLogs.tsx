@@ -48,6 +48,7 @@ import { IconRefresh } from "@tabler/icons-react";
 import { Progress } from "@/components/ui/progress";
 
 import '../app/titleWidth.css'
+import '../app/features.css'
 
 interface ScanWithCount extends Scan {
   _count?: {
@@ -103,6 +104,8 @@ type BannedWordTemplate = {
   id: string;
   url: string;
   title: string;
+  resourceType: string;
+  resourceId: string;
   productId: string | null;
   bannedWords: string[];
 };
@@ -111,6 +114,8 @@ type SocketBannedWordTemplate = {
   _id: string;
   url: string;
   title: string;
+  resourceType: string;
+  resourceId: string;
   productId: string | null;
   bannedWords: string[];
 };
@@ -119,6 +124,8 @@ type WarningWordTemplate = {
   id: string;
   url: string;
   title: string;
+  resourceType: string;
+  resourceId: string;
   productId: string | null;
   warningWords: string[];
 };
@@ -127,6 +134,8 @@ type SocketWarningWordTemplate = {
   _id: string;
   url: string;
   title: string;
+  resourceType: string;
+  resourceId: string;
   productId: string | null;
   warningWords: string[];
 };
@@ -135,6 +144,8 @@ type BannedWordTypeTemplate = {
   id: string;
   url: string;
   title: string;
+  resourceType: string;
+  resourceId: string;
   productId: string | null;
   action: string;
   words: string[];
@@ -244,21 +255,21 @@ export default function ScanLogs({
     return pages;
   };
 
-  const tableRef_BannedWords = useRef<HTMLTableElement | null>(null);
+  const tableRowRef_BannedWords = useRef<HTMLTableRowElement | null>(null);
 
   const handleBannedWordsPageChange = (newPage: number) => {
     setBannedWordsPage(newPage);
-    if (tableRef_BannedWords.current) {
-      tableRef_BannedWords.current.scrollIntoView({ behavior: "smooth" }); // or "auto"
+    if (tableRowRef_BannedWords.current) {
+      tableRowRef_BannedWords.current.scrollIntoView({ behavior: "smooth" }); // or "auto"
     }
   };
 
-  const tableRef_BrokenLinks = useRef<HTMLTableElement | null>(null);
+  const tableRowRef_BrokenLinks = useRef<HTMLTableRowElement | null>(null);
 
   const handleBrokenLinksPageChange = (newPage: number) => {
     setPage(newPage);
-    if (tableRef_BrokenLinks.current) {
-      tableRef_BrokenLinks.current.scrollIntoView({ behavior: "smooth" }); // or "auto"
+    if (tableRowRef_BrokenLinks.current) {
+      tableRowRef_BrokenLinks.current.scrollIntoView({ behavior: "smooth" }); // or "auto"
     }
   };
 
@@ -558,7 +569,9 @@ export default function ScanLogs({
           id: newWord._id,
           url: newWord.url,
           title: newWord.title,
-          productId: newWord.productId,
+          resourceType: newWord.resourceType,
+          resourceId: newWord.resourceId,
+          productId: newWord && newWord.productId && newWord.productId != null ? newWord.productId : newWord.resourceId,
           warningWords: newWord.warningWords,
         });
 
@@ -575,7 +588,9 @@ export default function ScanLogs({
           id: newWord._id,
           url: newWord.url,
           title: newWord.title,
-          productId: newWord.productId,
+          resourceType: newWord.resourceType,
+          resourceId: newWord.resourceId,
+          productId: newWord && newWord.productId && newWord.productId != null ? newWord.productId : newWord.resourceId,
           bannedWords: newWord.bannedWords,
         });
 
@@ -734,7 +749,9 @@ export default function ScanLogs({
                   id: words.id,
                   url: words.url,
                   title: words.title,
-                  productId: words.productId,
+                  resourceType: words.resourceType,
+                  resourceId: words.resourceId,
+                  productId: words.productId, //words && words.productId && words.productId != null ? words.productId : words.resourceId,
                   bannedWords: words.bannedWords,
                 });
               });
@@ -744,7 +761,9 @@ export default function ScanLogs({
                   id: words.id,
                   url: words.url,
                   title: words.title,
-                  productId: words.productId,
+                  resourceType: words.resourceType,
+                  resourceId: words.resourceId,
+                  productId: words.productId, //words && words.productId && words.productId != null ? words.productId : words.resourceId,
                   warningWords: words.warningWords,
                 });
               });
@@ -779,15 +798,22 @@ export default function ScanLogs({
     selectedTypesRef001.current = selectedTypes
   }, [selectedTypes, selectedBannedWordTypes])
 
+  // useEffect(() => {
+  //   console.log("\n\n\n")
+  //   warningWordsMap.forEach((value, key) => {
+  //     console.log("Warning Word : " + JSON.stringify(value))
+  //   })
+  // }, [warningWordsMap])
+
 
   async function scrollToTopOfBrokenLinks() {
     await new Promise((resolve) => setTimeout(resolve, 120));
-    tableRef_BrokenLinks.current?.scrollIntoView({ behavior: "smooth" });
+    tableRowRef_BrokenLinks.current?.scrollIntoView({ behavior: "smooth" });
   }
 
   async function scrollToTopOfBannedWords() {
     await new Promise((resolve) => setTimeout(resolve, 120));
-    tableRef_BannedWords.current?.scrollIntoView({ behavior: "smooth" });
+    tableRowRef_BannedWords.current?.scrollIntoView({ behavior: "smooth" });
   }
 
   useEffect(() => {
@@ -934,7 +960,9 @@ export default function ScanLogs({
             id: banned_arr[i].id,
             url: banned_arr[i].url,
             title: banned_arr[i].title,
-            productId: banned_arr[i].productId,
+            resourceType: banned_arr[i].resourceType,
+            resourceId: banned_arr[i].resourceId,
+            productId: banned_arr[i].productId, //banned_arr[i] && banned_arr[i].productId && banned_arr[i].productId != null ? banned_arr[i].productId : banned_arr[i].resourceId,
             action: "fix",
             words: banned_arr[i].bannedWords,
           });
@@ -949,7 +977,9 @@ export default function ScanLogs({
             id: warning_arr[i].id,
             url: warning_arr[i].url,
             title: warning_arr[i].title,
-            productId: warning_arr[i].productId,
+            resourceType: warning_arr[i].resourceType,
+            resourceId: warning_arr[i].resourceId,
+            productId: warning_arr[i].productId, //warning_arr[i] && warning_arr[i].productId && warning_arr[i].productId != null ? warning_arr[i].productId : warning_arr[i].resourceId,
             action: "warning",
             words: warning_arr[i].warningWords,
           });
@@ -1239,15 +1269,15 @@ export default function ScanLogs({
   return (
     <div className="bg-sidebar rounded-xl p-2">
       {/*<hr style={{width:"inherit", height:"3px", backgroundColor:"#1e6439"}}></hr>*/}
-      <Table ref={tableRef_BrokenLinks}>
+      <Table>
         {/*Headre Table*/}
         <TableHeader>
-          <TableRow
+          <TableRow ref={tableRowRef_BrokenLinks}
             onClick={() => setIsCollapsedBrokenLinks(!isCollapsedBrokenLinks)}
             style={{ cursor: "pointer" }}
           >
             <TableHead
-              className="w-[100px]"
+              className="featureArrow"
               style={{
                 textAlign: "right",
                 marginRight: "0px",
@@ -1278,7 +1308,7 @@ export default function ScanLogs({
             </TableHead>
             <TableHead
               align="left"
-              className="w-[250px]"
+              className="featureName"
               style={{
                 textAlign: "left",
                 marginLeft: "0px",
@@ -1289,20 +1319,20 @@ export default function ScanLogs({
             </TableHead>
             <TableHead
               align="left"
-              className="w-[250px]"
+              className="featureErrors"
               style={{ textAlign: "left", color: "white" }}
             >
               {sortedFeatures.BrokenLinks.errors}&nbsp;Errors&nbsp;&nbsp;&nbsp;
               {sortedFeatures.BrokenLinks.warnings}&nbsp;Warnings
             </TableHead>
             <TableHead
-              className="w-[300px]"
+              className="featureScans"
               style={{ textAlign: "left", color: "white" }}
             >
               {sortedFeatures.BrokenLinks.scans || 0}{" "}
               {sortedFeatures.BrokenLinks.scans === 1 ? "Scan" : "Scans"}
             </TableHead>
-            <TableHead style={{ textAlign: "left", color: "white" }}>
+            <TableHead className="featureLastScaned" style={{ textAlign: "left", color: "white" }}>
             {sortedFeatures.BrokenLinks.lastScaned &&
               new Date(
                 sortedFeatures.BrokenLinks.lastScaned
@@ -1322,7 +1352,7 @@ export default function ScanLogs({
                 <div style={{width:"200px", textAlign:"center"}}> - </div>
               )}
             </TableHead>
-            <TableHead className="w-[170px]">
+            <TableHead className="featureStatus">
               {sortedFeatures.BrokenLinks.status === "running" ||
                 sortedFeatures.BrokenLinks.status === "queued" ? (
                   <div className="flex items-center text-primary justify-center">
@@ -1337,7 +1367,7 @@ export default function ScanLogs({
                   <div style={{width:"100px"}}></div>
                 )}
             </TableHead>
-            <TableHead className="w-[50px] h-[50px]">
+            <TableHead className="featureRescan">
               {sortedFeatures.BrokenLinks.status === "running" ? (
                 <Button
                   size="sm"
@@ -1445,7 +1475,7 @@ export default function ScanLogs({
                 </Button>
               )}
             </TableHead>
-            <TableHead className="w-[50px]">
+            <TableHead className="featureDownload">
               <Download
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1455,56 +1485,9 @@ export default function ScanLogs({
             </TableHead>
           </TableRow>
 
-          {sortedFeatures.BrokenLinks.status === "running" && (
-            <TableRow>
-              <TableCell colSpan={12}>
-                <div className="mb-2 space-y-2 px-4">
-                  <p
-                    className="text-sm font-medium text-muted-foreground"
-                    style={{ textAlign: "center" }}
-                  >
-                    Scanning in progress...
-                  </p>
-                  <Progress
-                    value={
-                      sortedFeatures.BrokenLinks.pagesFound &&
-                      sortedFeatures.BrokenLinks.pagesFound > 0 &&
-                      sortedFeatures.BrokenLinks.totalCrawled != null
-                        ? Math.min(
-                            (sortedFeatures.BrokenLinks.totalCrawled /
-                              sortedFeatures.BrokenLinks.pagesFound) *
-                              100,
-                            100
-                          )
-                        : undefined
-                    }
-                    className="h-2 bg-white/10 [&>div]:bg-primary"
-                  />
-                  <div className="text-xs text-muted-foreground text-right">
-                    {sortedFeatures.BrokenLinks.pagesFound &&
-                    sortedFeatures.BrokenLinks.pagesFound > 0 &&
-                    sortedFeatures.BrokenLinks.totalCrawled != null
-                      ? `${sortedFeatures.BrokenLinks.totalCrawled} / ${
-                          sortedFeatures.BrokenLinks.pagesFound
-                        } pages (${Math.min(
-                          Math.round(
-                            (sortedFeatures.BrokenLinks.totalCrawled /
-                              sortedFeatures.BrokenLinks.pagesFound) *
-                              100
-                          ),
-                          100
-                        )}%)`
-                      : "Discovering pages..."}
-                  </div>
-                </div>
-              </TableCell>
-            </TableRow>
-          )}
-        </TableHeader>
-        {isCollapsedBrokenLinks || isLoading ? (
+          {isCollapsedBrokenLinks || isLoading ? (
           <></>
         ) : (
-          <TableBody>
             <TableRow>
               <TableCell>Filters</TableCell>
               <TableCell align="left" colSpan={7}>
@@ -1574,255 +1557,311 @@ export default function ScanLogs({
                 </label>
               </TableCell>
             </TableRow>
-          </TableBody>
         )}
-      </Table>
 
-      {isCollapsedBrokenLinks ? (
-        <></>
-      ) : isLoading ? (
-        <Table>
-          <TableHeader>
-            <TableRow key={"Loading"}>
-              <TableCell
-                colSpan={7}
-                className="text-center py-10"
-                style={{ textAlign: "center" }}
-              >
-                <span
-                  className="text-muted-foreground"
-                  style={{
-                    textAlign: "center",
-                    display: "flex",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  &nbsp;&nbsp;Loading scan data...
-                </span>
+          {sortedFeatures.BrokenLinks.status === "running" && (
+            <TableRow>
+              <TableCell colSpan={12}>
+                <div className="mb-2 space-y-2 px-4">
+                  <p
+                    className="text-sm font-medium text-muted-foreground"
+                    style={{ textAlign: "center" }}
+                  >
+                    Scanning in progress...
+                  </p>
+                  <Progress
+                    value={
+                      sortedFeatures.BrokenLinks.pagesFound &&
+                      sortedFeatures.BrokenLinks.pagesFound > 0 &&
+                      sortedFeatures.BrokenLinks.totalCrawled != null
+                        ? Math.min(
+                            (sortedFeatures.BrokenLinks.totalCrawled /
+                              sortedFeatures.BrokenLinks.pagesFound) *
+                              100,
+                            100
+                          )
+                        : undefined
+                    }
+                    className="h-2 bg-white/10 [&>div]:bg-primary"
+                  />
+                  <div className="text-xs text-muted-foreground text-right">
+                    {sortedFeatures.BrokenLinks.pagesFound &&
+                    sortedFeatures.BrokenLinks.pagesFound > 0 &&
+                    sortedFeatures.BrokenLinks.totalCrawled != null
+                      ? `${sortedFeatures.BrokenLinks.totalCrawled} / ${
+                          sortedFeatures.BrokenLinks.pagesFound
+                        } pages (${Math.min(
+                          Math.round(
+                            (sortedFeatures.BrokenLinks.totalCrawled /
+                              sortedFeatures.BrokenLinks.pagesFound) *
+                              100
+                          ),
+                          100
+                        )}%)`
+                      : "Discovering pages..."}
+                  </div>
+                </div>
               </TableCell>
             </TableRow>
-          </TableHeader>
-        </Table>
-      ) : visibleLinks.length === 0 ? (
-        <Table>
-          <TableHeader>
-            <TableRow key={"Empty"}>
-              <TableCell
-                colSpan={7}
-                className="text-center py-10"
-                style={{ textAlign: "center" }}
-              >
-                <span
-                  className="text-muted-foreground"
-                  style={{ textAlign: "center" }}
-                >
-                  No Errors Detected !!
-                </span>
-              </TableCell>
-            </TableRow>
-          </TableHeader>
-        </Table>
-      ) : (
-        <div>
-          <Table style={{ backgroundColor: "#404040", marginBottom: "30px" }}>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[10px]" />
-                <TableHead className="min-w-[100px]">Type</TableHead>
-                <TableHead className="min-w-[100px]">Action</TableHead>
-                <TableHead className="max-w-[500px]">Link</TableHead>
-                <TableHead className="min-w-[250px]">Title</TableHead>
-                <TableHead className="min-w-[100px]">Sources</TableHead>
-              </TableRow>
-            </TableHeader>
+          )}
 
-            <TableBody>
-              {isCollapsedBrokenLinks ? (
-                <></>
-              ) : isLoading ? (
+          {isCollapsedBrokenLinks ? (
+            <></>
+          ) : isLoading ? (
+            <TableRow>
+              <TableCell colSpan={8}>
+            <Table>
+              <TableHeader>
                 <TableRow key={"Loading"}>
-                  <TableCell colSpan={7} className="text-center py-10">
-                    <span className="text-muted-foreground">
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      Loading scan data...
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ) : visibleLinks.length === 0 ? (
-                <TableRow key={"NoLinks"}>
-                  <TableCell colSpan={7} className="text-center py-10">
-                    <span className="text-muted-foreground italic">
-                      No broken or external links found in this scan.
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                visibleLinks.map((link, i) => (
-                  <TableRow key={`${link.type}-${link.id}-${i + page}`}>
-                    <TableCell>{(page - 1) * limit + (i + 1)}</TableCell>
-                    <TableCell className="capitalize">{link.type}</TableCell>
-                    <TableCell style={{ textAlign: "center" }}>
-                      <Badge
-                        variant={
-                          link.action === "fix" ? "destructive" : "warning"
-                        }
-                      >
-                        {link.action === "fix" ? "Fix" : "Warning"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell
-                      className="gap-2 flex text-center text-sm justify-start"
-                      style={{ overflow: "hidden" }}
+                  <TableCell
+                    colSpan={7}
+                    className="text-center py-10"
+                    style={{ textAlign: "center" }}
+                  >
+                    <span
+                      className="text-muted-foreground"
+                      style={{
+                        textAlign: "center",
+                        display: "flex",
+                        justifyContent: "center",
+                      }}
                     >
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-fit w-fit shrink-0 mr-1"
-                        onClick={() => copyToClipboard(link.url || "")}
-                      >
-                        <Copy className="!h-4 !w-4" />
-                      </Button>
-                      <a
-                        href={link.url || ""}
-                        target="_blank"
-                        className="truncate"
-                        style={{ overflow: "hidden", maxWidth: "500px" }}
-                      >
-                        {link.url}
-                      </a>
-                      {/* <textarea maxLength={50}>{link.url}</textarea> */}
-                    </TableCell>
-                    <TableCell className="max-w-[450px] text-sm text-left">
-                      <div className="flex items-center gap-2 w-full justify-start">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-fit w-fit shrink-0 mr-1"
-                          onClick={() =>
-                            copyToClipboard(
-                              cleanTitle(
-                                link.occurrences[0]?.pageTitle,
-                                scan.storeName || ""
-                              ) || ""
-                            )
-                          }
-                        >
-                          <Copy className="!h-4 !w-4" />
-                        </Button>
-                        <span className="truncate">
-                          {link.occurrences[0]?.pageTitle}
-                        </span>
-                        <Link
-                          href={link.occurrences[0]?.pageUrl || "#"}
-                          target="_blank"
-                        >
-                          <div className="justify-start inline-flex">
-                            <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
-                          </div>
-                        </Link>
-                      </div>
-                    </TableCell>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      &nbsp;&nbsp;Loading scan data...
+                    </span>
+                  </TableCell>
+                </TableRow>
+              </TableHeader>
+            </Table>
+            </TableCell>
+            </TableRow>
+          ) : visibleLinks.length === 0 ? (
+            
+            <TableRow>
+              <TableCell colSpan={8}>
+            <Table>
+              <TableHeader>
+                <TableRow key={"Empty"}>
+                  <TableCell
+                    colSpan={7}
+                    className="text-center py-10"
+                    style={{ textAlign: "center" }}
+                  >
+                    <span
+                      className="text-muted-foreground"
+                      style={{ textAlign: "center" }}
+                    >
+                      No Errors Detected !!
+                    </span>
+                  </TableCell>
+                </TableRow>
+              </TableHeader>
+            </Table>
+            </TableCell>
+            </TableRow>
+          ) : (
+            <TableRow>
+              <TableCell colSpan={8}>
+            <div>
+              <Table style={{ backgroundColor: "#404040", marginBottom: "30px" }}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[10px]" />
+                    <TableHead className="min-w-[100px]">Type</TableHead>
+                    <TableHead className="min-w-[100px]">Action</TableHead>
+                    <TableHead className="max-w-[500px]">Link</TableHead>
+                    <TableHead className="min-w-[250px]">Title</TableHead>
+                    <TableHead className="min-w-[100px]">Sources</TableHead>
+                  </TableRow>
+                </TableHeader>
 
-                    <TableCell>
-                      {link.occurrences.length > 1 ? (
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button size="sm" variant="outline">
-                              View Pages ({link.occurrences.length - 1})
+                <TableBody>
+                  {isCollapsedBrokenLinks ? (
+                    <></>
+                  ) : isLoading ? (
+                    <TableRow key={"Loading"}>
+                      <TableCell colSpan={7} className="text-center py-10">
+                        <span className="text-muted-foreground">
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                          Loading scan data...
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ) : visibleLinks.length === 0 ? (
+                    <TableRow key={"NoLinks"}>
+                      <TableCell colSpan={7} className="text-center py-10">
+                        <span className="text-muted-foreground italic">
+                          No broken or external links found in this scan.
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    visibleLinks.map((link, i) => (
+                      <TableRow key={`${link.type}-${link.id}-${i + page}`}>
+                        <TableCell>{(page - 1) * limit + (i + 1)}</TableCell>
+                        <TableCell className="capitalize">{link.type}</TableCell>
+                        <TableCell style={{ textAlign: "center" }}>
+                          <Badge
+                            variant={
+                              link.action === "fix" ? "destructive" : "warning"
+                            }
+                          >
+                            {link.action === "fix" ? "Fix" : "Warning"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell
+                          className="gap-2 flex text-center text-sm justify-start"
+                          style={{ overflow: "hidden" }}
+                        >
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-fit w-fit shrink-0 mr-1"
+                            onClick={() => copyToClipboard(link.url || "")}
+                          >
+                            <Copy className="!h-4 !w-4" />
+                          </Button>
+                          <a
+                            href={link.url || ""}
+                            target="_blank"
+                            className="truncate"
+                            style={{ overflow: "hidden", maxWidth: "500px" }}
+                          >
+                            {link.url}
+                          </a>
+                          {/* <textarea maxLength={50}>{link.url}</textarea> */}
+                        </TableCell>
+                        <TableCell className="max-w-[450px] text-sm text-left">
+                          <div className="flex items-center gap-2 w-full justify-start">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-fit w-fit shrink-0 mr-1"
+                              onClick={() =>
+                                copyToClipboard(
+                                  cleanTitle(
+                                    link.occurrences[0]?.pageTitle,
+                                    scan.storeName || ""
+                                  ) || ""
+                                )
+                              }
+                            >
+                              <Copy className="!h-4 !w-4" />
                             </Button>
-                          </DialogTrigger>
-                          <DialogContent className="max-h-[80vh] overflow-y-auto">
-                            <DialogHeader>
-                              <DialogTitle>Occurrences of</DialogTitle>
-                              <p className="text-sm font-mono text-muted-foreground break-all">
-                                {link.url}
-                              </p>
-                            </DialogHeader>
-                            <ul className="mt-2 list-none pl-1 space-y-2 text-sm">
-                              {link.occurrences.slice(1).map((occ, idx) => (
-                                <li
-                                  key={idx + (page - 1) * limit}
-                                  className="flex items-center gap-3 justify-between"
-                                >
-                                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-fit w-fit shrink-0 mr-3"
-                                      onClick={() =>
-                                        copyToClipboard(
-                                          cleanTitle(
+                            <span className="truncate">
+                              {link.occurrences[0]?.pageTitle}
+                            </span>
+                            <Link
+                              href={link.occurrences[0]?.pageUrl || "#"}
+                              target="_blank"
+                            >
+                              <div className="justify-start inline-flex">
+                                <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                              </div>
+                            </Link>
+                          </div>
+                        </TableCell>
+
+                        <TableCell>
+                          {link.occurrences.length > 1 ? (
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button size="sm" variant="outline">
+                                  View Pages ({link.occurrences.length - 1})
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-h-[80vh] overflow-y-auto">
+                                <DialogHeader>
+                                  <DialogTitle>Occurrences of</DialogTitle>
+                                  <p className="text-sm font-mono text-muted-foreground break-all">
+                                    {link.url}
+                                  </p>
+                                </DialogHeader>
+                                <ul className="mt-2 list-none pl-1 space-y-2 text-sm">
+                                  {link.occurrences.slice(1).map((occ, idx) => (
+                                    <li
+                                      key={idx + (page - 1) * limit}
+                                      className="flex items-center gap-3 justify-between"
+                                    >
+                                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                                        <Button
+                                          size="icon"
+                                          variant="ghost"
+                                          className="h-fit w-fit shrink-0 mr-3"
+                                          onClick={() =>
+                                            copyToClipboard(
+                                              cleanTitle(
+                                                occ.pageTitle,
+                                                scan.storeName || ""
+                                              ) || ""
+                                            )
+                                          }
+                                        >
+                                          <Copy className="!h-4 !w-4" />
+                                        </Button>
+                                        <span>
+                                          {idx + 1} -{" "}
+                                          {cleanTitle(
                                             occ.pageTitle,
                                             scan.storeName || ""
-                                          ) || ""
-                                        )
-                                      }
-                                    >
-                                      <Copy className="!h-4 !w-4" />
-                                    </Button>
-                                    <span>
-                                      {idx + 1} -{" "}
-                                      {cleanTitle(
-                                        occ.pageTitle,
-                                        scan.storeName || ""
-                                      ) || ""}
-                                      <Eye className="ml-2 !h-4 !w-4 text-muted-foreground inline-flex" />
-                                    </span>
-                                  </div>
-                                </li>
-                              ))}
-                            </ul>
-                          </DialogContent>
-                        </Dialog>
-                      ) : (
-                        <span className="text-muted-foreground italic">
-                          1 page
-                        </span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-          {!isLoading && filteredLinks.length > limit && (
-            <div className="flex gap-2 mt-4 justify-center items-center">
-              {pagination.map((p, idx) =>
-                p === "..." ? (
-                  <span
-                    key={`ellipsis-${idx}`}
-                    className="text-muted-foreground"
-                  >
-                    ...
-                  </span>
-                ) : (
-                  <Button
-                    key={`page-${p}`}
-                    size="sm"
-                    variant={p === page ? "default" : "outline"}
-                    onClick={() => handleBrokenLinksPageChange(p as number)}
-                  >
-                    {p}
-                  </Button>
-                )
+                                          ) || ""}
+                                          <Eye className="ml-2 !h-4 !w-4 text-muted-foreground inline-flex" />
+                                        </span>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </DialogContent>
+                            </Dialog>
+                          ) : (
+                            <span className="text-muted-foreground italic">
+                              1 page
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              {!isLoading && filteredLinks.length > limit && (
+                <div className="flex gap-2 mt-4 justify-center items-center">
+                  {pagination.map((p, idx) =>
+                    p === "..." ? (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        className="text-muted-foreground"
+                      >
+                        ...
+                      </span>
+                    ) : (
+                      <Button
+                        key={`page-${p}`}
+                        size="sm"
+                        variant={p === page ? "default" : "outline"}
+                        onClick={() => handleBrokenLinksPageChange(p as number)}
+                      >
+                        {p}
+                      </Button>
+                    )
+                  )}
+                </div>
               )}
             </div>
+            
+            </TableCell>
+            </TableRow>
           )}
-        </div>
-      )}
 
-      {/*region CS Codes*/}
 
-      <Table ref={tableRef_BannedWords}>
-        {/*Headre Table*/}
-        <TableHeader>
-          <TableRow
+
+
+          <TableRow ref={tableRowRef_BannedWords}
             onClick={() => setIsCollapsedBannedWords(!isCollapsedBannedWords)}
-            style={{ cursor: "pointer" }}
+            style={{ cursor: "pointer", width:"auto"}}
           >
             <TableHead
-              className="w-[100px]"
+              className="featureArrow"
               style={{
                 textAlign: "right",
                 marginRight: "0px",
@@ -1853,19 +1892,19 @@ export default function ScanLogs({
             </TableHead>
             <TableHead
               align="left"
-              className="w-[250px]"
+              className="featureName"
               style={{
                 textAlign: "left",
                 marginLeft: "0px",
                 paddingLeft: "0px",
               }}
             >
-              Products Derscription
+              Pages Text
             </TableHead>
 
             <TableHead
               align="left"
-              className="w-[250px]"
+              className="featureErrors"
               style={{ textAlign: "left", color: "white" }}
             >
               {sortedFeatures.ProductsDescription.errors}
@@ -1873,7 +1912,7 @@ export default function ScanLogs({
               {sortedFeatures.ProductsDescription.warnings}&nbsp;Warnings
             </TableHead>
             <TableHead
-              className="w-[300px]"
+              className="featureScans"
               style={{ textAlign: "left", color: "white" }}
             >
               {sortedFeatures.ProductsDescription.scans || 0}{" "}
@@ -1881,7 +1920,7 @@ export default function ScanLogs({
                 ? "Scan"
                 : "Scans"}
             </TableHead>
-            <TableHead style={{ textAlign: "left", color: "white" }}>
+            <TableHead className="featureLastScaned" style={{ textAlign: "left", color: "white" }}>
               {sortedFeatures.ProductsDescription.lastScaned &&
               new Date(
                 sortedFeatures.ProductsDescription.lastScaned
@@ -1901,7 +1940,7 @@ export default function ScanLogs({
                 <div style={{width:"200px", textAlign:"center"}}> - </div>
               )}
             </TableHead>
-            <TableHead className="w-[170px]">
+            <TableHead className="featureStatus">
               {sortedFeatures.ProductsDescription.status === "running" ||
               sortedFeatures.ProductsDescription.status === "queued" ? (
                 <div className="flex items-center text-primary justify-center">
@@ -1916,7 +1955,7 @@ export default function ScanLogs({
                 <div style={{width:"100px"}}></div>
               )}
             </TableHead>
-            <TableHead className="w-[50px] h-[50px]">
+            <TableHead className="featureRescan">
               {sortedFeatures.ProductsDescription.status === "running" ? (
                 <Button
                   size="sm"
@@ -2025,7 +2064,7 @@ export default function ScanLogs({
                 </Button>
               )}
             </TableHead>
-            <TableHead className="w-[50px]">
+            <TableHead className="featureDownload">
               <Download
                 onClick={(e) => {
                   e.stopPropagation();
@@ -2034,6 +2073,8 @@ export default function ScanLogs({
               ></Download>
             </TableHead>
           </TableRow>
+
+
           {sortedFeatures.ProductsDescription.status === "running" && (
             <TableRow>
               <TableCell colSpan={12}>
@@ -2080,11 +2121,10 @@ export default function ScanLogs({
               </TableCell>
             </TableRow>
           )}
-        </TableHeader>
-        {isCollapsedBannedWords || isLoading ? (
-          <></>
-        ) : (
-          <TableBody>
+
+          {isCollapsedBannedWords || isLoading ? (
+            <></>
+          ) : (
             <TableRow>
               <TableCell>Filters</TableCell>
               <TableCell align="left">
@@ -2122,250 +2162,270 @@ export default function ScanLogs({
                 </label>
               </TableCell>
             </TableRow>
-          </TableBody>
-        )}
-      </Table>
+          )}
 
-      {isCollapsedBannedWords ? (
-        <></>
-      ) : isLoading ? (
-        <Table>
-          <TableHeader>
-            <TableRow key={"Loading"}>
-              <TableCell
-                colSpan={7}
-                className="text-center py-10"
-                style={{ textAlign: "center" }}
-              >
-                <span
-                  className="text-muted-foreground"
-                  style={{
-                    textAlign: "center",
-                    display: "flex",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  &nbsp;&nbsp;Loading scan data...
-                </span>
-              </TableCell>
-            </TableRow>
-          </TableHeader>
-        </Table>
-      ) : visibleBannedWords.length === 0 ? (
-        <Table>
-          <TableHeader>
-            <TableRow key={"Empty"}>
-              <TableCell
-                colSpan={7}
-                className="text-center py-10"
-                style={{ textAlign: "center" }}
-              >
-                <span className="text-muted-foreground">
-                  No Errors Detected !!
-                </span>
-              </TableCell>
-            </TableRow>
-          </TableHeader>
-        </Table>
-      ) : (
-        <>
-          <Table style={{ backgroundColor: "#404040", marginBottom: "30px" }}>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[10px]" />
-                <TableHead className="min-w-[100px]">Type</TableHead>
-                <TableHead className="min-w-[100px]">Action</TableHead>
-                <TableHead className="min-w-[200px]">Link</TableHead>
-                <TableHead className="min-w-[200px]">Title</TableHead>
-                <TableHead className="max-w-[350px]">Words</TableHead>
-                <TableHead className="min-w-[100px]">Extras</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visibleBannedWords.map((words, i) => (
-                <TableRow key={`${words.id}-${i + bannedWordsPage}`}>
-                  <TableCell>
-                    {(bannedWordsPage - 1) * limit + (i + 1)}
-                  </TableCell>
-                  <TableCell className="capitalize">
-                    {words.action === "fix" ? "Banned Word" : "Warning Word"}
-                  </TableCell>
+          {isCollapsedBannedWords ? (
+            <></>
+          ) : isLoading ? (
+            <TableRow>
+              <TableCell colSpan={8}>
+            <Table>
+              <TableHeader>
+                <TableRow key={"Loading"}>
                   <TableCell
-                    className="min-w-[100px]"
+                    colSpan={7}
+                    className="text-center py-10"
                     style={{ textAlign: "center" }}
                   >
-                    <Badge
-                      variant={
-                        words.action === "fix" ? "destructive" : "warning"
-                      }
-                    >
-                      {words.action === "fix" ? "Fix" : "Warning"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="gap-2 w-[350px] text-sm text-left">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-fit w-fit shrink-0 mr-1"
-                      onClick={() => copyToClipboard(words.url || "")}
-                    >
-                      <Copy className="!h-4 !w-4" />
-                    </Button>
-                    <a
-                      href={words.url}
-                      target="_blank"
-                      className="truncate max-w-[300px]"
-                      style={{ maxWidth: "300px", display: "inline-block" }}
-                    >
-                      {words.url}
-                    </a>
-                  </TableCell>
-                  <TableCell className="max-w-[400px] text-sm text-left">
-                    <div className="flex items-center gap-2 w-full justify-start">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-fit w-fit shrink-0 mr-1"
-                        onClick={() =>
-                          copyToClipboard(
-                            cleanTitle(words.title, scan.storeName || "") || ""
-                          )
-                        }
-                      >
-                        <Copy className="!h-4 !w-4" />
-                      </Button>
-                      <span className="truncate title-width">
-                        {words.title}
-                      </span>
-                      <Link href={words.url || "#"} target="_blank">
-                        <div className="justify-start inline-flex w-[20px]">
-                          <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
-                        </div>
-                      </Link>
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    align="left"
-                    className="max-w-[200px] text-sm min-w-[200px]"
-                  >
-                    <div
+                    <span
+                      className="text-muted-foreground"
                       style={{
+                        textAlign: "center",
                         display: "flex",
-                        justifyContent: "start",
-                        alignItems: "center",
+                        justifyContent: "center",
                       }}
                     >
-                      <a
-                        href={words.url}
-                        target="_blank"
-                        style={{
-                          width: "350px",
-                          marginRight: "10px",
-                          display: "inline-block",
-                          wordWrap: "break-word", // Fix this!
-                          whiteSpace: "normal", // Allow wrapping
-                        }}
-                      >
-                        {words.words.join(", ")}
-                      </a>
-                      {/* <div style={{display:"inline-block"}}>
-                        <Link
-                          href={words.url || "#"}
-                          target="_blank" style={{
-                            maxWidth:"250px",
-                            marginLeft:"2px",
-                            marginRight:"2px"
-                          }}
-                        >
-                          <div className="justify-end inline-flex">
-                            <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
-                          </div>
-                        </Link>
-                        <Link
-                          href={shopifyAdminBaseUrl + scan.shopifyId + shopifyAdminProductUrl + words.productId || "#"}
-                          target="_blank" style={{
-                            maxWidth:"250px",
-                            marginLeft:"2px",
-                            marginRight:"2px"
-                          }}
-                        >
-                          <div className="justify-end inline-flex">
-                            <Pencil className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
-                          </div>
-                        </Link>
-                      </div> */}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-around",
-                      }}
-                    >
-                      <Link
-                        href={words.url || "#"}
-                        target="_blank"
-                        style={{
-                          maxWidth: "250px",
-                          marginLeft: "2px",
-                          marginRight: "2px",
-                        }}
-                      >
-                        <div className="justify-end inline-flex">
-                          <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
-                        </div>
-                      </Link>
-                      <Link
-                        href={
-                          shopifyAdminBaseUrl +
-                            scan.shopifyId +
-                            shopifyAdminProductUrl +
-                            words.productId || "#"
-                        }
-                        target="_blank"
-                        style={{
-                          maxWidth: "250px",
-                          marginLeft: "2px",
-                          marginRight: "2px",
-                        }}
-                      >
-                        <div className="justify-end inline-flex">
-                          <Pencil className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
-                        </div>
-                      </Link>
-                    </div>
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      &nbsp;&nbsp;Loading scan data...
+                    </span>
                   </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {!isLoading && filteredBannedWords.length > limit && (
-            <div className="flex gap-2 mt-4 justify-center items-center">
-              {bannedWordsPagination.map((p, idx) =>
-                p === "..." ? (
-                  <span
-                    key={`ellipsis-${idx}`}
-                    className="text-muted-foreground"
+              </TableHeader>
+            </Table>
+            </TableCell>
+            </TableRow>
+          ) : visibleBannedWords.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={8}>
+            <Table>
+              <TableHeader>
+                <TableRow key={"Empty"}>
+                  <TableCell
+                    colSpan={7}
+                    className="text-center py-10"
+                    style={{ textAlign: "center" }}
                   >
-                    ...
-                  </span>
-                ) : (
-                  <Button
-                    key={`page-${p}`}
-                    size="sm"
-                    variant={p === bannedWordsPage ? "default" : "outline"}
-                    onClick={() => handleBannedWordsPageChange(p as number)}
-                  >
-                    {p}
-                  </Button>
-                )
+                    <span className="text-muted-foreground">
+                      No Errors Detected !!
+                    </span>
+                  </TableCell>
+                </TableRow>
+              </TableHeader>
+            </Table>
+            </TableCell>
+            </TableRow>
+          ) : (
+            <TableRow>
+              <TableCell colSpan={8}>
+            <>
+              <Table style={{ backgroundColor: "#404040", marginBottom: "30px" }}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[10px]" />
+                    <TableHead className="min-w-[100px]">Type</TableHead>
+                    <TableHead className="min-w-[100px]">Action</TableHead>
+                    <TableHead className="min-w-[200px]">Link</TableHead>
+                    <TableHead className="min-w-[200px]">Title</TableHead>
+                    <TableHead className="max-w-[350px]">Words</TableHead>
+                    <TableHead className="min-w-[100px]">Extras</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visibleBannedWords.map((words, i) => (
+                    <TableRow key={`${words.id}-${i + bannedWordsPage}`}>
+                      <TableCell>
+                        {(bannedWordsPage - 1) * limit + (i + 1)}
+                      </TableCell>
+                      <TableCell className="capitalize">
+                        {words.action === "fix" ? "Banned Word" : "Warning Word"}
+                      </TableCell>
+                      <TableCell
+                        className="min-w-[100px]"
+                        style={{ textAlign: "center" }}
+                      >
+                        <Badge
+                          variant={
+                            words.action === "fix" ? "destructive" : "warning"
+                          }
+                        >
+                          {words.action === "fix" ? "Fix" : "Warning"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="gap-2 w-[350px] text-sm text-left">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-fit w-fit shrink-0 mr-1"
+                          onClick={() => copyToClipboard(words.url || "")}
+                        >
+                          <Copy className="!h-4 !w-4" />
+                        </Button>
+                        <a
+                          href={words.url}
+                          target="_blank"
+                          className="truncate max-w-[300px]"
+                          style={{ maxWidth: "300px", display: "inline-block" }}
+                        >
+                          {words.url}
+                        </a>
+                      </TableCell>
+                      <TableCell className="max-w-[400px] text-sm text-left">
+                        <div className="flex items-center gap-2 w-full justify-start">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-fit w-fit shrink-0 mr-1"
+                            onClick={() =>
+                              copyToClipboard(
+                                cleanTitle(words.title, scan.storeName || "") || ""
+                              )
+                            }
+                          >
+                            <Copy className="!h-4 !w-4" />
+                          </Button>
+                          <span className="truncate title-width">
+                            {words.title}
+                          </span>
+                          <Link href={words.url || "#"} target="_blank">
+                            <div className="justify-start inline-flex w-[20px]">
+                              <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                            </div>
+                          </Link>
+                        </div>
+                      </TableCell>
+                      <TableCell
+                        align="left"
+                        className="max-w-[200px] text-sm min-w-[200px]"
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "start",
+                            alignItems: "center",
+                          }}
+                        >
+                          <a
+                            href={words.url}
+                            target="_blank"
+                            style={{
+                              width: "350px",
+                              marginRight: "10px",
+                              display: "inline-block",
+                              wordWrap: "break-word", // Fix this!
+                              whiteSpace: "normal", // Allow wrapping
+                            }}
+                          >
+                            {words.words.join(", ")}
+                          </a>
+                          {/* <div style={{display:"inline-block"}}>
+                            <Link
+                              href={words.url || "#"}
+                              target="_blank" style={{
+                                maxWidth:"250px",
+                                marginLeft:"2px",
+                                marginRight:"2px"
+                              }}
+                            >
+                              <div className="justify-end inline-flex">
+                                <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                              </div>
+                            </Link>
+                            <Link
+                              href={shopifyAdminBaseUrl + scan.shopifyId + shopifyAdminProductUrl + words.productId || "#"}
+                              target="_blank" style={{
+                                maxWidth:"250px",
+                                marginLeft:"2px",
+                                marginRight:"2px"
+                              }}
+                            >
+                              <div className="justify-end inline-flex">
+                                <Pencil className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                              </div>
+                            </Link>
+                          </div> */}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-around",
+                          }}
+                        >
+                          <Link
+                            href={words.url || "#"}
+                            target="_blank"
+                            style={{
+                              maxWidth: "250px",
+                              marginLeft: "2px",
+                              marginRight: "2px",
+                            }}
+                          >
+                            <div className="justify-end inline-flex">
+                              <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                            </div>
+                          </Link>
+                          <Link
+                            href={words && words.productId && words.productId !== null ? shopifyAdminBaseUrl + scan.shopifyId + shopifyAdminProductUrl + words.productId :
+                                  words && words.resourceType && words.resourceType === "home" ? shopifyAdminBaseUrl + scan.shopifyId : 
+                                  !words.resourceId || words.resourceId === null ? shopifyAdminBaseUrl + scan.shopifyId + "/" + words.resourceType :
+                                  words && words.resourceType && words.resourceType !== null ? shopifyAdminBaseUrl + scan.shopifyId + "/" + words.resourceType + "s/" + words.resourceId :
+                                  "#"}
+
+                            // href={
+                            //   shopifyAdminBaseUrl +
+                            //     scan.shopifyId +
+                            //     shopifyAdminProductUrl +
+                            //     words.productId || "#"
+                            // }
+                            
+                            target="_blank"
+                            style={{
+                              maxWidth: "250px",
+                              marginLeft: "2px",
+                              marginRight: "2px",
+                            }}
+                          >
+                            <div className="justify-end inline-flex">
+                              <Pencil className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                            </div>
+                          </Link>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              {!isLoading && filteredBannedWords.length > limit && (
+                <div className="flex gap-2 mt-4 justify-center items-center">
+                  {bannedWordsPagination.map((p, idx) =>
+                    p === "..." ? (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        className="text-muted-foreground"
+                      >
+                        ...
+                      </span>
+                    ) : (
+                      <Button
+                        key={`page-${p}`}
+                        size="sm"
+                        variant={p === bannedWordsPage ? "default" : "outline"}
+                        onClick={() => handleBannedWordsPageChange(p as number)}
+                      >
+                        {p}
+                      </Button>
+                    )
+                  )}
+                </div>
               )}
-            </div>
+            </>
+            </TableCell>
+            </TableRow>
           )}
-        </>
-      )}
+
+        </TableHeader>
+      </Table>
 
       {/*endregion*/}
     </div>

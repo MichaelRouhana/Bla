@@ -18,6 +18,8 @@ interface BannedWordsInterface {
   id: string;
   url: string;
   title: string;
+  resourceType: string;
+  resourceId: string;
   productId: string | null;
   bannedWords: string[];
   createdAt: Date;
@@ -27,6 +29,8 @@ interface WarningWordsInterface {
   id: string;
   url: string;
   title: string;
+  resourceType: string;
+  resourceId: string;
   productId: string | null;
   warningWords: string[];
   createdAt: Date;
@@ -170,6 +174,8 @@ export async function GET(
               //type: "bannedWord",
               url: word.url,
               title: word.title,
+              resourceType: word.resourceType?.toString() || "",
+              resourceId: word.resourceId?.toString() || "",
               productId: word.productId,
               //errorCode: null,
               createdAt: word.createdAt,
@@ -199,6 +205,8 @@ export async function GET(
               //type: "bannedWord",
               url: word.url,
               title: word.title,
+              resourceType: word.resourceType?.toString() || "",
+              resourceId: word.resourceId?.toString() || "",
               productId: word.productId,
               //errorCode: null,
               createdAt: word.createdAt,
