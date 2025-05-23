@@ -1724,14 +1724,14 @@ export default function ScanLogs({
                           <a
                             href={link.url || ""}
                             target="_blank"
-                            className="truncate"
-                            style={{ overflow: "hidden", maxWidth: "500px" }}
+                            className="truncate link-width"
+                            style={{ overflow: "hidden"}}
                           >
                             {link.url}
                           </a>
                           {/* <textarea maxLength={50}>{link.url}</textarea> */}
                         </TableCell>
-                        <TableCell className="max-w-[450px] text-sm text-left">
+                        <TableCell className="text-sm text-left">
                           <div className="flex items-center gap-2 w-full justify-start">
                             <Button
                               size="icon"
