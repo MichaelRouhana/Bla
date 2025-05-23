@@ -1337,7 +1337,7 @@ export default function ScanLogs({
               new Date(
                 sortedFeatures.BrokenLinks.lastScaned
               ).getMilliseconds() > 0 ? (
-                <> LastScaned {" "} {new Date(
+                <> Last Scanned {" "} {new Date(
                     sortedFeatures.BrokenLinks.lastScaned
                   ).toLocaleString("en-US", {
                     year: "numeric",
@@ -1925,7 +1925,7 @@ export default function ScanLogs({
               new Date(
                 sortedFeatures.ProductsDescription.lastScaned
               ).getMilliseconds() > 0 ? (
-                <> LastScaned {" "} {new Date(
+                <> Last Scanned {" "} {new Date(
                     sortedFeatures.ProductsDescription.lastScaned
                   ).toLocaleString("en-US", {
                     year: "numeric",
