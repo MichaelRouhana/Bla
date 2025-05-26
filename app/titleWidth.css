@@ -22,7 +22,7 @@
     }
     
     .link-width{ /* for broken links feature */
-        max-width: 450px;
+        max-width: 400px;
     }
 }
 @media screen and (min-width:1800px){
@@ -31,6 +31,6 @@
     }
 
     .link-width{ /* for broken links feature */
-        max-width: 550px;
+        max-width: 500px;
     }
 }

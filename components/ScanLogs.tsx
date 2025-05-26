@@ -1748,7 +1748,7 @@ export default function ScanLogs({
                             >
                               <Copy className="!h-4 !w-4" />
                             </Button>
-                            <span className="truncate">
+                            <span className="truncate link-width">
                               {link.occurrences[0]?.pageTitle}
                             </span>
                             <Link
