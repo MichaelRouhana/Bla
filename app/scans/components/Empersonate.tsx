@@ -27,8 +27,8 @@ const Empersonate: React.FC<Props> = ({ onChange, valuee }) => {
 
     return <select value={valuee} onChange={(e) => onChange(e.target.value)}
             style={{backgroundColor:"#303030", margin:"0px 10px", padding:"3px"}}>
-        <option value={session.data?.user.id.toString()}>None</option>
-        { users.length > 0 && users.map((user) => {
+        <option value={session.data?.user.id.toString()}>{session.data?.user.username || "None"}</option>
+        { users.length > 0 && users.filter((user) => user.id.toString() !== session.data?.user.id.toString()).map((user) => {
             return <option value={user.id.toString()} key={`${user.id.toString()}-${Math.random()}`}>{user.name}</option>
         })}
     </select>

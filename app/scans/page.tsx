@@ -504,7 +504,7 @@ export default function Page() {
             </div>
 
             {session?.user.permissions.includes("user:delete") && 
-              <label>Empersonate user <Empersonate onChange={(userId: string) => setEmpersonatedUserId(userId)} valuee={empersonatedUserId} /></label>  
+              <label>View as <Empersonate onChange={(userId: string) => setEmpersonatedUserId(userId)} valuee={empersonatedUserId} /></label>  
             }
 
             <Input
