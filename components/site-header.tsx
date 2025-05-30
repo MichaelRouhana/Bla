@@ -16,6 +16,8 @@ import { Notification } from "@prisma/client";
 import { Button } from "./ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import socket from "@/lib/socket"; // instead of pusher
+import Empersonate from "./ui/Empersonate";
+import { useHeaderValue } from "@/context/HeaderValueContext";
 
 interface SocketNotification extends Notification{
   _id: string;
@@ -29,11 +31,16 @@ export function SiteHeader() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [credits, setCredits] = useState<number | null>(null);
   const [creditDelta, setCreditDelta] = useState<number | null>(null);
+  const {value, setValue} = useHeaderValue();
 
   useEffect(() => {
-    if (!session?.user?.id) return;
+    setValue(session?.user.id.toString() || "")
+  }, [session?.user.id, setValue])
 
-    socket.emit("join", { userId: session.user.id }); // join user-specific room
+  useEffect(() => {
+    if (!value || value == "") return;
+
+    socket.emit("join", { userId: value }); // join user-specific room
 
     socket.on("credits:update", (data: { credits: number }) => {
       setCredits((prevCredits) => {
@@ -69,13 +76,13 @@ export function SiteHeader() {
       socket.off("credits:update");
       socket.off("notification:new");
     };
-  }, [session?.user.id]);
+  }, [value]);
 
   useEffect(() => {
     if (status !== "authenticated") return;
 
     const fetchCredits = async () => {
-      const res = await fetch(`/api/user/get-by-id/${session.user.id}`);
+      const res = await fetch(`/api/user/get-by-id/${value}`);
       const data = await res.json();
       setCredits(data.credits);
     };
@@ -89,7 +96,7 @@ export function SiteHeader() {
     };
 
     fetchNotifications();
-  }, [session?.user.id, status]);
+  }, [value, status]);
 
   if (pathname === "/") return null;
 
@@ -105,7 +112,12 @@ export function SiteHeader() {
           Welcome, {session?.user.username || "Guest"}!
         </h1>
 
+        
+
         <div className="ml-auto flex items-center gap-4 justify-center">
+        {session?.user.permissions.includes("user:delete") && 
+              <label>View as <Empersonate onChange={(userId: string) => setValue(userId)} valuee={value} /></label>  
+            }
           <div className="relative flex items-center gap-2">
             <div className="text-md px-2 py-1 rounded-md border bg-background shadow-sm flex items-center gap-1 text-primary">
               Credits: <span className="font-semibold">{credits}</span>

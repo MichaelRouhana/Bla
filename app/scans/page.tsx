@@ -38,7 +38,7 @@ import { BACKEND_URL } from "@/lib/config";
 import socket from "@/lib/socket";
 import ScanLogs from "@/components/ScanLogs";
 import '../animation.css'
-import Empersonate from "./components/Empersonate";
+import { useHeaderValue } from "@/context/HeaderValueContext";
 
 interface ScanWithCount extends Scan {
   _count?: {
@@ -69,6 +69,7 @@ export default function Page() {
   const [useless, setUseless] = useState(true);
 
   const [empersonatedUserId, setEmpersonatedUserId] = useState<string>(session?.user.id.toString() || "");
+  const {value} = useHeaderValue();
 
 
   const handleAllScansChange = function (
@@ -107,14 +108,18 @@ export default function Page() {
 
 
 
-  useEffect(() => {
-    setEmpersonatedUserId(session?.user.id.toString() || "");
-  }, [session?.user.id])
+  // useEffect(() => {
+  //   setEmpersonatedUserId(session?.user.id.toString() || "");
+  // }, [session?.user.id])
+
+  // useEffect(() => {
+  //   console.log("Empersonated userId : " + empersonatedUserId)
+  // }, [empersonatedUserId])
+
 
   useEffect(() => {
-    console.log("Empersonated userId : " + empersonatedUserId)
-  }, [empersonatedUserId])
-
+    setEmpersonatedUserId(value);
+  }, [value])
 
 
   useEffect(() => {
@@ -503,9 +508,9 @@ export default function Page() {
               
             </div>
 
-            {session?.user.permissions.includes("user:delete") && 
+            {/* {session?.user.permissions.includes("user:delete") && 
               <label>View as <Empersonate onChange={(userId: string) => setEmpersonatedUserId(userId)} valuee={empersonatedUserId} /></label>  
-            }
+            } */}
 
             <Input
               placeholder="Filter by store name..."
