@@ -631,7 +631,7 @@ export default function Page() {
                   scan.
                 </TableCell>
               </TableRow>
-            ) : (
+            ) : filterQuery && filterQuery.length > 0 ? (
               scans
                 .filter((scan) =>
                   scan.storeName
@@ -939,6 +939,119 @@ export default function Page() {
                             </TableCell>
                           </TableRow>
                         )} */}
+                        <TableRow>
+                          <TableCell colSpan={9} className="w-full">
+                            <ScanLogs
+                              scan={scan}
+                              scanRunning={Array.from(features.values()).some((feature) => {return feature.scanId == scan.id && feature.status == "running"})}
+                              scanFeatures={features.filter(
+                                (feature) => feature.scanId === scan.id
+                              )}
+                              empersonatedUserId={empersonatedUserId}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      </>
+                    ) : null}
+                  </Fragment>
+                ))
+            ) : (
+              
+              scans
+                .sort(
+                  (a, b) =>
+                    new Date(b.createdAt).getTime() -
+                    new Date(a.createdAt).getTime()
+                )
+                .map((scan) => (
+                  <Fragment key={scan.id}>
+                    <TableRow
+                      key={scan.id}
+                      className={`${
+                        scan.status === "running"
+                          ? "animate-glow bg-background"
+                          : ""
+                      } transition-all rounded-md`}
+                      onClick={() =>
+                        setExpandedScanId(
+                          scan.id === expandedScanId ? null : scan.id
+                        )
+                      }
+                    >
+                      <TableCell
+                        className="w-12"
+                        style={{ textAlign: "center" }}
+                      >
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="hover:bg-transparent"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpandedScanId(
+                              scan.id === expandedScanId ? null : scan.id
+                            );
+                          }}
+                        >
+                          {expandedScanId === scan.id ? (
+                            <ChevronUp className="w-4 h-4 hover:bg-transparent" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 hover:bg-transparent" />
+                          )}
+                        </Button>
+                      </TableCell>
+                      {/* <TableCell className="whitespace-normal break-all max-w-[250px]">
+                        <Link href={scan.storeUrl} target="_blank">
+                          {scan.storeName}
+                        </Link>
+                      </TableCell> */}
+                      <TableCell className="whitespace-normal break-all max-w-[150px]">
+                        <a href={scan.storeUrl} target="_blank">
+                          {scan.storeUrl}
+                        </a>
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.scans}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.totalChecked}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.pagesFound}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.productsCount || 0}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.scans <= 0 ? (
+                          <div>-</div>
+                        ) : scan.status === "running" ? (
+                          <div className="flex items-center text-primary justify-center">
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                          </div>
+                        ) : (
+                          <>
+                            {scan.brokenLinkErrors > 0 ? (
+                              <div className="flex items-center gap-2 text-destructive justify-center">
+                                <XCircle className="h-5 w-5" />
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                                <CheckCircle2 className="h-5 w-5" />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.brokenLinkErrors || 0}
+                      </TableCell>
+                      <TableCell style={{ textAlign: "center" }}>
+                        {scan.productsErrors || 0}
+                      </TableCell>
+                    </TableRow>
+                    {expandedScanId === scan.id ? (
+                      <>
                         <TableRow>
                           <TableCell colSpan={9} className="w-full">
                             <ScanLogs
