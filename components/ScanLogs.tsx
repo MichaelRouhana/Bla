@@ -154,6 +154,7 @@ type BannedWordTypeTemplate = {
 type FeaturesObject = {
   BrokenLinks: Feature;
   ProductsDescription: Feature;
+  BusinessInfo: Feature;
 };
 
 export default function ScanLogs({
@@ -216,6 +217,20 @@ export default function ScanLogs({
       warnings: 0,
       taskId:"",
     },
+    BusinessInfo: {
+      id: "",
+      scanId: "",
+      featureName: "ProductsDescription",
+      scans: 0,
+      status: "",
+      lastScaned: new Date(0),
+      userId: "",
+      pagesFound: 0,
+      totalCrawled: 0,
+      errors: 0,
+      warnings: 0,
+      taskId:"",
+    }
   });
 
   const [isCollapsedBannedWords, setIsCollapsedBannedWords] = useState(true);
@@ -640,6 +655,20 @@ export default function ScanLogs({
         id: "",
         scanId: "",
         featureName: "ProductsDescription",
+        scans: 0,
+        status: "",
+        lastScaned: new Date(0),
+        userId: "",
+        pagesFound: 0,
+        totalCrawled: 0,
+        errors: 0,
+        warnings: 0,
+        taskId:"",
+      },
+      BusinessInfo: {
+        id: "",
+        scanId: "",
+        featureName: "BusinessInfo",
         scans: 0,
         status: "",
         lastScaned: new Date(0),
@@ -1459,6 +1488,7 @@ export default function ScanLogs({
                           user_id: empersonatedUserId,
                           broken_links: true,
                           product_description: false,
+                          business_information: false,
                         }),
                       });
                       if (res.ok) {
@@ -2048,6 +2078,7 @@ export default function ScanLogs({
                           user_id: empersonatedUserId,
                           broken_links: false,
                           product_description: true,
+                          business_information: false
                         }),
                       });
                       if (res.ok) {
@@ -2423,6 +2454,615 @@ export default function ScanLogs({
             </TableCell>
             </TableRow>
           )}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          <TableRow ref={tableRowRef_BusinesInfo}
+            onClick={() => setIsCollapsedBrokenLinks(!isCollapsedBusinessInfo)}
+            style={{ cursor: "pointer" }}
+          >
+            <TableHead
+              className="featureArrow"
+              style={{
+                textAlign: "right",
+                marginRight: "0px",
+                paddingRight: "0px",
+              }}
+            >
+              {/* 2️⃣ Toggle collapse state on button click */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setIsCollapsedBrokenLinks(!isCollapsedBusinessInfo)
+                } // 👈 toggles isCollapsed
+              >
+                {isCollapsedBusinessInfo ? (
+                  <>
+                    <ChevronDown className="w-4 h-4 hover:bg-transparent"></ChevronDown>
+                    {/*Show*/}
+                  </>
+                ) : (
+                  <>
+                    <ChevronUp className="w-4 h-4 hover:bg-transparent"></ChevronUp>
+                    {/*Hide*/}
+                  </>
+                )}{" "}
+                {/* 👈 button text changes based on state */}
+              </Button>
+            </TableHead>
+            <TableHead
+              align="left"
+              className="featureName"
+              style={{
+                textAlign: "left",
+                marginLeft: "0px",
+                paddingLeft: "0px",
+              }}
+            >
+              Business Info
+            </TableHead>
+            <TableHead
+              align="left"
+              className="featureErrors"
+              style={{ textAlign: "left", color: "white" }}
+            >
+              {sortedFeatures.BusinessInfo.errors}&nbsp;Errors&nbsp;&nbsp;&nbsp;
+              {sortedFeatures.BusinessInfo.warnings}&nbsp;Warnings
+            </TableHead>
+            <TableHead
+              className="featureScans"
+              style={{ textAlign: "left", color: "white" }}
+            >
+              {sortedFeatures.BusinessInfo.scans || 0}{" "}
+              {sortedFeatures.BusinessInfo.scans === 1 ? "Scan" : "Scans"}
+            </TableHead>
+            <TableHead className="featureLastScaned" style={{ textAlign: "left", color: "white" }}>
+            {sortedFeatures.BusinessInfo.lastScaned &&
+              new Date(
+                sortedFeatures.BusinessInfo.lastScaned
+              ).getMilliseconds() > 0 ? (
+                <> Last Scanned {" "} {new Date(
+                    sortedFeatures.BusinessInfo.lastScaned
+                  ).toLocaleString("en-US", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: false,
+                  })}
+                </>
+              ) : (
+                <div style={{width:"200px", textAlign:"center"}}> - </div>
+              )}
+            </TableHead>
+            <TableHead className="featureStatus">
+              {sortedFeatures.BusinessInfo.status === "running" ||
+                sortedFeatures.BusinessInfo.status === "queued" ? (
+                  <div className="flex items-center text-primary justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    &nbsp; {sortedFeatures.BusinessInfo.status}...
+                  </div>
+                ) : sortedFeatures.BusinessInfo.scans && sortedFeatures.BusinessInfo.scans > 0 ? (
+                  <div className="flex items-center gap-2 justify-center text-green-600 dark:text-green-400">
+                    <CheckCircle2 className="h-5 w-5" /> &nbsp; Finished
+                  </div>
+                ) : (
+                  <div style={{width:"100px"}}></div>
+                )}
+            </TableHead>
+            <TableHead className="featureRescan">
+              {sortedFeatures.BusinessInfo.status === "running" ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="hover:!bg-transparent"
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    try {
+                      const res = await fetch(
+                        `${BACKEND_URL}/stop-scan/${scan.id}`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            user_id: empersonatedUserId,
+                            broken_links: true,
+                            product_description: false,
+                            broken_links_feature_id:
+                              sortedFeatures.BrokenLinks.id,
+                            product_description_feature_id:
+                              sortedFeatures.ProductsDescription.id,
+                          }),
+                        }
+                      );
+                      if (res.ok) {
+                        toast.success("Scan stopping...");
+                      }
+                    } catch {
+                      toast.error("Failed to stop scan");
+                    }
+                  }}
+                >
+                  <StopCircle className="text-destructive !h-6 !w-6" />
+                </Button>
+              ) : sortedFeatures.BusinessInfo.status === "queued" ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="hover:!bg-transparent"
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    try {
+                      const res = await fetch(
+                        `${BACKEND_URL}/cancel-scan/${scan.id}`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            user_id: empersonatedUserId,
+                            broken_links: true,
+                            product_description: false,
+                            broken_links_feature_id:
+                              sortedFeatures.BrokenLinks.id,
+                            product_description_feature_id:
+                              sortedFeatures.ProductsDescription.id,
+                          }),
+                        }
+                      );
+                      if (res.ok) {
+                        toast.success("Scan cancelled.");
+                      }
+                    } catch {
+                      toast.error("Failed to cancel scan");
+                    }
+                  }}
+                >
+                  <XCircle className="text-destructive !h-6 !w-6" />
+                </Button>
+              ) : (
+                <Button
+                  id={`${scanId}-brokenRescanButton`}
+                  variant={"secondary"}
+                  className="hover:!bg-transparent"
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+
+                    toast.message("Starting Scan...");
+
+                    const button = document.getElementById(`${scanId}-brokenRescanButton`) as HTMLElement;
+                    button.style.display = "None";
+
+                    try {
+                      const res = await fetch(`${BACKEND_URL}/start-scan`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          url: scan.storeUrl,
+                          user_id: empersonatedUserId,
+                          broken_links: true,
+                          product_description: false,
+                          business_information: false,
+                        }),
+                      });
+                      if (res.ok) {
+                        toast.success("Rescan Started");
+                      }
+                    } catch {
+                      toast.error("Failed To Send Rescan Request");
+                    }
+
+                    button.style.display = "inline";
+                  }}
+                >
+                  <IconRefresh id={`${scanId}-brokenlinksRescanIcon`} className="text-primary !h-6 !w-6" />
+                </Button>
+              )}
+            </TableHead>
+            <TableHead className="featureDownload">
+              <Download
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDownloadCSV_BrokenLinks();
+                }}
+              ></Download>
+            </TableHead>
+          </TableRow>
+
+          {isCollapsedBrokenLinks || isLoading ? (
+          <></>
+        ) : (
+            <TableRow>
+              <TableCell>Filters</TableCell>
+              <TableCell align="left" colSpan={7}>
+                <label
+                  style={{
+                    display: "inline-block",
+                    marginLeft: "20px",
+                    marginRight: "20px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showBrokenLinks}
+                    onChange={(e) => {
+                      setShowBrokenLinks(e.target.checked);
+                    }}
+                  ></input>
+                  &nbsp;Broken
+                </label>
+                <label
+                  style={{
+                    display: "inline-block",
+                    marginLeft: "20px",
+                    marginRight: "20px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showExternalLinks}
+                    onChange={(e) => {
+                      setShowExternalLinks(e.target.checked);
+                    }}
+                  ></input>
+                  &nbsp;External
+                </label>
+                <label
+                  style={{
+                    display: "inline-block",
+                    marginLeft: "20px",
+                    marginRight: "20px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showUnauthorizedLinks}
+                    onChange={(e) => {
+                      setShowUnauthorizedLinks(e.target.checked);
+                    }}
+                  ></input>
+                  &nbsp;Unauthorized
+                </label>
+                <label
+                  style={{
+                    display: "inline-block",
+                    marginLeft: "20px",
+                    marginRight: "20px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showOtherLinks}
+                    onChange={(e) => {
+                      setShowOtherLinks(e.target.checked);
+                    }}
+                  ></input>
+                  &nbsp;Others
+                </label>
+              </TableCell>
+            </TableRow>
+        )}
+
+          {sortedFeatures.BusinessInfo.status === "running" && (
+            <TableRow>
+              <TableCell colSpan={12}>
+                <div className="mb-2 space-y-2 px-4">
+                  <p
+                    className="text-sm font-medium text-muted-foreground"
+                    style={{ textAlign: "center" }}
+                  >
+                    Scanning in progress...
+                  </p>
+                  <Progress
+                    value={
+                      sortedFeatures.BusinessInfo.pagesFound &&
+                      sortedFeatures.BusinessInfo.pagesFound > 0 &&
+                      sortedFeatures.BusinessInfo.totalCrawled != null
+                        ? Math.min(
+                            (sortedFeatures.BusinessInfo.totalCrawled /
+                              sortedFeatures.BusinessInfo.pagesFound) *
+                              100,
+                            100
+                          )
+                        : undefined
+                    }
+                    className="h-2 bg-white/10 [&>div]:bg-primary"
+                  />
+                  <div className="text-xs text-muted-foreground text-right">
+                    {sortedFeatures.BrokenLinks.pagesFound &&
+                    sortedFeatures.BrokenLinks.pagesFound > 0 &&
+                    sortedFeatures.BrokenLinks.totalCrawled != null
+                      ? `${sortedFeatures.BrokenLinks.totalCrawled} / ${
+                          sortedFeatures.BrokenLinks.pagesFound
+                        } pages (${Math.min(
+                          Math.round(
+                            (sortedFeatures.BrokenLinks.totalCrawled /
+                              sortedFeatures.BrokenLinks.pagesFound) *
+                              100
+                          ),
+                          100
+                        )}%)`
+                      : "Discovering pages..."}
+                  </div>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
+
+          {isCollapsedBrokenLinks ? (
+            <></>
+          ) : isLoading ? (
+            <TableRow>
+              <TableCell colSpan={8}>
+            <Table>
+              <TableHeader>
+                <TableRow key={"Loading"}>
+                  <TableCell
+                    colSpan={7}
+                    className="text-center py-10"
+                    style={{ textAlign: "center" }}
+                  >
+                    <span
+                      className="text-muted-foreground"
+                      style={{
+                        textAlign: "center",
+                        display: "flex",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      &nbsp;&nbsp;Loading scan data...
+                    </span>
+                  </TableCell>
+                </TableRow>
+              </TableHeader>
+            </Table>
+            </TableCell>
+            </TableRow>
+          ) : visibleLinks.length === 0 ? (
+            
+            <TableRow>
+              <TableCell colSpan={8}>
+            <Table>
+              <TableHeader>
+                <TableRow key={"Empty"}>
+                  <TableCell
+                    colSpan={7}
+                    className="text-center py-10"
+                    style={{ textAlign: "center" }}
+                  >
+                    <span
+                      className="text-muted-foreground"
+                      style={{ textAlign: "center" }}
+                    >
+                      No Errors Detected !!
+                    </span>
+                  </TableCell>
+                </TableRow>
+              </TableHeader>
+            </Table>
+            </TableCell>
+            </TableRow>
+          ) : (
+            <TableRow>
+              <TableCell colSpan={8}>
+            <div>
+              <Table style={{ backgroundColor: "#404040", marginBottom: "30px" }}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[10px]" />
+                    <TableHead className="min-w-[100px]">Type</TableHead>
+                    <TableHead className="min-w-[100px]">Action</TableHead>
+                    <TableHead className="max-w-[500px]">Link</TableHead>
+                    <TableHead className="min-w-[250px]">Title</TableHead>
+                    <TableHead className="min-w-[100px]">Sources</TableHead>
+                  </TableRow>
+                </TableHeader>
+
+                <TableBody>
+                  {isCollapsedBrokenLinks ? (
+                    <></>
+                  ) : isLoading ? (
+                    <TableRow key={"Loading"}>
+                      <TableCell colSpan={7} className="text-center py-10">
+                        <span className="text-muted-foreground">
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                          Loading scan data...
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ) : visibleLinks.length === 0 ? (
+                    <TableRow key={"NoLinks"}>
+                      <TableCell colSpan={7} className="text-center py-10">
+                        <span className="text-muted-foreground italic">
+                          No broken or external links found in this scan.
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    visibleLinks.map((link, i) => (
+                      <TableRow key={`${link.type}-${link.id}-${i + page}`}>
+                        <TableCell>{(page - 1) * limit + (i + 1)}</TableCell>
+                        <TableCell className="capitalize">{link.type}</TableCell>
+                        <TableCell style={{ textAlign: "center" }}>
+                          <Badge
+                            variant={
+                              link.action === "fix" ? "destructive" : "warning"
+                            }
+                          >
+                            {link.action === "fix" ? "Fix" : "Warning"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell
+                          className="gap-2 flex text-center text-sm justify-start"
+                          style={{ overflow: "hidden" }}
+                        >
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-fit w-fit shrink-0 mr-1"
+                            onClick={() => copyToClipboard(link.url || "")}
+                          >
+                            <Copy className="!h-4 !w-4" />
+                          </Button>
+                          <a
+                            href={link.url || ""}
+                            target="_blank"
+                            className="truncate link-width"
+                            style={{ overflow: "hidden"}}
+                          >
+                            {link.url}
+                          </a>
+                          {/* <textarea maxLength={50}>{link.url}</textarea> */}
+                        </TableCell>
+                        <TableCell className="text-sm text-left">
+                          <div className="flex items-center gap-2 w-full justify-start">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-fit w-fit shrink-0 mr-1"
+                              onClick={() =>
+                                copyToClipboard(
+                                  cleanTitle(
+                                    link.occurrences[0]?.pageTitle,
+                                    scan.storeName || ""
+                                  ) || ""
+                                )
+                              }
+                            >
+                              <Copy className="!h-4 !w-4" />
+                            </Button>
+                            <span className="truncate link-width">
+                              {link.occurrences[0]?.pageTitle}
+                            </span>
+                            <Link
+                              href={link.occurrences[0]?.pageUrl || "#"}
+                              target="_blank"
+                            >
+                              <div className="justify-start inline-flex">
+                                <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
+                              </div>
+                            </Link>
+                          </div>
+                        </TableCell>
+
+                        <TableCell>
+                          {link.occurrences.length > 1 ? (
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button size="sm" variant="outline">
+                                  View Pages ({link.occurrences.length - 1})
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-h-[80vh] overflow-y-auto">
+                                <DialogHeader>
+                                  <DialogTitle>Occurrences of</DialogTitle>
+                                  <p className="text-sm font-mono text-muted-foreground break-all">
+                                    {link.url}
+                                  </p>
+                                </DialogHeader>
+                                <ul className="mt-2 list-none pl-1 space-y-2 text-sm">
+                                  {link.occurrences.slice(1).map((occ, idx) => (
+                                    <li
+                                      key={idx + (page - 1) * limit}
+                                      className="flex items-center gap-3 justify-between"
+                                    >
+                                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                                        <Button
+                                          size="icon"
+                                          variant="ghost"
+                                          className="h-fit w-fit shrink-0 mr-3"
+                                          onClick={() =>
+                                            copyToClipboard(
+                                              cleanTitle(
+                                                occ.pageTitle,
+                                                scan.storeName || ""
+                                              ) || ""
+                                            )
+                                          }
+                                        >
+                                          <Copy className="!h-4 !w-4" />
+                                        </Button>
+                                        <span>
+                                          {idx + 1} -{" "}
+                                          {cleanTitle(
+                                            occ.pageTitle,
+                                            scan.storeName || ""
+                                          ) || ""}
+                                          <Eye className="ml-2 !h-4 !w-4 text-muted-foreground inline-flex" />
+                                        </span>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </DialogContent>
+                            </Dialog>
+                          ) : (
+                            <span className="text-muted-foreground italic">
+                              1 page
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              {!isLoading && filteredLinks.length > limit && (
+                <div className="flex gap-2 mt-4 justify-center items-center">
+                  {pagination.map((p, idx) =>
+                    p === "..." ? (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        className="text-muted-foreground"
+                      >
+                        ...
+                      </span>
+                    ) : (
+                      <Button
+                        key={`page-${p}`}
+                        size="sm"
+                        variant={p === page ? "default" : "outline"}
+                        onClick={() => handleBrokenLinksPageChange(p as number)}
+                      >
+                        {p}
+                      </Button>
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+            
+            </TableCell>
+            </TableRow>
+          )}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         </TableHeader>
       </Table>

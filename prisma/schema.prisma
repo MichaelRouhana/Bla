@@ -97,6 +97,9 @@ model Scan {
 
   newBannedWord      NewBannedWord[]
   newWarningWord     NewWarningWord[]
+  businessInfoErrors BusinessInfoErrors[]
+  businessInfoExtracted  BusinessInfoExtracted[]
+  BusinessInfo        BusinessInfo[]
 
   createdAt DateTime @default(now())
 
@@ -200,6 +203,46 @@ model NewWarningWord {
   resourceId   String?
   warningWords String[]
   createdAt    DateTime @default(now())
+}
+
+
+model BusinessInfoErrors {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  scanId       String   @db.ObjectId
+  scan         Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  key          String?
+  key1         String?
+  key2         String?
+  value        String?
+  value1       String?
+  value2       String?
+  found_in     String?
+  missing_in   String?
+  url          String?
+  text         String?
+  url1         String?
+  url2         String?
+  page_url     String?
+  page_title   String?
+  error_type   String?
+}
+
+
+model BusinessInfoExtracted {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  scanId       String   @db.ObjectId
+  scan         Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  key          String?
+  value        String?
+}
+
+
+model BusinessInfo{
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  scanId       String   @db.ObjectId
+  scan         Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  key          String?
+  value        String?
 }
 
 
