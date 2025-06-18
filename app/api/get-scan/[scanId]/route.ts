@@ -36,6 +36,39 @@ interface WarningWordsInterface {
   createdAt: Date;
 }
 
+interface InsertedBusinessInfoInterface {
+  id: string;
+  key: string | null;
+  value: string | null;
+}
+
+interface ExtractedBusinessInfoInterface {
+  id: string;
+  page_url: string | null;
+  section: string | null;
+  key: string | null;
+  value: string | null;
+}
+
+interface BusinessInfoErrorsInterface {
+  id: string;
+  page_url: string | null;
+  key: string | null;
+  key1: string | null;
+  key2: string | null;
+  value: string | null;
+  value1: string | null;
+  value2: string | null;
+  found_in: string | null;
+  missing_in: string | null;
+  url: string | null;
+  url1: string | null;
+  url2: string | null;
+  text: string | null;
+  page_title: string | null;
+  error_type: string | null;
+}
+
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ scanId: string; getShopifyId: string }> }
@@ -50,6 +83,7 @@ export async function GET(
     const page = parseInt(searchParams.get("page") || "1");
     const types = searchParams.getAll("type");
     const wordsTypes = searchParams.getAll("wordsType");
+    const businessInfoTypes = searchParams.getAll("infoType");
     const getShopifyId = searchParams.get("getShopifyId") === "true";
 
     const fetchBroken = types.includes("broken");
@@ -57,6 +91,9 @@ export async function GET(
     const fetchExternal = types.includes("external");
     const fetchBannedWord = wordsTypes.includes("banned");
     const fetchWarningWord = wordsTypes.includes("warning");
+    const fetchInsertedBusienssInfo = businessInfoTypes.includes("inserted")
+    const fetchExtractedBusinessInfo = businessInfoTypes.includes("extracted")
+    const fetchBusinessInfoErrors = businessInfoTypes.includes("errors")
 
     // ✅ Return ALL 404 links (no pagination) — used for revalidation
     // if (all && fetchBroken && errorCode === "404") {
@@ -81,6 +118,9 @@ export async function GET(
     const links_promises: Promise<LinkWithOccurrences[]>[] = [];
     const bannedWords_promises: Promise<BannedWordsInterface[]>[] = [];
     const warningWords_promises: Promise<WarningWordsInterface[]>[] = [];
+    const inserted_business_info_promises: Promise<InsertedBusinessInfoInterface[]>[] = [];
+    const extracted_business_info_promises: Promise<ExtractedBusinessInfoInterface[]>[] = [];
+    const business_info_errors_promises: Promise<BusinessInfoErrorsInterface[]>[] = [];
     const totalCountPromises: Promise<number>[] = [];
 
     if (fetchBroken) {
@@ -217,6 +257,60 @@ export async function GET(
       );
     }
 
+    if(fetchInsertedBusienssInfo){
+      inserted_business_info_promises.push(
+        prisma.businessInfo.findMany({
+          where: { scanId },
+        })
+        .then((infos) => infos.map((info) => ({
+          id: info.id,
+          key: info.key,
+          value: info.value,
+        })))
+      )
+    }
+
+    if(fetchExtractedBusinessInfo){
+      extracted_business_info_promises.push(
+        prisma.businessInfoExtracted.findMany({
+          where: { scanId },
+        })
+        .then((infos) => infos.map((info) => ({
+          id: info.id,
+          key: info.key,
+          value: info.value,
+          page_url: info.page_url,
+          section: info.section,
+        })))
+      )
+    }
+
+    if(fetchBusinessInfoErrors){
+      business_info_errors_promises.push(
+        prisma.businessInfoErrors.findMany({
+          where: { scanId },
+        })
+        .then((infos) => infos.map((info) => ({
+          id: info.id,
+          key: info.key,
+          key1: info.key1,
+          key2: info.key2,
+          value: info.value,
+          value1: info.value1,
+          value2: info.value2,
+          found_in: info.found_in,
+          missing_in: info.missing_in,
+          url: info.url,
+          url1: info.url1,
+          url2: info.url2,
+          text: info.text,
+          page_url: info.page_url,
+          page_title: info.page_title,
+          error_type: info.error_type,
+        })))
+      )
+    }
+
     let idddd: string | null | undefined = null;
 
     if (getShopifyId) {
@@ -226,11 +320,14 @@ export async function GET(
       idddd = newScan?.shopifyId;
     }
 
-    const [resultsList, bannedWordsList, warningWordsList, totalCounts] =
+    const [resultsList, bannedWordsList, warningWordsList, insertedBusinessInfoList, extractedBusinessInfoList, businessInfoErrorsList, totalCounts] =
       await Promise.all([
         Promise.all(links_promises),
         Promise.all(bannedWords_promises),
         Promise.all(warningWords_promises),
+        Promise.all(inserted_business_info_promises),
+        Promise.all(extracted_business_info_promises),
+        Promise.all(business_info_errors_promises),
         Promise.all(totalCountPromises),
       ]);
 
@@ -254,6 +351,10 @@ export async function GET(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
+
+    const insertedBusinessInfoResults = insertedBusinessInfoList.flat()
+    const extractedBusinessInfoResults = extractedBusinessInfoList.flat()
+    const businessInfoErrorsResults = businessInfoErrorsList.flat()
 
     //const paginated = sorted.slice((page - 1) * limit, page * limit);
     const total = totalCounts.reduce((acc, curr) => acc + curr, 0);
@@ -283,6 +384,9 @@ export async function GET(
       shopifyId: idddd,
       bannedWords: bannedWordsSorted,
       warningWords: warningWordsSorted,
+      businessInfo: insertedBusinessInfoResults,
+      extractedBusinessInfo: extractedBusinessInfoResults,
+      businessInfoErrors: businessInfoErrorsResults,
       total,
       stats: {
         broken: totalCategoryCounts[0],

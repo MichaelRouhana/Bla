@@ -82,6 +82,9 @@ type ScanApiResponse = {
   shopifyId: string;
   bannedWords: BannedWordTemplate[];
   warningWords: WarningWordTemplate[];
+  businessInfo: BusinessInfoTemplate[];
+  extractedBusinessInfo: ExtractedBusinessInfoTemplate[];
+  businessInfoErrors: BusinessInfoErrorsTemplate[];
   total: number;
   stats: {
     broken: number;
@@ -140,6 +143,72 @@ type SocketWarningWordTemplate = {
   warningWords: string[];
 };
 
+type BusinessInfoTemplate = {
+  id: string;
+  key: string;
+  value: string;
+}
+
+type SocketBusinessInfoTemplate = {
+  _id: string;
+  key: string;
+  value: string;
+}
+
+type ExtractedBusinessInfoTemplate = {
+  id: string;
+  key: string;
+  value: string;
+  url: string;
+  section: string;
+}
+
+type SocketExtractedBusinessInfoTemplate = {
+  _id: string;
+  key: string;
+  value: string;
+  url: string;
+  section: string;
+}
+
+type BusinessInfoErrorsTemplate = {
+  id: string;
+  key: string | null;
+  key1: string | null;
+  key2: string | null;
+  value: string | null;
+  value1: string | null;
+  value2: string | null;
+  found_in: string | null;
+  missing_in: string | null;
+  url: string | null;
+  text: string | null;
+  url1: string | null;
+  url2: string | null;
+  page_url: string | null;
+  page_title: string | null;
+  error_type: string | null;
+}
+
+type SocketBusinessInfoErrorsTemplate = {
+  id: string;
+  key: string | null;
+  key1: string | null;
+  key2: string | null;
+  value: string | null;
+  value1: string | null;
+  value2: string | null;
+  found_in: string | null;
+  missing_in: string | null;
+  url: string | null;
+  text: string | null;
+  url1: string | null;
+  url2: string | null;
+  page_url: string | null;
+  page_title: string | null;
+  error_type: string | null;
+}
+
 type BannedWordTypeTemplate = {
   id: string;
   url: string;
@@ -150,6 +219,14 @@ type BannedWordTypeTemplate = {
   action: string;
   words: string[];
 };
+
+type BusinessInfoTypeTemplate = {
+  id: string;
+  type: string;
+  action: string;
+  info: string;
+  sources: string[];
+}
 
 type FeaturesObject = {
   BrokenLinks: Feature;
@@ -173,8 +250,10 @@ export default function ScanLogs({
   const selectedTypesRef001 = useRef(selectedTypes);
   const [selectedBannedWordTypes, setSelectedBannedWordTypes] = useState<string[]>(["banned", "warning"]);
   const selectedBannedWordTypesRef001 = useRef(selectedBannedWordTypes)
+  const [selectedBusinessInfoTypes, setSelectedBusinessInfoTypes] = useState<string[]>(["inserted", "extracted", "mismatch", "keyMismatch", "valueMismatch", "missingInfo"])
   const [page, setPage] = useState(1);
   const [bannedWordsPage, setBannedWordsPage] = useState(1);
+  const [businessInfoPage, setBusinessInfoPage] = useState(1);
   const limit = 50;
   const { data: session } = useSession();
   const scanId = scan.id;
@@ -186,6 +265,16 @@ export default function ScanLogs({
   >(new Map());
   const [warningWordsMap, setWarningWordsMap] = useState<
     Map<string, WarningWordTemplate>
+  >(new Map());
+
+  const [businessInfoMap, setBusinessInfoMap] = useState<
+  Map<string, BusinessInfoTemplate>
+  >(new Map());
+  const [extractedBusinessInfoMap, setExtractedBusinessInfoMap] = useState<
+  Map<string, ExtractedBusinessInfoTemplate>
+  >(new Map());
+  const [businessInfoErrorsMap, setBusinessInfoErrorsMap] = useState<
+  Map<string, BusinessInfoErrorsTemplate>
   >(new Map());
 
   const [sortedFeatures, setSortedFeatures] = useState<FeaturesObject>({
@@ -235,6 +324,7 @@ export default function ScanLogs({
 
   const [isCollapsedBannedWords, setIsCollapsedBannedWords] = useState(true);
   const [isCollapsedBrokenLinks, setIsCollapsedBrokenLinks] = useState(true);
+  const [isCollapsedBusinessInfo, setIsCollapsedBusinessInfo] = useState(true);
 
   const [showBrokenLinks, setShowBrokenLinks] = useState(true);
   const [showExternalLinks, setShowExternalLinks] = useState(true);
@@ -250,6 +340,7 @@ export default function ScanLogs({
 
   const prevBrokenLinksStatus = useRef("running");
   const prevProductsDescriptionStatus = useRef("running");
+  const prevBusinessInfoStatus = useRef("running");
 
   const shopifyAdminBaseUrl = "https://admin.shopify.com/store/";
   const shopifyAdminProductUrl = "/products/";
@@ -287,6 +378,16 @@ export default function ScanLogs({
       tableRowRef_BrokenLinks.current.scrollIntoView({ behavior: "smooth" }); // or "auto"
     }
   };
+
+  const tableRowRef_BusinessInfo = useRef<HTMLTableRowElement | null>(null);
+
+  const handleBusinessInfoPageChange = (newPage: number) => {
+    setBusinessInfoPage(newPage);
+    if (tableRowRef_BusinessInfo.current) {
+      tableRowRef_BusinessInfo.current.scrollIntoView({ behavior: "smooth" }); // or "auto"
+    }
+  };
+
 
   function handleDownloadCSV_BrokenLinks() {
     const rows = [
@@ -334,12 +435,51 @@ export default function ScanLogs({
           scan.shopifyId +
           shopifyAdminProductUrl +
           word.productId,
-      ]),
+      ])
     ];
 
     const rows2 = [
       ...Array.from(warningWordsMap.values()).map((word) => [
-        "Banned Word",
+        "Warning Word",
+        word.title,
+        word.url,
+        word.warningWords.join(", "),
+        shopifyAdminBaseUrl +
+          scan.shopifyId +
+          shopifyAdminProductUrl +
+          word.productId,
+      ]),
+    ];
+
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      rows.map((row) => row.map((cell) => `"${cell}"`).join(",")).join("\n") +
+      "\n" +
+      rows2.map((row) => row.map((cell) => `"${cell}"`).join(",")).join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const linkEl = document.createElement("a");
+    linkEl.setAttribute("href", encodedUri);
+    linkEl.setAttribute("download", `scan-description-${scanId}.csv`);
+    document.body.appendChild(linkEl);
+    linkEl.click();
+    document.body.removeChild(linkEl);
+  }
+
+  function handleDownloadCSV_BusinessInfo() {
+    const rows = [
+      ["Type", "Action", "Info"],
+      ...Array.from(visibleBusinessInfos.values()).map((info) => [
+        info.type,
+        info.action,
+        info.info,
+        info.sources.join(", "),
+      ])
+    ];
+
+    const rows2 = [
+      ...Array.from(warningWordsMap.values()).map((word) => [
+        "Warning Word",
         word.title,
         word.url,
         word.warningWords.join(", "),
@@ -815,10 +955,103 @@ export default function ScanLogs({
       }
     }
 
+
+    if (sortedFeatures.BusinessInfo.status !== "running") {
+      if (prevBusinessInfoStatus.current === "running") {
+        setIsLoading(true);
+        const params = new URLSearchParams();
+        params.set("page", "1");
+        const getShopifyId =
+          scan.shopifyId == null ||
+          scan.shopifyId == undefined ||
+          scan.shopifyId.length <= 0
+            ? true
+            : false;
+        params.set("getShopifyId", getShopifyId ? "true" : "false");
+        selectedBusinessInfoTypes.forEach((type) =>
+          params.append("infoType", type)
+        );
+        params.append("infoType", "errors")
+        try {
+          axios
+            .get<ScanApiResponse>(
+              `/api/get-scan/${scanId}?${params.toString()}`
+            )
+            .then((res) => {
+              const localBusinessInfoMap = new Map<string, BusinessInfoTemplate>();
+              const localExtractedBusinessInfoMap = new Map<string, ExtractedBusinessInfoTemplate>();
+              const localBusinessInfoErrorsMap = new Map<string, BusinessInfoErrorsTemplate>();
+              
+              if(res.data.businessInfo){
+                res.data.businessInfo.forEach((info) => {
+                  localBusinessInfoMap.set(info.id, {
+                    id: info.id,
+                    key: info.key,
+                    value: info.value,
+                  });
+                });
+              }
+
+              if(res.data.extractedBusinessInfo){
+                res.data.extractedBusinessInfo.forEach((info) => {
+                  localExtractedBusinessInfoMap.set(info.id, {
+                    id: info.id,
+                    url: info.url,
+                    section: info.section,
+                    key: info.key,
+                    value: info.value,
+                  });
+                });
+              }
+
+              if(res.data.businessInfoErrors){
+                res.data.businessInfoErrors.forEach((info) => {
+                  localBusinessInfoErrorsMap.set(info.id, {
+                    id: info.id,
+                    url: info.url,
+                    url1: info.url1,
+                    url2: info.url2,
+                    page_url: info.page_url,
+                    key: info.key,
+                    key1: info.key1,
+                    key2: info.key2,
+                    value: info.value,
+                    value1: info.value1,
+                    value2: info.value2,
+                    found_in: info.found_in,
+                    missing_in: info.missing_in,
+                    text: info.text,
+                    page_title: info.page_title,
+                    error_type: info.error_type,
+                  });
+                });
+              }
+
+              if (getShopifyId) {
+                scan.shopifyId = res.data.shopifyId;
+              }
+
+              setBusinessInfoMap(localBusinessInfoMap);
+              setExtractedBusinessInfoMap(localExtractedBusinessInfoMap);
+              setBusinessInfoErrorsMap(localBusinessInfoErrorsMap);
+            })
+            .finally(() => setIsLoading(false));
+        } catch {}
+      }
+    }
+    else{
+      if(prevBusinessInfoStatus.current!== "running"){
+        setBusinessInfoMap(new Map<string, BusinessInfoTemplate>());
+        setExtractedBusinessInfoMap(new Map<string, ExtractedBusinessInfoTemplate>());
+        setBusinessInfoErrorsMap(new Map<string, BusinessInfoErrorsTemplate>());
+      }
+    }
+
     prevBrokenLinksStatus.current = "" + sortedFeatures.BrokenLinks.status;
-    prevProductsDescriptionStatus.current =
-      "" + sortedFeatures.ProductsDescription.status;
-  }, [sortedFeatures, scan, scanId, selectedBannedWordTypes, selectedTypes]);
+    prevProductsDescriptionStatus.current = "" + sortedFeatures.ProductsDescription.status;
+    prevBusinessInfoStatus.current = "" + sortedFeatures.BusinessInfo.status;
+
+  }, [sortedFeatures, scan, scanId, selectedBannedWordTypes, selectedTypes, selectedBusinessInfoTypes]);
 
 
 
@@ -845,9 +1078,15 @@ export default function ScanLogs({
     tableRowRef_BannedWords.current?.scrollIntoView({ behavior: "smooth" });
   }
 
+  async function scrollToTopOfBusinessInfo() {
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    tableRowRef_BusinessInfo.current?.scrollIntoView({ behavior: "smooth" });
+  }
+
   useEffect(() => {
     if (isCollapsedBrokenLinks == false) {
       setIsCollapsedBannedWords(true);
+      setIsCollapsedBusinessInfo(true);
       scrollToTopOfBrokenLinks();
     } else {
     }
@@ -856,10 +1095,21 @@ export default function ScanLogs({
   useEffect(() => {
     if (isCollapsedBannedWords == false) {
       setIsCollapsedBrokenLinks(true);
+      setIsCollapsedBusinessInfo(true);
       scrollToTopOfBannedWords();
     } else {
     }
   }, [isCollapsedBannedWords]);
+
+  useEffect(() => {
+    if(isCollapsedBusinessInfo == false){
+      setIsCollapsedBrokenLinks(true);
+      setIsCollapsedBannedWords(true);
+      scrollToTopOfBusinessInfo();
+    } else {
+
+    }
+  }, [isCollapsedBusinessInfo])
 
   useEffect(() => {
     if (showBrokenLinks) {
@@ -1026,6 +1276,153 @@ export default function ScanLogs({
     );
   }, [filteredBannedWords, bannedWordsPage]);
 
+  const filteredBusinessInfo = useMemo(() => {
+    const businessInfoTypes : BusinessInfoTypeTemplate[] = []
+    const businessInfo = Array.from(businessInfoMap.values())
+    const extractedBusinessInfo = Array.from(extractedBusinessInfoMap.values())
+    const businessInfoErrors = Array.from(businessInfoErrorsMap.values())
+
+    // ["inserted", "extracted", "mismatch", "keyMismatch", "valueMismatch", "missingInfo"]
+    if (selectedBusinessInfoTypes.includes("inserted")) {
+      for (let i = 0; i < businessInfo.length; i++) {
+        businessInfoTypes.push({
+          id: businessInfo[i].id,
+          type: "inserted",
+          action: "NA",
+          info: businessInfo[i].key + " : " + businessInfo[i].value,
+          sources: ["User"]
+        })
+      }
+    }
+
+    if (selectedBusinessInfoTypes.includes("extracted")) {
+      
+      for (let i = 0; i < extractedBusinessInfo.length; i++) {
+        const obj = {
+          id: extractedBusinessInfo[i].id,
+          type: "extracted",
+          action: "NA",
+          info: extractedBusinessInfo[i].key + " : " + extractedBusinessInfo[i].value,
+          sources: [extractedBusinessInfo[i].section + " :: " + extractedBusinessInfo[i].url]
+        };
+
+        let found = false
+  
+        for(let i = 0; i < businessInfoTypes.length; i++){
+          if(businessInfoTypes[i].info === obj.info){
+            found = true;
+            businessInfoTypes[i].sources.push(obj.sources[0]);
+            break;
+          }
+        }
+
+        if(found === false){
+          businessInfoTypes.push(obj);
+        }
+      }
+    }
+
+    if (selectedBusinessInfoTypes.includes("valueMismatch")) {
+      
+      for (let i = 0; i < businessInfoErrors.length; i++) {
+        if(businessInfoErrors[i].error_type === "different_value"){
+        
+          const obj = {
+            id: businessInfoErrors[i].id,
+            type: "value-Mismatch",
+            action: "fix",
+            info: businessInfoErrors[i].key + " : " + businessInfoErrors[i].value1 + "\n" + businessInfoErrors[i].key + " : " + businessInfoErrors[i].value2,
+            sources: [businessInfoErrors[i].page_url || ""]
+          };
+
+          let found = false
+    
+          for(let i = 0; i < businessInfoTypes.length; i++){
+            if(businessInfoTypes[i].info === obj.info){
+              found = true;
+              businessInfoTypes[i].sources.push(obj.sources[0]);
+              break;
+            }
+          }
+
+          if(found === false){
+            businessInfoTypes.push(obj);
+          }
+        }
+      }
+    }
+
+
+    if(selectedBusinessInfoTypes.includes("keyMismatch")){
+      for (let i = 0; i < businessInfoErrors.length; i++) {
+        if(businessInfoErrors[i].error_type === "different_key"){
+        
+          const obj = {
+            id: businessInfoErrors[i].id,
+            type: "key-Mismatch",
+            action: "warning",
+            info: businessInfoErrors[i].key1 + " : " + businessInfoErrors[i].value + "\n" + businessInfoErrors[i].key2 + " : " + businessInfoErrors[i].value,
+            sources: [businessInfoErrors[i].page_url || ""]
+          };
+
+          let found = false
+    
+          for(let i = 0; i < businessInfoTypes.length; i++){
+            if(businessInfoTypes[i].info === obj.info){
+              found = true;
+              businessInfoTypes[i].sources.push(obj.sources[0]);
+              break;
+            }
+          }
+
+          if(found === false){
+            businessInfoTypes.push(obj);
+          }
+        }
+      }
+    }
+
+
+    if(selectedBusinessInfoTypes.includes("missingInfo")){
+      for (let i = 0; i < businessInfoErrors.length; i++) {
+        if(businessInfoErrors[i].error_type === "missing_info"){
+        
+          const obj = {
+            id: businessInfoErrors[i].id,
+            type: "Missing",
+            action: "warning",
+            info: businessInfoErrors[i].key + " : " + businessInfoErrors[i].value,
+            sources: [businessInfoErrors[i].missing_in + " : " + businessInfoErrors[i].page_url || ""]
+          };
+
+          let found = false
+    
+          for(let i = 0; i < businessInfoTypes.length; i++){
+            if(businessInfoTypes[i].info === obj.info){
+              found = true;
+              businessInfoTypes[i].sources.push(obj.sources[0]);
+              break;
+            }
+          }
+
+          if(found === false){
+            businessInfoTypes.push(obj);
+          }
+        }
+      }
+    }
+
+    return businessInfoTypes;
+
+  }, [businessInfoMap, extractedBusinessInfoMap, businessInfoErrorsMap, selectedBusinessInfoTypes])
+
+  const visibleBusinessInfos = useMemo(() => {
+    return filteredBusinessInfo.slice(
+      limit * (businessInfoPage - 1),
+      limit * businessInfoPage
+    );
+  }, [filteredBusinessInfo, businessInfoPage])
+
   const pagination = getPagination(
     page,
     Math.ceil(filteredLinks.length / limit)
@@ -1034,6 +1431,11 @@ export default function ScanLogs({
     bannedWordsPage,
     Math.ceil(filteredBannedWords.length / limit)
   );
+
+  const businessInfoPagination = getPagination(
+    businessInfoPage,
+    Math.ceil(filteredBusinessInfo.length / limit)
+  )
 
   // This Section has been cutted out from the return statement it should be directly inside the parent div
   // <div className="flex flex-wrap justify-between items-center mb-4 gap-4 p-2 bg-background rounded-2xl">
@@ -1869,7 +2271,7 @@ export default function ScanLogs({
                         key={`page-${p}`}
                         size="sm"
                         variant={p === page ? "default" : "outline"}
-                        onClick={() => handleBrokenLinksPageChange(p as number)}
+                        onClick={() => handleBusinessInfoPageChange(p as number)}
                       >
                         {p}
                       </Button>
@@ -2469,8 +2871,8 @@ export default function ScanLogs({
 
 
 
-          <TableRow ref={tableRowRef_BusinesInfo}
-            onClick={() => setIsCollapsedBrokenLinks(!isCollapsedBusinessInfo)}
+          <TableRow ref={tableRowRef_BusinessInfo}
+            onClick={() => setIsCollapsedBusinessInfo(!isCollapsedBusinessInfo)}
             style={{ cursor: "pointer" }}
           >
             <TableHead
@@ -2486,7 +2888,7 @@ export default function ScanLogs({
                 variant="ghost"
                 size="sm"
                 onClick={() =>
-                  setIsCollapsedBrokenLinks(!isCollapsedBusinessInfo)
+                  setIsCollapsedBusinessInfo(!isCollapsedBusinessInfo)
                 } // 👈 toggles isCollapsed
               >
                 {isCollapsedBusinessInfo ? (
@@ -2635,16 +3037,16 @@ export default function ScanLogs({
                 </Button>
               ) : (
                 <Button
-                  id={`${scanId}-brokenRescanButton`}
+                  id={`${scanId}-businessRescanButton`}
                   variant={"secondary"}
                   className="hover:!bg-transparent"
                   onClick={async (e) => {
                     e.stopPropagation();
                     e.preventDefault();
 
-                    toast.message("Starting Scan...");
+                    toast.message("Starting Business Info Scan...");
 
-                    const button = document.getElementById(`${scanId}-brokenRescanButton`) as HTMLElement;
+                    const button = document.getElementById(`${scanId}-businessRescanButton`) as HTMLElement;
                     button.style.display = "None";
 
                     try {
@@ -2654,9 +3056,9 @@ export default function ScanLogs({
                         body: JSON.stringify({
                           url: scan.storeUrl,
                           user_id: empersonatedUserId,
-                          broken_links: true,
+                          broken_links: false,
                           product_description: false,
-                          business_information: false,
+                          business_information: true,
                         }),
                       });
                       if (res.ok) {
@@ -2669,7 +3071,7 @@ export default function ScanLogs({
                     button.style.display = "inline";
                   }}
                 >
-                  <IconRefresh id={`${scanId}-brokenlinksRescanIcon`} className="text-primary !h-6 !w-6" />
+                  <IconRefresh id={`${scanId}-businessInfoRescanIcon`} className="text-primary !h-6 !w-6" />
                 </Button>
               )}
             </TableHead>
@@ -2677,17 +3079,17 @@ export default function ScanLogs({
               <Download
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleDownloadCSV_BrokenLinks();
+                  handleDownloadCSV_BusinessInfo();
                 }}
               ></Download>
             </TableHead>
           </TableRow>
 
-          {isCollapsedBrokenLinks || isLoading ? (
+          {isCollapsedBusinessInfo || isLoading ? (
           <></>
         ) : (
             <TableRow>
-              <TableCell>Filters</TableCell>
+              {/* <TableCell>Filters</TableCell>
               <TableCell align="left" colSpan={7}>
                 <label
                   style={{
@@ -2753,7 +3155,7 @@ export default function ScanLogs({
                   ></input>
                   &nbsp;Others
                 </label>
-              </TableCell>
+              </TableCell> */}
             </TableRow>
         )}
 
@@ -2783,15 +3185,15 @@ export default function ScanLogs({
                     className="h-2 bg-white/10 [&>div]:bg-primary"
                   />
                   <div className="text-xs text-muted-foreground text-right">
-                    {sortedFeatures.BrokenLinks.pagesFound &&
-                    sortedFeatures.BrokenLinks.pagesFound > 0 &&
-                    sortedFeatures.BrokenLinks.totalCrawled != null
-                      ? `${sortedFeatures.BrokenLinks.totalCrawled} / ${
-                          sortedFeatures.BrokenLinks.pagesFound
+                    {sortedFeatures.BusinessInfo.pagesFound &&
+                    sortedFeatures.BusinessInfo.pagesFound > 0 &&
+                    sortedFeatures.BusinessInfo.totalCrawled != null
+                      ? `${sortedFeatures.BusinessInfo.totalCrawled} / ${
+                          sortedFeatures.BusinessInfo.pagesFound
                         } pages (${Math.min(
                           Math.round(
-                            (sortedFeatures.BrokenLinks.totalCrawled /
-                              sortedFeatures.BrokenLinks.pagesFound) *
+                            (sortedFeatures.BusinessInfo.totalCrawled /
+                              sortedFeatures.BusinessInfo.pagesFound) *
                               100
                           ),
                           100
@@ -2803,7 +3205,7 @@ export default function ScanLogs({
             </TableRow>
           )}
 
-          {isCollapsedBrokenLinks ? (
+          {isCollapsedBusinessInfo ? (
             <></>
           ) : isLoading ? (
             <TableRow>
@@ -2833,7 +3235,7 @@ export default function ScanLogs({
             </Table>
             </TableCell>
             </TableRow>
-          ) : visibleLinks.length === 0 ? (
+          ) : visibleBusinessInfos.length === 0 ? (
             
             <TableRow>
               <TableCell colSpan={8}>
@@ -2867,14 +3269,13 @@ export default function ScanLogs({
                     <TableHead className="w-[10px]" />
                     <TableHead className="min-w-[100px]">Type</TableHead>
                     <TableHead className="min-w-[100px]">Action</TableHead>
-                    <TableHead className="max-w-[500px]">Link</TableHead>
-                    <TableHead className="min-w-[250px]">Title</TableHead>
+                    <TableHead className="max-w-[500px]">Info</TableHead>
                     <TableHead className="min-w-[100px]">Sources</TableHead>
                   </TableRow>
                 </TableHeader>
 
                 <TableBody>
-                  {isCollapsedBrokenLinks ? (
+                  {isCollapsedBusinessInfo ? (
                     <></>
                   ) : isLoading ? (
                     <TableRow key={"Loading"}>
@@ -2885,7 +3286,7 @@ export default function ScanLogs({
                         </span>
                       </TableCell>
                     </TableRow>
-                  ) : visibleLinks.length === 0 ? (
+                  ) : visibleBusinessInfos.length === 0 ? (
                     <TableRow key={"NoLinks"}>
                       <TableCell colSpan={7} className="text-center py-10">
                         <span className="text-muted-foreground italic">
@@ -2894,91 +3295,56 @@ export default function ScanLogs({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    visibleLinks.map((link, i) => (
-                      <TableRow key={`${link.type}-${link.id}-${i + page}`}>
+                    visibleBusinessInfos.map((info, i) => (
+                      <TableRow key={`${info.type}-${info.id}-${i + page}`}>
                         <TableCell>{(page - 1) * limit + (i + 1)}</TableCell>
-                        <TableCell className="capitalize">{link.type}</TableCell>
+                        <TableCell className="capitalize">{info.type}</TableCell>
                         <TableCell style={{ textAlign: "center" }}>
                           <Badge
                             variant={
-                              link.action === "fix" ? "destructive" : "warning"
+                              info.action === "fix" ? "destructive" : info.action === "warning" ? "warning" : "secondary"
                             }
                           >
-                            {link.action === "fix" ? "Fix" : "Warning"}
+                            {info.action === "fix" ? "Fix" : info.action === "warning" ? "Warning" : "N/A"}
                           </Badge>
                         </TableCell>
                         <TableCell
                           className="gap-2 flex text-center text-sm justify-start"
                           style={{ overflow: "hidden" }}
                         >
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-fit w-fit shrink-0 mr-1"
-                            onClick={() => copyToClipboard(link.url || "")}
-                          >
-                            <Copy className="!h-4 !w-4" />
-                          </Button>
-                          <a
-                            href={link.url || ""}
-                            target="_blank"
-                            className="truncate link-width"
-                            style={{ overflow: "hidden"}}
-                          >
-                            {link.url}
-                          </a>
-                          {/* <textarea maxLength={50}>{link.url}</textarea> */}
-                        </TableCell>
-                        <TableCell className="text-sm text-left">
-                          <div className="flex items-center gap-2 w-full justify-start">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-fit w-fit shrink-0 mr-1"
-                              onClick={() =>
-                                copyToClipboard(
-                                  cleanTitle(
-                                    link.occurrences[0]?.pageTitle,
-                                    scan.storeName || ""
-                                  ) || ""
-                                )
-                              }
-                            >
-                              <Copy className="!h-4 !w-4" />
-                            </Button>
-                            <span className="truncate link-width">
-                              {link.occurrences[0]?.pageTitle}
-                            </span>
-                            <Link
-                              href={link.occurrences[0]?.pageUrl || "#"}
-                              target="_blank"
-                            >
-                              <div className="justify-start inline-flex">
-                                <Eye className="!h-4.5 !w-4.5 !hover:cursor-pointer" />
-                              </div>
-                            </Link>
-                          </div>
+                          <span>{info.info.split("\n").map((text, index) => (
+                                    <span key={index}>
+                                      {text}
+                                      <br/>
+                                    </span>
+                                  ))}</span>
                         </TableCell>
 
+
                         <TableCell>
-                          {link.occurrences.length > 1 ? (
+                          {info.sources.length > 0 ? (
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button size="sm" variant="outline">
-                                  View Pages ({link.occurrences.length - 1})
+                                  View Pages ({info.sources.length - 1})
                                 </Button>
                               </DialogTrigger>
                               <DialogContent className="max-h-[80vh] overflow-y-auto">
                                 <DialogHeader>
-                                  <DialogTitle>Occurrences of</DialogTitle>
+                                  <DialogTitle>Sources Of</DialogTitle>
                                   <p className="text-sm font-mono text-muted-foreground break-all">
-                                    {link.url}
+                                  {info.info.split("\n").map((text, index) => (
+                                    <span key={index}>
+                                      {text}
+                                      <br/>
+                                    </span>
+                                  ))}
                                   </p>
                                 </DialogHeader>
                                 <ul className="mt-2 list-none pl-1 space-y-2 text-sm">
-                                  {link.occurrences.slice(1).map((occ, idx) => (
+                                  {info.sources.map((occ, idx) => (
                                     <li
-                                      key={idx + (page - 1) * limit}
+                                      key={idx + (businessInfoPage - 1) * limit}
                                       className="flex items-center gap-3 justify-between"
                                     >
                                       <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -2988,10 +3354,7 @@ export default function ScanLogs({
                                           className="h-fit w-fit shrink-0 mr-3"
                                           onClick={() =>
                                             copyToClipboard(
-                                              cleanTitle(
-                                                occ.pageTitle,
-                                                scan.storeName || ""
-                                              ) || ""
+                                              occ
                                             )
                                           }
                                         >
@@ -2999,10 +3362,7 @@ export default function ScanLogs({
                                         </Button>
                                         <span>
                                           {idx + 1} -{" "}
-                                          {cleanTitle(
-                                            occ.pageTitle,
-                                            scan.storeName || ""
-                                          ) || ""}
+                                          {occ}
                                           <Eye className="ml-2 !h-4 !w-4 text-muted-foreground inline-flex" />
                                         </span>
                                       </div>
@@ -3022,9 +3382,9 @@ export default function ScanLogs({
                   )}
                 </TableBody>
               </Table>
-              {!isLoading && filteredLinks.length > limit && (
+              {!isLoading && filteredBusinessInfo.length > limit && (
                 <div className="flex gap-2 mt-4 justify-center items-center">
-                  {pagination.map((p, idx) =>
+                  {businessInfoPagination.map((p, idx) =>
                     p === "..." ? (
                       <span
                         key={`ellipsis-${idx}`}
@@ -3037,7 +3397,7 @@ export default function ScanLogs({
                         key={`page-${p}`}
                         size="sm"
                         variant={p === page ? "default" : "outline"}
-                        onClick={() => handleBrokenLinksPageChange(p as number)}
+                        onClick={() => handleBusinessInfoPageChange(p as number)}
                       >
                         {p}
                       </Button>
