@@ -191,7 +191,7 @@ type BusinessInfoErrorsTemplate = {
 }
 
 type SocketBusinessInfoErrorsTemplate = {
-  id: string;
+  _id: string;
   key: string | null;
   key1: string | null;
   key2: string | null;
@@ -753,6 +753,69 @@ export default function ScanLogs({
       })
     }
 
+
+    const handleNewBusinessInfo = (newInfo : SocketBusinessInfoTemplate) => {
+      
+      setBusinessInfoMap((prev) => {
+        const newMap = new Map(prev);
+
+        newMap.set(newInfo._id, {
+          id: newInfo._id,
+          key: newInfo.key,
+          value: newInfo.value,
+        });
+
+        return newMap;
+      })
+    }
+
+
+    const handleNewBusinessInfoExtracted = (newInfo : SocketExtractedBusinessInfoTemplate) => {
+      
+      setExtractedBusinessInfoMap((prev) => {
+        const newMap = new Map(prev);
+
+        newMap.set(newInfo._id, {
+          id: newInfo._id,
+          key: newInfo.key,
+          value: newInfo.value,
+          section: newInfo.section,
+          url: newInfo.url,
+        });
+
+        return newMap;
+      })
+    }
+
+
+    const handleNewBusinessInfoErrors = (newInfo : SocketBusinessInfoErrorsTemplate) => {
+      
+      setBusinessInfoErrorsMap((prev) => {
+        const newMap = new Map(prev);
+
+        newMap.set(newInfo._id, {
+          id: newInfo._id,
+          key: newInfo.key,
+          key1: newInfo.key1,
+          key2: newInfo.key2,
+          value: newInfo.value,
+          value1: newInfo.value1,
+          value2: newInfo.value2,
+          url: newInfo.url,
+          url1: newInfo.url1,
+          url2: newInfo.url2,
+          text: newInfo.text,
+          found_in: newInfo.found_in,
+          missing_in: newInfo.missing_in,
+          error_type: newInfo.error_type,
+          page_title: newInfo.page_title,
+          page_url: newInfo.page_url,
+        });
+
+        return newMap;
+      })
+    }
+
     socket.on("brokenlink:deleted", handleBrokenLinkDeleted);
     socket.on("brokenlink:new", handleNewBrokenLink);
     socket.on("brokenlink:occurrence", handleBrokenOccurrence);
@@ -760,6 +823,9 @@ export default function ScanLogs({
     socket.on("externallink:occurrence", handleExternalOccurrence);
     socket.on("warningWord:new", handleNewWarningWord);
     socket.on("bannedWord:new", handleNewBannedWord);
+    socket.on("businessInfo:new", handleNewBusinessInfo);
+    socket.on("businessInfoExtracted:new", handleNewBusinessInfoExtracted);
+    socket.on("businessInfoErrors:new", handleNewBusinessInfoErrors);
 
     return () => {
       socket.emit("leave", { room: `scan-${scanId}` });
@@ -1816,10 +1882,13 @@ export default function ScanLogs({
                             user_id: empersonatedUserId,
                             broken_links: true,
                             product_description: false,
+                            business_information: false,
                             broken_links_feature_id:
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
+                            business_information_id: sortedFeatures.BusinessInfo.id,
+                            
                           }),
                         }
                       );
@@ -1850,10 +1919,12 @@ export default function ScanLogs({
                             user_id: empersonatedUserId,
                             broken_links: true,
                             product_description: false,
+                            business_information: false,
                             broken_links_feature_id:
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
+                            business_information_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -1890,7 +1961,7 @@ export default function ScanLogs({
                           user_id: empersonatedUserId,
                           broken_links: true,
                           product_description: false,
-                          // business_information: false,
+                          business_information: false,
                         }),
                       });
                       if (res.ok) {
@@ -2405,10 +2476,12 @@ export default function ScanLogs({
                             user_id: empersonatedUserId,
                             broken_links: false,
                             product_description: true,
+                            business_information: false,
                             broken_links_feature_id:
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
+                            business_information_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -2439,10 +2512,12 @@ export default function ScanLogs({
                             user_id: empersonatedUserId,
                             broken_links: false,
                             product_description: true,
+                            business_information: false,
                             broken_links_feature_id:
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
+                            business_information_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -2480,7 +2555,7 @@ export default function ScanLogs({
                           user_id: empersonatedUserId,
                           broken_links: false,
                           product_description: true,
-                          // business_information: false
+                          business_information: false
                         }),
                       });
                       if (res.ok) {
@@ -2982,12 +3057,14 @@ export default function ScanLogs({
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
                             user_id: empersonatedUserId,
-                            broken_links: true,
+                            broken_links: false,
                             product_description: false,
+                            business_information: true,
                             broken_links_feature_id:
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
+                            business_information_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -3016,12 +3093,14 @@ export default function ScanLogs({
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
                             user_id: empersonatedUserId,
-                            broken_links: true,
+                            broken_links: false,
                             product_description: false,
+                            business_information: true,
                             broken_links_feature_id:
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
+                            business_information_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -3058,7 +3137,7 @@ export default function ScanLogs({
                           user_id: empersonatedUserId,
                           broken_links: false,
                           product_description: false,
-                          // business_information: true,
+                          business_information: true,
                         }),
                       });
                       if (res.ok) {
