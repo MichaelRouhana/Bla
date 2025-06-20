@@ -1309,7 +1309,7 @@ export default function ScanLogs({
         let found = false
   
         for(let i = 0; i < businessInfoTypes.length; i++){
-          if(businessInfoTypes[i].info === obj.info){
+          if(businessInfoTypes[i].info === obj.info && businessInfoTypes[i].type === obj.type){
             found = true;
             businessInfoTypes[i].sources.push(obj.sources[0]);
             break;
@@ -1338,7 +1338,7 @@ export default function ScanLogs({
           let found = false
     
           for(let i = 0; i < businessInfoTypes.length; i++){
-            if(businessInfoTypes[i].info === obj.info){
+            if(businessInfoTypes[i].info === obj.info && businessInfoTypes[i].type === obj.type){
               found = true;
               businessInfoTypes[i].sources.push(obj.sources[0]);
               break;
@@ -1368,7 +1368,7 @@ export default function ScanLogs({
           let found = false
     
           for(let i = 0; i < businessInfoTypes.length; i++){
-            if(businessInfoTypes[i].info === obj.info){
+            if(businessInfoTypes[i].info === obj.info && businessInfoTypes[i].type === obj.type){
               found = true;
               businessInfoTypes[i].sources.push(obj.sources[0]);
               break;
@@ -1398,7 +1398,7 @@ export default function ScanLogs({
           let found = false
     
           for(let i = 0; i < businessInfoTypes.length; i++){
-            if(businessInfoTypes[i].info === obj.info){
+            if(businessInfoTypes[i].info === obj.info && businessInfoTypes[i].type === obj.type){
               found = true;
               businessInfoTypes[i].sources.push(obj.sources[0]);
               break;
@@ -1890,7 +1890,7 @@ export default function ScanLogs({
                           user_id: empersonatedUserId,
                           broken_links: true,
                           product_description: false,
-                          business_information: false,
+                          // business_information: false,
                         }),
                       });
                       if (res.ok) {
@@ -2480,7 +2480,7 @@ export default function ScanLogs({
                           user_id: empersonatedUserId,
                           broken_links: false,
                           product_description: true,
-                          business_information: false
+                          // business_information: false
                         }),
                       });
                       if (res.ok) {
@@ -3058,7 +3058,7 @@ export default function ScanLogs({
                           user_id: empersonatedUserId,
                           broken_links: false,
                           product_description: false,
-                          business_information: true,
+                          // business_information: true,
                         }),
                       });
                       if (res.ok) {
@@ -3310,7 +3310,7 @@ export default function ScanLogs({
                         </TableCell>
                         <TableCell
                           className="gap-2 flex text-center text-sm justify-start"
-                          style={{ overflow: "hidden" }}
+                          style={{ overflow: "hidden", textAlign: "left" }}
                         >
                           <span>{info.info.split("\n").map((text, index) => (
                                     <span key={index}>
