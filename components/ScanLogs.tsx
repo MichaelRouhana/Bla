@@ -279,6 +279,13 @@ export default function ScanLogs({
   Map<string, BusinessInfoErrorsTemplate>
   >(new Map());
 
+  useEffect(() => {
+    if(selectedBusinessInfoTypes.includes("wdfdwqed")){
+      // this is just a placeholder to prevent selectedBusinessInfoTypes from getting deleted during npm run build
+      setSelectedBusinessInfoTypes((prev) => prev)
+    }
+  }, [selectedBusinessInfoTypes])
+
   const [sortedFeatures, setSortedFeatures] = useState<FeaturesObject>({
     BrokenLinks: {
       id: "",
@@ -619,6 +626,7 @@ export default function ScanLogs({
     
     if (sortedFeatures.BrokenLinks.status !== "running" &&  sortedFeatures.BrokenLinks.status !== "queued" 
         && sortedFeatures.ProductsDescription.status !== "running" && sortedFeatures.ProductsDescription.status !== "queued" 
+        && sortedFeatures.BusinessInfo.status !== "running" && sortedFeatures.BusinessInfo.status !== "queued"
         || !session?.user) return;
 
     socket.emit("join-scan", { room: `scan-${scanId}` });
@@ -827,7 +835,7 @@ export default function ScanLogs({
     socket.on("bannedWord:new", handleNewBannedWord);
     socket.on("businessInfo:new", handleNewBusinessInfo);
     socket.on("businessInfoExtracted:new", handleNewBusinessInfoExtracted);
-    socket.on("businessInfoErrors:new", handleNewBusinessInfoErrors);
+    socket.on("businessInfoError:new", handleNewBusinessInfoErrors);
 
     return () => {
       socket.emit("leave", { room: `scan-${scanId}` });
@@ -840,7 +848,7 @@ export default function ScanLogs({
       socket.off("bannedWord:new", handleNewBannedWord);
 
     };
-  }, [scanId, scanRunning, session?.user, sortedFeatures.BrokenLinks.status, sortedFeatures.ProductsDescription.status]);
+  }, [scanId, scanRunning, session?.user, sortedFeatures.BrokenLinks.status, sortedFeatures.ProductsDescription.status, sortedFeatures.BusinessInfo.status]);
 
 
   useEffect(() => {
@@ -895,6 +903,9 @@ export default function ScanLogs({
       }
       if (scanFeatures[i].featureName === "ProductsDescription") {
         newArr.ProductsDescription = scanFeatures[i];
+      }
+      if(scanFeatures[i].featureName === "BusinessInformation"){
+        newArr.BusinessInfo = scanFeatures[i];
       }
     }
 
@@ -1489,7 +1500,7 @@ export default function ScanLogs({
 
     return businessInfoTypes;
 
-  }, [businessInfoMap, extractedBusinessInfoMap, businessInfoErrorsMap, selectedBusinessInfoTypes])
+  }, [businessInfoMap, extractedBusinessInfoMap, businessInfoErrorsMap, selectedBusinessInfoTypes]);
 
   const visibleBusinessInfos = useMemo(() => {
     return filteredBusinessInfo.slice(
@@ -1511,6 +1522,8 @@ export default function ScanLogs({
     businessInfoPage,
     Math.ceil(filteredBusinessInfo.length / limit)
   )
+
+
 
   // This Section has been cutted out from the return statement it should be directly inside the parent div
   // <div className="flex flex-wrap justify-between items-center mb-4 gap-4 p-2 bg-background rounded-2xl">
@@ -1896,7 +1909,7 @@ export default function ScanLogs({
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
-                            business_information_id: sortedFeatures.BusinessInfo.id,
+                            business_information_feature_id: sortedFeatures.BusinessInfo.id,
                             
                           }),
                         }
@@ -1933,7 +1946,7 @@ export default function ScanLogs({
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
-                            business_information_id: sortedFeatures.BusinessInfo.id,
+                            business_information_feature_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -2351,7 +2364,7 @@ export default function ScanLogs({
                         key={`page-${p}`}
                         size="sm"
                         variant={p === page ? "default" : "outline"}
-                        onClick={() => handleBusinessInfoPageChange(p as number)}
+                        onClick={() => handleBrokenLinksPageChange(p as number)}
                       >
                         {p}
                       </Button>
@@ -2490,7 +2503,7 @@ export default function ScanLogs({
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
-                            business_information_id: sortedFeatures.BusinessInfo.id,
+                            business_information_feature_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -2526,7 +2539,7 @@ export default function ScanLogs({
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
-                            business_information_id: sortedFeatures.BusinessInfo.id,
+                            business_information_feature_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -3073,7 +3086,7 @@ export default function ScanLogs({
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
-                            business_information_id: sortedFeatures.BusinessInfo.id,
+                            business_information_feature_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
@@ -3109,7 +3122,7 @@ export default function ScanLogs({
                               sortedFeatures.BrokenLinks.id,
                             product_description_feature_id:
                               sortedFeatures.ProductsDescription.id,
-                            business_information_id: sortedFeatures.BusinessInfo.id,
+                            business_information_feature_id: sortedFeatures.BusinessInfo.id,
                           }),
                         }
                       );
