@@ -155,6 +155,7 @@ export default function Page() {
           user_id: empersonatedUserId,
           broken_links: brokenLinks ? true : false,
           product_description: productDescription ? true : false,
+          business_information: false,
           // business_information: businessInformation ? true : false,
         }),
       });
