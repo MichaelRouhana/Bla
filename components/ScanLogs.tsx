@@ -245,7 +245,9 @@ export default function ScanLogs({
   scanFeatures: Feature[];
   empersonatedUserId : string;
 }) {
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoadingLinks, setIsLoadingLinks] = useState<boolean>(false);
+  const [isLoadingWords, setIsLoadingWords] = useState<boolean>(false);
+  const [isLoadingBusinessInfo, setIsLoadingBusinessInfo] = useState<boolean>(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>(["broken","external","unauthorized",]);
   const selectedTypesRef001 = useRef(selectedTypes);
   const [selectedBannedWordTypes, setSelectedBannedWordTypes] = useState<string[]>(["banned", "warning"]);
@@ -906,7 +908,7 @@ export default function ScanLogs({
 
     if (sortedFeatures.BrokenLinks.status !== "running") {
       if (prevBrokenLinksStatus.current === "running") {
-        setIsLoading(true);
+        setIsLoadingLinks(true);
         const params = new URLSearchParams();
         params.set("page", "1");
         const getShopifyId =
@@ -942,7 +944,7 @@ export default function ScanLogs({
 
               setLinksMap(map);
             })
-            .finally(() => setIsLoading(false));
+            .finally(() => setIsLoadingLinks(false));
         } catch {}
       }
     }
@@ -954,7 +956,7 @@ export default function ScanLogs({
 
     if (sortedFeatures.ProductsDescription.status !== "running") {
       if (prevProductsDescriptionStatus.current === "running") {
-        setIsLoading(true);
+        setIsLoadingWords(true);
         const params = new URLSearchParams();
         params.set("page", "1");
         const getShopifyId =
@@ -1010,7 +1012,7 @@ export default function ScanLogs({
               setBannedWordsMap(localBannedWordMap);
               setWarningWordsMap(localWarningWordsMap);
             })
-            .finally(() => setIsLoading(false));
+            .finally(() => setIsLoadingWords(false));
         } catch {}
       }
     }
@@ -1024,7 +1026,7 @@ export default function ScanLogs({
 
     if (sortedFeatures.BusinessInfo.status !== "running") {
       if (prevBusinessInfoStatus.current === "running") {
-        setIsLoading(true);
+        setIsLoadingBusinessInfo(true);
         const params = new URLSearchParams();
         params.set("page", "1");
         const getShopifyId =
@@ -1101,7 +1103,7 @@ export default function ScanLogs({
               setExtractedBusinessInfoMap(localExtractedBusinessInfoMap);
               setBusinessInfoErrorsMap(localBusinessInfoErrorsMap);
             })
-            .finally(() => setIsLoading(false));
+            .finally(() => setIsLoadingBusinessInfo(false));
         } catch {}
       }
     }
@@ -1119,6 +1121,13 @@ export default function ScanLogs({
 
   }, [sortedFeatures, scan, scanId, selectedBannedWordTypes, selectedTypes, selectedBusinessInfoTypes]);
 
+
+
+  // useEffect(() => {
+  //   if(isLoadingLinks && isLoadingWords && isLoadingBusinessInfo){
+  //     setIsLoading(false);
+  //   }
+  // }, [isLoadingLinks, isLoadingWords, isLoadingBusinessInfo])
 
 
   useEffect(() => {
@@ -1988,7 +1997,7 @@ export default function ScanLogs({
             </TableHead>
           </TableRow>
 
-          {isCollapsedBrokenLinks || isLoading ? (
+          {isCollapsedBrokenLinks || isLoadingLinks ? (
           <></>
         ) : (
             <TableRow>
@@ -2110,7 +2119,7 @@ export default function ScanLogs({
 
           {isCollapsedBrokenLinks ? (
             <></>
-          ) : isLoading ? (
+          ) : isLoadingLinks ? (
             <TableRow>
               <TableCell colSpan={8}>
             <Table>
@@ -2181,7 +2190,7 @@ export default function ScanLogs({
                 <TableBody>
                   {isCollapsedBrokenLinks ? (
                     <></>
-                  ) : isLoading ? (
+                  ) : isLoadingLinks ? (
                     <TableRow key={"Loading"}>
                       <TableCell colSpan={7} className="text-center py-10">
                         <span className="text-muted-foreground">
@@ -2327,7 +2336,7 @@ export default function ScanLogs({
                   )}
                 </TableBody>
               </Table>
-              {!isLoading && filteredLinks.length > limit && (
+              {!isLoadingLinks && filteredLinks.length > limit && (
                 <div className="flex gap-2 mt-4 justify-center items-center">
                   {pagination.map((p, idx) =>
                     p === "..." ? (
@@ -2630,7 +2639,7 @@ export default function ScanLogs({
             </TableRow>
           )}
 
-          {isCollapsedBannedWords || isLoading ? (
+          {isCollapsedBannedWords || isLoadingWords ? (
             <></>
           ) : (
             <TableRow>
@@ -2674,7 +2683,7 @@ export default function ScanLogs({
 
           {isCollapsedBannedWords ? (
             <></>
-          ) : isLoading ? (
+          ) : isLoadingWords ? (
             <TableRow>
               <TableCell colSpan={8}>
             <Table>
@@ -2904,7 +2913,7 @@ export default function ScanLogs({
                   ))}
                 </TableBody>
               </Table>
-              {!isLoading && filteredBannedWords.length > limit && (
+              {!isLoadingWords && filteredBannedWords.length > limit && (
                 <div className="flex gap-2 mt-4 justify-center items-center">
                   {bannedWordsPagination.map((p, idx) =>
                     p === "..." ? (
@@ -3164,7 +3173,7 @@ export default function ScanLogs({
             </TableHead>
           </TableRow>
 
-          {isCollapsedBusinessInfo || isLoading ? (
+          {isCollapsedBusinessInfo || isLoadingBusinessInfo ? (
           <></>
         ) : (
             <TableRow>
@@ -3286,7 +3295,7 @@ export default function ScanLogs({
 
           {isCollapsedBusinessInfo ? (
             <></>
-          ) : isLoading ? (
+          ) : isLoadingBusinessInfo ? (
             <TableRow>
               <TableCell colSpan={8}>
             <Table>
@@ -3356,7 +3365,7 @@ export default function ScanLogs({
                 <TableBody>
                   {isCollapsedBusinessInfo ? (
                     <></>
-                  ) : isLoading ? (
+                  ) : isLoadingBusinessInfo ? (
                     <TableRow key={"Loading"}>
                       <TableCell colSpan={7} className="text-center py-10">
                         <span className="text-muted-foreground">
@@ -3461,7 +3470,7 @@ export default function ScanLogs({
                   )}
                 </TableBody>
               </Table>
-              {!isLoading && filteredBusinessInfo.length > limit && (
+              {!isLoadingBusinessInfo && filteredBusinessInfo.length > limit && (
                 <div className="flex gap-2 mt-4 justify-center items-center">
                   {businessInfoPagination.map((p, idx) =>
                     p === "..." ? (
