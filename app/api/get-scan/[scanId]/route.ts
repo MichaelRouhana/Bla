@@ -44,7 +44,7 @@ interface InsertedBusinessInfoInterface {
 
 interface ExtractedBusinessInfoInterface {
   id: string;
-  page_url: string | null;
+  url: string | null;
   section: string | null;
   key: string | null;
   value: string | null;
@@ -279,7 +279,7 @@ export async function GET(
           id: info.id,
           key: info.key,
           value: info.value,
-          page_url: info.page_url,
+          url: info.url,
           section: info.section,
         })))
       )

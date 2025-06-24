@@ -3427,7 +3427,7 @@ export default function ScanLogs({
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button size="sm" variant="outline">
-                                  View Pages ({info.sources.length - 1})
+                                  View Pages ({info.sources.length})
                                 </Button>
                               </DialogTrigger>
                               <DialogContent className="max-h-[80vh] overflow-y-auto">
@@ -3443,7 +3443,7 @@ export default function ScanLogs({
                                   </p>
                                 </DialogHeader>
                                 <ul className="mt-2 list-none pl-1 space-y-2 text-sm">
-                                  {info.sources.map((occ, idx) => (
+                                  {info.sources.map((sources, idx) => (
                                     <li
                                       key={idx + (businessInfoPage - 1) * limit}
                                       className="flex items-center gap-3 justify-between"
@@ -3455,7 +3455,7 @@ export default function ScanLogs({
                                           className="h-fit w-fit shrink-0 mr-3"
                                           onClick={() =>
                                             copyToClipboard(
-                                              occ
+                                              sources.split(' ')[sources.split(' ').length -1]
                                             )
                                           }
                                         >
@@ -3463,8 +3463,8 @@ export default function ScanLogs({
                                         </Button>
                                         <span>
                                           {idx + 1} -{" "}
-                                          {occ}
-                                          <Eye className="ml-2 !h-4 !w-4 text-muted-foreground inline-flex" />
+                                          {sources}
+                                          <a href={sources.split(' ')[sources.split(' ').length -1]} target="_blank"><Eye className="ml-2 !h-4 !w-4 text-muted-foreground inline-flex" /></a>
                                         </span>
                                       </div>
                                     </li>
