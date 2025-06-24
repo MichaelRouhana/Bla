@@ -62,7 +62,8 @@ export default function Page() {
   const [allScans, setAllScans] = useState(false);
   const [brokenLinks, setBrokenLinks] = useState(false);
   const [productDescription, setProductDescription] = useState(false);
-
+  const [businessInformation, setBusinessInformation] = useState(false);
+    
   const dialogTriggerRef = useRef<HTMLButtonElement>(null);
 
   const [joinedRooms, setJoinedRooms] = useState<string[]>([]);
@@ -79,10 +80,12 @@ export default function Page() {
       setAllScans(true);
       setBrokenLinks(true);
       setProductDescription(true);
+      setBusinessInformation(true);
     } else {
       setAllScans(false);
       setBrokenLinks(false);
       setProductDescription(false);
+      setBusinessInformation(false);
     }
   };
 
@@ -106,6 +109,19 @@ export default function Page() {
     }
   };
 
+  const handleBusinessInformation = function (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    if (e.target.checked === true) {
+      setBusinessInformation(true);
+    } else {
+      setBusinessInformation(false);
+    }
+  };
+  
+
+// checked={businessInformation}
+    // onChange={handleBusinessInformation}]
 
 
   // useEffect(() => {
@@ -124,7 +140,7 @@ export default function Page() {
 
   useEffect(() => {
     function updateAllScans() {
-      if (brokenLinks === true && productDescription === true) {
+      if (brokenLinks === true && productDescription === true && businessInformation === true) {
         if (allScans === false) {
           setAllScans(true);
         }
@@ -136,7 +152,7 @@ export default function Page() {
     }
 
     updateAllScans();
-  }, [brokenLinks, productDescription, allScans]);
+  }, [brokenLinks, productDescription,businessInformation, allScans]);
 
   const handleStartScan = async (url?: string) => {
     const finalUrl = normalizeUrl(url || storeUrl);
@@ -155,7 +171,7 @@ export default function Page() {
           user_id: empersonatedUserId,
           broken_links: brokenLinks ? true : false,
           product_description: productDescription ? true : false,
-          business_information: false,
+          business_information: businessInformation ? true : false,
           // business_information: businessInformation ? true : false,
         }),
       });
@@ -570,8 +586,20 @@ export default function Page() {
                     &nbsp;&nbsp;Pages Text
                   </label>
                 </div>
+                <div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      value="BusinessInformation"
+                      id="BusinessInfo"
+                      checked={businessInformation}
+                      onChange={handleBusinessInformation}
+                    />
+                    &nbsp;&nbsp;Business Info
+                  </label>
+                </div>
               </div>
-              {brokenLinks === true || productDescription === true ? (
+              {brokenLinks === true || productDescription === true || businessInformation === true ? (
                 <Button
                   onClick={() => handleStartScan()}
                   disabled={loading}
