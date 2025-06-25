@@ -1916,7 +1916,7 @@ export default function ScanLogs({
                       );
                       if (res.ok) {
                         toast.success("Scan stopping...");
-                      }
+                      } 
                     } catch {
                       toast.error("Failed to stop scan");
                     }
