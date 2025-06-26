@@ -343,6 +343,14 @@ export default function ScanLogs({
   const [showBannedWords, setShowBannedWords] = useState(true);
   const [showWarningWords, setShowWarningWords] = useState(true);
 
+  const [showInsertedBusinessInfo, setShowInsertedBusinessInfo] = useState(true);
+  const [showExtractedBusinessInfo, setShowExtractedBusinessInfo] = useState(true);
+  const [showValueMismatchBusinessErrors, setShowValueMismatchBusinessErrors] = useState(true);
+  const [showKeyMismatchBusinessErrors, setShowKeyMismatchBusinessErrors] = useState(true);
+  const [showLinkMismatchBusinessErrors, setShowLinkMismatchBusinessErrors] = useState(true);
+  const [showLinkTextMismatchBusinessErrors, setShowLinkTextMismatchBusinessErrors] = useState(true);
+  const [showMissingBusinessInfo, setShowMissingBusinessInfo] = useState(true);
+
   const [validateAll, setValidateAll] = useState(true);
   const [validateBrokenLinks, setValidateBrokenLinks] = useState(true);
   const [validateBannedWords, setValidateBannedWords] = useState(true);
@@ -1274,6 +1282,104 @@ export default function ScanLogs({
       }
     }
   }, [showWarningWords, selectedBannedWordTypes]);
+
+  useEffect(() => {
+    if (showInsertedBusinessInfo) {
+      if (!selectedBusinessInfoTypes.includes("inserted")) {
+        setSelectedBusinessInfoTypes((prevTypes) => [...prevTypes, "inserted"]);
+      }
+    } else {
+      if (selectedBusinessInfoTypes.includes("inserted")) {
+        setSelectedBusinessInfoTypes(
+          selectedBusinessInfoTypes.filter((type) => type !== "inserted")
+        );
+      }
+    }
+  }, [showInsertedBusinessInfo, selectedBusinessInfoTypes]);
+
+  useEffect(() => {
+    if (showExtractedBusinessInfo) {
+      if (!selectedBusinessInfoTypes.includes("extracted")) {
+        setSelectedBusinessInfoTypes((prevTypes) => [...prevTypes, "extracted"]);
+      }
+    } else {
+      if (selectedBusinessInfoTypes.includes("extracted")) {
+        setSelectedBusinessInfoTypes(
+          selectedBusinessInfoTypes.filter((type) => type !== "extracted")
+        );
+      }
+    }
+  }, [showExtractedBusinessInfo, selectedBusinessInfoTypes]);
+
+  useEffect(() => {
+    if (showValueMismatchBusinessErrors) {
+      if (!selectedBusinessInfoTypes.includes("valueMismatch")) {
+        setSelectedBusinessInfoTypes((prevTypes) => [...prevTypes, "valueMismatch"]);
+      }
+    } else {
+      if (selectedBusinessInfoTypes.includes("valueMismatch")) {
+        setSelectedBusinessInfoTypes(
+          selectedBusinessInfoTypes.filter((type) => type !== "valueMismatch")
+        );
+      }
+    }
+  }, [showValueMismatchBusinessErrors, selectedBusinessInfoTypes]);
+
+  useEffect(() => {
+    if (showKeyMismatchBusinessErrors) {
+      if (!selectedBusinessInfoTypes.includes("keyMismatch")) {
+        setSelectedBusinessInfoTypes((prevTypes) => [...prevTypes, "keyMismatch"]);
+      }
+    } else {
+      if (selectedBusinessInfoTypes.includes("keyMismatch")) {
+        setSelectedBusinessInfoTypes(
+          selectedBusinessInfoTypes.filter((type) => type !== "keyMismatch")
+        );
+      }
+    }
+  }, [showKeyMismatchBusinessErrors, selectedBusinessInfoTypes]);
+// (["inserted", "extracted", "mismatch", "keyMismatch", "valueMismatch", "missingInfo", "linkMismatch", "linkTextMismatch"])
+  useEffect(() => {
+    if (showLinkMismatchBusinessErrors) {
+      if (!selectedBusinessInfoTypes.includes("linkMismatch")) {
+        setSelectedBusinessInfoTypes((prevTypes) => [...prevTypes, "linkMismatch"]);
+      }
+    } else {
+      if (selectedBusinessInfoTypes.includes("linkMismatch")) {
+        setSelectedBusinessInfoTypes(
+          selectedBusinessInfoTypes.filter((type) => type !== "linkMismatch")
+        );
+      }
+    }
+  }, [showLinkMismatchBusinessErrors, selectedBusinessInfoTypes]);
+
+  useEffect(() => {
+    if (showLinkTextMismatchBusinessErrors) {
+      if (!selectedBusinessInfoTypes.includes("linkTextMismatch")) {
+        setSelectedBusinessInfoTypes((prevTypes) => [...prevTypes, "linkTextMismatch"]);
+      }
+    } else {
+      if (selectedBusinessInfoTypes.includes("linkTextMismatch")) {
+        setSelectedBusinessInfoTypes(
+          selectedBusinessInfoTypes.filter((type) => type !== "linkTextMismatch")
+        );
+      }
+    }
+  }, [showLinkTextMismatchBusinessErrors, selectedBusinessInfoTypes]);
+
+  useEffect(() => {
+    if (showMissingBusinessInfo) {
+      if (!selectedBusinessInfoTypes.includes("missingInfo")) {
+        setSelectedBusinessInfoTypes((prevTypes) => [...prevTypes, "missingInfo"]);
+      }
+    } else {
+      if (selectedBusinessInfoTypes.includes("missingInfo")) {
+        setSelectedBusinessInfoTypes(
+          selectedBusinessInfoTypes.filter((type) => type !== "missingInfo")
+        );
+      }
+    }
+  }, [showMissingBusinessInfo, selectedBusinessInfoTypes]);
 
   useEffect(() => {
     if (validateAll) {
@@ -3250,7 +3356,7 @@ export default function ScanLogs({
           <></>
         ) : (
             <TableRow>
-              {/* <TableCell>Filters</TableCell>
+              <TableCell>Filters</TableCell>
               <TableCell align="left" colSpan={7}>
                 <label
                   style={{
@@ -3261,12 +3367,12 @@ export default function ScanLogs({
                 >
                   <input
                     type="checkbox"
-                    checked={showBrokenLinks}
+                    checked={showInsertedBusinessInfo}
                     onChange={(e) => {
-                      setShowBrokenLinks(e.target.checked);
+                      setShowInsertedBusinessInfo(e.target.checked);
                     }}
                   ></input>
-                  &nbsp;Broken
+                  &nbsp;Inserted
                 </label>
                 <label
                   style={{
@@ -3277,12 +3383,12 @@ export default function ScanLogs({
                 >
                   <input
                     type="checkbox"
-                    checked={showExternalLinks}
+                    checked={showExtractedBusinessInfo}
                     onChange={(e) => {
-                      setShowExternalLinks(e.target.checked);
+                      setShowExtractedBusinessInfo(e.target.checked);
                     }}
                   ></input>
-                  &nbsp;External
+                  &nbsp;Extracted
                 </label>
                 <label
                   style={{
@@ -3293,12 +3399,12 @@ export default function ScanLogs({
                 >
                   <input
                     type="checkbox"
-                    checked={showUnauthorizedLinks}
+                    checked={showValueMismatchBusinessErrors}
                     onChange={(e) => {
-                      setShowUnauthorizedLinks(e.target.checked);
+                      setShowValueMismatchBusinessErrors(e.target.checked);
                     }}
                   ></input>
-                  &nbsp;Unauthorized
+                  &nbsp;Value-Mismatch
                 </label>
                 <label
                   style={{
@@ -3309,14 +3415,62 @@ export default function ScanLogs({
                 >
                   <input
                     type="checkbox"
-                    checked={showOtherLinks}
+                    checked={showKeyMismatchBusinessErrors}
                     onChange={(e) => {
-                      setShowOtherLinks(e.target.checked);
+                      setShowKeyMismatchBusinessErrors(e.target.checked);
                     }}
                   ></input>
-                  &nbsp;Others
+                  &nbsp;Key-Mismatch
                 </label>
-              </TableCell> */}
+                <label
+                  style={{
+                    display: "inline-block",
+                    marginLeft: "20px",
+                    marginRight: "20px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showLinkMismatchBusinessErrors}
+                    onChange={(e) => {
+                      setShowLinkMismatchBusinessErrors(e.target.checked);
+                    }}
+                  ></input>
+                  &nbsp;Link-Mismatch
+                </label>
+                <label
+                  style={{
+                    display: "inline-block",
+                    marginLeft: "20px",
+                    marginRight: "20px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showLinkTextMismatchBusinessErrors}
+                    onChange={(e) => {
+                      setShowLinkTextMismatchBusinessErrors(e.target.checked);
+                    }}
+                  ></input>
+                  &nbsp;Link-Text-Mismatch
+                </label>
+                <label
+                  style={{
+                    display: "inline-block",
+                    marginLeft: "20px",
+                    marginRight: "20px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={showMissingBusinessInfo}
+                    onChange={(e) => {
+                      setShowMissingBusinessInfo(e.target.checked);
+                    }}
+                  ></input>
+                  &nbsp;Missing
+                </label>
+              </TableCell>
             </TableRow>
         )}
 
