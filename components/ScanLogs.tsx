@@ -252,7 +252,7 @@ export default function ScanLogs({
   const selectedTypesRef001 = useRef(selectedTypes);
   const [selectedBannedWordTypes, setSelectedBannedWordTypes] = useState<string[]>(["banned", "warning"]);
   const selectedBannedWordTypesRef001 = useRef(selectedBannedWordTypes)
-  const [selectedBusinessInfoTypes, setSelectedBusinessInfoTypes] = useState<string[]>(["inserted", "extracted", "mismatch", "keyMismatch", "valueMismatch", "missingInfo"])
+  const [selectedBusinessInfoTypes, setSelectedBusinessInfoTypes] = useState<string[]>(["inserted", "extracted", "mismatch", "keyMismatch", "valueMismatch", "missingInfo", "linkMismatch", "linkTextMismatch"])
   const [page, setPage] = useState(1);
   const [bannedWordsPage, setBannedWordsPage] = useState(1);
   const [businessInfoPage, setBusinessInfoPage] = useState(1);
@@ -1438,6 +1438,64 @@ export default function ScanLogs({
       }
     }
 
+    if(selectedBusinessInfoTypes.includes("linkMismatch")){
+      for (let i = 0; i < businessInfoErrors.length; i++) {
+        if(businessInfoErrors[i].error_type === "link_link"){
+        
+          const obj = {
+            id: businessInfoErrors[i].id,
+            type: "link-Mismatch",
+            action: "fix",
+            info: businessInfoErrors[i].url1 + "\n" + businessInfoErrors[i].url2,
+            sources: [businessInfoErrors[i].page_url || ""]
+          };
+
+          let found = false
+    
+          for(let i = 0; i < businessInfoTypes.length; i++){
+            if(businessInfoTypes[i].info === obj.info && businessInfoTypes[i].type === obj.type){
+              found = true;
+              businessInfoTypes[i].sources.push(obj.sources[0]);
+              break;
+            }
+          }
+
+          if(found === false){
+            businessInfoTypes.push(obj);
+          }
+        }
+      }
+    }
+
+    if(selectedBusinessInfoTypes.includes("linkTextMismatch")){
+      for (let i = 0; i < businessInfoErrors.length; i++) {
+        if(businessInfoErrors[i].error_type === "link_text"){
+        
+          const obj = {
+            id: businessInfoErrors[i].id,
+            type: "link-Text-Mismatch",
+            action: "fix",
+            info: businessInfoErrors[i].text + "\n" + businessInfoErrors[i].url,
+            sources: [businessInfoErrors[i].page_url || ""]
+          };
+
+          let found = false
+    
+          for(let i = 0; i < businessInfoTypes.length; i++){
+            if(businessInfoTypes[i].info === obj.info && businessInfoTypes[i].type === obj.type){
+              found = true;
+              businessInfoTypes[i].sources.push(obj.sources[0]);
+              break;
+            }
+          }
+
+          if(found === false){
+            businessInfoTypes.push(obj);
+          }
+        }
+      }
+    }
+
 
     if(selectedBusinessInfoTypes.includes("keyMismatch")){
       for (let i = 0; i < businessInfoErrors.length; i++) {
@@ -1497,6 +1555,8 @@ export default function ScanLogs({
         }
       }
     }
+
+    
 
     return businessInfoTypes;
 
