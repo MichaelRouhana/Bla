@@ -485,7 +485,7 @@ export default function ScanLogs({
 
   function handleDownloadCSV_BusinessInfo() {
     const rows = [
-      ["Type", "Action", "Info"],
+      ["Type", "Action", "Info", "Sources"],
       ...Array.from(visibleBusinessInfos.values()).map((info) => [
         info.type,
         info.action,
