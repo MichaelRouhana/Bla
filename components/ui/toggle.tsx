@@ -1,47 +1,119 @@
 "use client"
 
 import * as React from "react"
-import * as TogglePrimitive from "@radix-ui/react-toggle"
-import { cva, type VariantProps } from "class-variance-authority"
+import { ToggleButton } from "@mui/material"
+import { SxProps, Theme } from "@mui/material/styles"
 
-import { cn } from "@/lib/utils"
+// Type definitions for the Toggle component props
+interface ToggleProps {
+  children?: React.ReactNode
+  variant?: "default" | "outline"
+  size?: "default" | "sm" | "lg"
+  selected?: boolean
+  onChange?: (value: boolean) => void
+  disabled?: boolean
+}
 
-const toggleVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium hover:bg-muted hover:text-muted-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none transition-[color,box-shadow] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive whitespace-nowrap",
-  {
-    variants: {
-      variant: {
-        default: "bg-transparent",
-        outline:
-          "border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground",
-      },
-      size: {
-        default: "h-9 px-2 min-w-9",
-        sm: "h-8 px-1.5 min-w-8",
-        lg: "h-10 px-2.5 min-w-10",
-      },
+// Convert custom sizes to MUI equivalents
+const getSizeMapping = (size: "default" | "sm" | "lg" = "default") => {
+  switch (size) {
+    case "sm":
+      return "small" as const
+    case "lg":
+      return "large" as const
+    case "default":
+    default:
+      return "medium" as const
+  }
+}
+
+// Base styles to replicate the original component's appearance
+const getBaseStyles = (variant: "default" | "outline", size: "default" | "sm" | "lg"): SxProps<Theme> => {
+  const sizeStyles = {
+    sm: {
+      height: "32px",
+      minWidth: "32px",
+      px: 1.5,
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
+    default: {
+      height: "36px",
+      minWidth: "36px",
+      px: 2,
+    },
+    lg: {
+      height: "40px",
+      minWidth: "40px",
+      px: 2.5,
     },
   }
-)
+
+  return {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+    borderRadius: "6px",
+    fontSize: "0.875rem",
+    fontWeight: 500,
+    whiteSpace: "nowrap",
+    transition: "color 0.2s, box-shadow 0.2s",
+    "&:hover": {
+      backgroundColor: variant === "default" ? "action.hover" : "action.hover",
+      color: "text.secondary",
+    },
+    "&:disabled": {
+      pointerEvents: "none",
+      opacity: 0.5,
+    },
+    "&.Mui-selected": {
+      backgroundColor: "action.selected",
+      color: "text.primary",
+    },
+    "&:focus-visible": {
+      outline: "none",
+      borderColor: "primary.main",
+      boxShadow: "0 0 0 3px rgba(59, 130, 246, 0.5)",
+    },
+    "& svg": {
+      pointerEvents: "none",
+      width: "16px",
+      height: "16px",
+      flexShrink: 0,
+    },
+    ...sizeStyles[size],
+  }
+}
 
 function Toggle({
-  className,
-  variant,
-  size,
+  children,
+  variant = "default",
+  size = "default",
+  selected = false,
+  onChange,
+  disabled = false,
   ...props
-}: React.ComponentProps<typeof TogglePrimitive.Root> &
-  VariantProps<typeof toggleVariants>) {
+}: ToggleProps) {
+  const handleChange = (event: React.MouseEvent<HTMLElement>, value: boolean) => {
+    onChange?.(value)
+  }
+
+  const baseStyles = getBaseStyles(variant, size)
+  const muiSize = getSizeMapping(size)
+
   return (
-    <TogglePrimitive.Root
-      data-slot="toggle"
-      className={cn(toggleVariants({ variant, size, className }))}
+    <ToggleButton
+      value="toggle"
+      selected={selected}
+      onChange={handleChange}
+      size={muiSize}
+      disabled={disabled}
+      sx={baseStyles}
       {...props}
-    />
+    >
+      {children}
+    </ToggleButton>
   )
 }
 
-export { Toggle, toggleVariants }
+// Export the component
+export { Toggle }

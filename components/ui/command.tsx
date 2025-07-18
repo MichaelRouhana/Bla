@@ -1,10 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { Command as CommandPrimitive } from "cmdk";
-import { SearchIcon } from "lucide-react";
+import {
+  Box,
+  TextField,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemText,
+  ListSubheader,
+  Typography,
+  Divider,
+  InputAdornment,
+  useTheme,
+} from "@mui/material";
+import { Search as SearchIcon } from "@mui/icons-material";
 
-import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -13,19 +24,71 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+// Create a context for command state management
+const CommandContext = React.createContext<{
+  search: string;
+  setSearch: (value: string) => void;
+  selectedIndex: number;
+  setSelectedIndex: (index: number) => void;
+  items: Array<{ id: string; disabled?: boolean }>;
+  setItems: (items: Array<{ id: string; disabled?: boolean }>) => void;
+}>({
+  search: "",
+  setSearch: () => {},
+  selectedIndex: -1,
+  setSelectedIndex: () => {},
+  items: [],
+  setItems: () => {},
+});
+
 function Command({
-  className,
+  sx,
+  children,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive>) {
+}: {
+  sx?: any;
+  children?: React.ReactNode;
+  onValueChange?: (value: string) => void;
+}) {
+  const [search, setSearch] = React.useState("");
+  const [selectedIndex, setSelectedIndex] = React.useState(-1);
+  const [items, setItems] = React.useState<Array<{ id: string; disabled?: boolean }>>([]);
+  const theme = useTheme();
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    props.onValueChange?.(value);
+  };
+
   return (
-    <CommandPrimitive
-      data-slot="command"
-      className={cn(
-        "bg-popover text-popover-foreground flex h-full w-full flex-col overflow-hidden rounded-md",
-        className
-      )}
-      {...props}
-    />
+    <CommandContext.Provider
+      value={{
+        search,
+        setSearch: handleSearchChange,
+        selectedIndex,
+        setSelectedIndex,
+        items,
+        setItems,
+      }}
+    >
+      <Box
+        data-slot="command"
+        sx={{
+          backgroundColor: theme.palette.background.paper,
+          color: theme.palette.text.primary,
+          display: 'flex',
+          height: '100%',
+          width: '100%',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          borderRadius: 1,
+          ...sx,
+        }}
+        {...props}
+      >
+        {children}
+      </Box>
+    </CommandContext.Provider>
   );
 }
 
@@ -40,12 +103,24 @@ function CommandDialog({
 }) {
   return (
     <Dialog {...props}>
-      <DialogHeader className="sr-only">
+      <DialogHeader sx={{ position: 'absolute', left: '-10000px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden' }}>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
-      <DialogContent className="overflow-hidden p-0">
-        <Command className="[&_[cmdk-group-heading]]:text-muted-foreground **:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+      <DialogContent sx={{ overflow: 'hidden', padding: 0 }}>
+        <Command sx={{ 
+          '& .MuiListSubheader-root': {
+            color: 'text.secondary',
+            px: 2,
+            py: 1.5,
+            fontSize: '0.75rem',
+            fontWeight: 500,
+          },
+          '& .MuiListItem-root': {
+            px: 2,
+            py: 1.5,
+          }
+        }}>
           {children}
         </Command>
       </DialogContent>
@@ -54,113 +129,272 @@ function CommandDialog({
 }
 
 function CommandInput({
-  className,
+  sx,
+  placeholder = "Type to search...",
+  value,
+  onChange,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: {
+  sx?: any;
+  placeholder?: string;
+  value?: string;
+  onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const { search, setSearch } = React.useContext(CommandContext);
+  const theme = useTheme();
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = event.target.value;
+    setSearch(newValue);
+    onChange?.(event);
+  };
+
   return (
-    <div
+    <Box
       data-slot="command-input-wrapper"
-      className="flex h-9 items-center gap-2 border-b px-3"
+      sx={{
+        display: 'flex',
+        height: 48,
+        alignItems: 'center',
+        gap: 2,
+        borderBottom: `1px solid ${theme.palette.divider}`,
+        px: 3,
+      }}
     >
-      <SearchIcon className="size-4 shrink-0 opacity-50" />
-      <CommandPrimitive.Input
+      <TextField
         data-slot="command-input"
-        className={cn(
-          "placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
-          className
-        )}
+        fullWidth
+        variant="standard"
+        placeholder={placeholder}
+        value={value ?? search}
+        onChange={handleChange}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon sx={{ fontSize: 16, opacity: 0.5 }} />
+            </InputAdornment>
+          ),
+          disableUnderline: true,
+        }}
+        sx={{
+          '& .MuiInput-input': {
+            py: 1.5,
+            fontSize: '0.875rem',
+            '&::placeholder': {
+              color: 'text.secondary',
+              opacity: 1,
+            },
+          },
+          '& .MuiInput-input:disabled': {
+            cursor: 'not-allowed',
+            opacity: 0.5,
+          },
+        }}
         {...props}
       />
-    </div>
+    </Box>
   );
 }
 
 function CommandList({
-  className,
+  sx,
+  children,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.List>) {
+}: {
+  sx?: any;
+  children?: React.ReactNode;
+}) {
   return (
-    <CommandPrimitive.List
+    <Box
       data-slot="command-list"
-      className={cn(
-        "max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto",
-        className
-      )}
+      sx={{
+        maxHeight: 300,
+        scrollPaddingY: 1,
+        overflowX: 'hidden',
+        overflowY: 'auto',
+        ...sx,
+      }}
       {...props}
-    />
+    >
+      <List disablePadding>
+        {children}
+      </List>
+    </Box>
   );
 }
 
 function CommandEmpty({
+  children = "No results found.",
+  sx,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
+}: {
+  children?: React.ReactNode;
+  sx?: any;
+}) {
   return (
-    <CommandPrimitive.Empty
+    <Box
       data-slot="command-empty"
-      className="py-6 text-center text-sm"
+      sx={{
+        py: 6,
+        textAlign: 'center',
+        ...sx,
+      }}
       {...props}
-    />
+    >
+      <Typography variant="body2">
+        {children}
+      </Typography>
+    </Box>
   );
 }
 
 function CommandGroup({
-  className,
+  heading,
+  children,
+  sx,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Group>) {
+}: {
+  heading?: string;
+  children?: React.ReactNode;
+  sx?: any;
+}) {
   return (
-    <CommandPrimitive.Group
+    <Box
       data-slot="command-group"
-      className={cn(
-        "text-foreground [&_[cmdk-group-heading]]:text-muted-foreground overflow-hidden p-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium",
-        className
-      )}
+      sx={{
+        color: 'text.primary',
+        overflow: 'hidden',
+        p: 1,
+        ...sx,
+      }}
       {...props}
-    />
+    >
+      {heading && (
+        <ListSubheader
+          disableSticky
+          sx={{
+            color: 'text.secondary',
+            px: 2,
+            py: 1.5,
+            fontSize: '0.75rem',
+            fontWeight: 500,
+            backgroundColor: 'transparent',
+          }}
+        >
+          {heading}
+        </ListSubheader>
+      )}
+      {children}
+    </Box>
   );
 }
 
 function CommandSeparator({
-  className,
+  sx,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Separator>) {
+}: {
+  sx?: any;
+}) {
   return (
-    <CommandPrimitive.Separator
+    <Divider
       data-slot="command-separator"
-      className={cn("bg-border -mx-1 h-px", className)}
+      sx={{
+        mx: -1,
+        ...sx,
+      }}
       {...props}
     />
   );
 }
 
 function CommandItem({
-  className,
+  children,
+  onSelect,
+  disabled = false,
+  value,
+  sx,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) {
+}: {
+  children?: React.ReactNode;
+  onSelect?: (value: string) => void;
+  disabled?: boolean;
+  value?: string;
+  sx?: any;
+}) {
+  const theme = useTheme();
+
+  const handleClick = () => {
+    if (!disabled && onSelect && value) {
+      onSelect(value);
+    }
+  };
+
   return (
-    <CommandPrimitive.Item
+    <ListItem
+      disablePadding
       data-slot="command-item"
-      className={cn(
-        "hover:bg-background hover:cursor-pointer [&_svg:not([class*='text-'])]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
+      sx={{ ...sx }}
       {...props}
-    />
+    >
+      <ListItemButton
+        onClick={handleClick}
+        disabled={disabled}
+        sx={{
+          position: 'relative',
+          display: 'flex',
+          cursor: disabled ? 'default' : 'pointer',
+          alignItems: 'center',
+          gap: 2,
+          borderRadius: 0.5,
+          px: 2,
+          py: 1.5,
+          fontSize: '0.875rem',
+          userSelect: 'none',
+          '&:hover': {
+            backgroundColor: theme.palette.action.hover,
+          },
+          '&.Mui-disabled': {
+            pointerEvents: 'none',
+            opacity: 0.5,
+          },
+          '& .MuiSvgIcon-root': {
+            pointerEvents: 'none',
+            flexShrink: 0,
+            fontSize: 16,
+            color: 'text.secondary',
+          },
+        }}
+      >
+        {children}
+      </ListItemButton>
+    </ListItem>
   );
 }
 
 function CommandShortcut({
-  className,
+  children,
+  sx,
   ...props
-}: React.ComponentProps<"span">) {
+}: {
+  children?: React.ReactNode;
+  sx?: any;
+}) {
   return (
-    <span
+    <Typography
+      component="span"
       data-slot="command-shortcut"
-      className={cn(
-        "text-muted-foreground ml-auto text-xs tracking-widest",
-        className
-      )}
+      variant="caption"
+      sx={{
+        color: 'text.secondary',
+        ml: 'auto',
+        fontSize: '0.75rem',
+        letterSpacing: 'wider',
+        ...sx,
+      }}
       {...props}
-    />
+    >
+      {children}
+    </Typography>
   );
 }
 

@@ -1,61 +1,157 @@
 "use client"
 
 import * as React from "react"
-import * as TooltipPrimitive from "@radix-ui/react-tooltip"
+import { Tooltip as MuiTooltip, type TooltipProps } from "@mui/material"
 
-import { cn } from "@/lib/utils"
+interface TooltipContextType {
+  delayDuration: number
+  content: React.ReactNode
+  sideOffset: number
+  placement: TooltipProps['placement']
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}
+
+const TooltipContext = React.createContext<TooltipContextType>({
+  delayDuration: 0,
+  content: null,
+  sideOffset: 0,
+  placement: 'top'
+})
+
+const TooltipInternalContext = React.createContext<{
+  setContent: (content: React.ReactNode) => void
+  setSideOffset: (offset: number) => void
+  setPlacement: (placement: TooltipProps['placement']) => void
+}>({
+  setContent: () => {},
+  setSideOffset: () => {},
+  setPlacement: () => {},
+})
 
 function TooltipProvider({
   delayDuration = 0,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
+  children,
+}: {
+  delayDuration?: number
+  children: React.ReactNode
+}) {
+  const [content, setContent] = React.useState<React.ReactNode>(null)
+  const [sideOffset, setSideOffset] = React.useState<number>(0)
+  const [placement, setPlacement] = React.useState<TooltipProps['placement']>('top')
+
+  const contextValue: TooltipContextType = {
+    delayDuration,
+    content,
+    sideOffset,
+    placement
+  }
+
+  const internalContextValue = {
+    setContent,
+    setSideOffset,
+    setPlacement,
+  }
+
   return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delayDuration={delayDuration}
-      {...props}
-    />
+    <TooltipContext.Provider value={contextValue}>
+      <TooltipInternalContext.Provider value={internalContextValue}>
+        {children}
+      </TooltipInternalContext.Provider>
+    </TooltipContext.Provider>
   )
 }
 
 function Tooltip({
+  children,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+}: {
+  children: React.ReactNode
+} & Partial<TooltipProps>) {
   return (
     <TooltipProvider>
-      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+      {children}
     </TooltipProvider>
   )
 }
 
 function TooltipTrigger({
+  children,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+}: {
+  children: React.ReactElement
+}) {
+  const context = React.useContext(TooltipContext)
+  
+  return (
+    <MuiTooltip
+      title={context.content || ''}
+      enterDelay={context.delayDuration}
+      placement={context.placement}
+      arrow
+      slotProps={{
+        tooltip: {
+          sx: {
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText',
+            fontSize: '0.75rem',
+            fontWeight: 400,
+            padding: '6px 12px',
+            borderRadius: '6px',
+            maxWidth: 'fit-content',
+            '& .MuiTooltip-arrow': {
+              color: 'primary.main',
+            },
+          }
+        },
+        popper: {
+          modifiers: [
+            {
+              name: 'offset',
+              options: {
+                offset: [0, context.sideOffset],
+              },
+            },
+          ],
+        },
+      }}
+      {...props}
+    >
+      {children}
+    </MuiTooltip>
+  )
 }
 
 function TooltipContent({
   className,
   sideOffset = 0,
   children,
+  side = 'top',
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content>) {
-  return (
-    <TooltipPrimitive.Portal>
-      <TooltipPrimitive.Content
-        data-slot="tooltip-content"
-        sideOffset={sideOffset}
-        className={cn(
-          "bg-primary text-primary-foreground animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-fit origin-(--radix-tooltip-content-transform-origin) rounded-md px-3 py-1.5 text-xs text-balance",
-          className
-        )}
-        {...props}
-      >
-        {children}
-        <TooltipPrimitive.Arrow className="bg-primary fill-primary z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]" />
-      </TooltipPrimitive.Content>
-    </TooltipPrimitive.Portal>
-  )
+}: {
+  className?: string
+  sideOffset?: number
+  children: React.ReactNode
+  side?: 'top' | 'right' | 'bottom' | 'left'
+}) {
+  const { setContent, setSideOffset, setPlacement } = React.useContext(TooltipInternalContext)
+  
+  // Map side prop to MUI placement
+  const placementMap: Record<string, TooltipProps['placement']> = {
+    top: 'top',
+    right: 'right', 
+    bottom: 'bottom',
+    left: 'left'
+  }
+
+  React.useEffect(() => {
+    setContent(children)
+    setSideOffset(sideOffset)
+    setPlacement(placementMap[side] || 'top')
+  }, [children, sideOffset, side, setContent, setSideOffset, setPlacement])
+
+  // This component doesn't render anything - it just sets context
+  return null
 }
 
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }

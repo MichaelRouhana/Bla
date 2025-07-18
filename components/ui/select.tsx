@@ -1,27 +1,84 @@
 "use client";
 
 import * as React from "react";
-import * as SelectPrimitive from "@radix-ui/react-select";
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import {
+  Select as MuiSelect,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  SelectChangeEvent,
+} from "@mui/material";
+import { ExpandMore } from "@mui/icons-material";
 
-import { cn } from "@/lib/utils";
+// Context to manage select state and configuration
+interface SelectContextType {
+  value?: string;
+  onValueChange?: (value: string) => void;
+  placeholder?: string;
+  size?: "sm" | "default";
+  disabled?: boolean;
+  name?: string;
+  id?: string;
+  "aria-label"?: string;
+  triggerProps?: any;
+  items: Array<{ value: string; children: React.ReactNode; disabled?: boolean }>;
+  setItems: React.Dispatch<React.SetStateAction<Array<{ value: string; children: React.ReactNode; disabled?: boolean }>>>;
+}
+
+const SelectContext = React.createContext<SelectContextType | null>(null);
 
 function Select({
+  children,
+  value,
+  onValueChange,
+  disabled,
+  name,
+  defaultValue,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />;
+}: {
+  children: React.ReactNode;
+  value?: string;
+  onValueChange?: (value: string) => void;
+  disabled?: boolean;
+  name?: string;
+  defaultValue?: string;
+}) {
+  const [items, setItems] = React.useState<Array<{ value: string; children: React.ReactNode; disabled?: boolean }>>([]);
+  const [internalValue, setInternalValue] = React.useState(defaultValue || "");
+  
+  const currentValue = value !== undefined ? value : internalValue;
+
+  const contextValue: SelectContextType = {
+    value: currentValue,
+    onValueChange: (newValue: string) => {
+      if (value === undefined) {
+        setInternalValue(newValue);
+      }
+      onValueChange?.(newValue);
+    },
+    disabled,
+    name,
+    items,
+    setItems,
+  };
+
+  return (
+    <SelectContext.Provider value={contextValue}>
+      {children}
+    </SelectContext.Provider>
+  );
 }
 
-function SelectGroup({
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Group>) {
-  return <SelectPrimitive.Group data-slot="select-group" {...props} />;
+function SelectGroup({ children, ...props }: { children: React.ReactNode }) {
+  return <div {...props}>{children}</div>;
 }
 
-function SelectValue({
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Value>) {
-  return <SelectPrimitive.Value data-slot="select-value" {...props} />;
+function SelectValue({ placeholder, ...props }: { placeholder?: string }) {
+  const context = React.useContext(SelectContext);
+  if (context) {
+    context.placeholder = placeholder;
+  }
+  return null; // This component doesn't render anything - it just configures the select
 }
 
 function SelectTrigger({
@@ -29,24 +86,94 @@ function SelectTrigger({
   size = "default",
   children,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
+}: {
+  className?: string;
   size?: "sm" | "default";
+  children?: React.ReactNode;
+  "aria-label"?: string;
 }) {
+  const context = React.useContext(SelectContext);
+  if (!context) {
+    throw new Error("SelectTrigger must be used within a Select component");
+  }
+
+  // Store trigger props in context
+  React.useEffect(() => {
+    context.triggerProps = { size, ...props };
+  }, [size, props, context]);
+
+  const handleChange = (event: SelectChangeEvent<string>) => {
+    context.onValueChange?.(event.target.value);
+  };
+
+  const selectedItem = context.items.find(item => item.value === context.value);
+  const displayValue = selectedItem ? selectedItem.children : (context.placeholder || "");
+
   return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
-      data-size={size}
-      className={cn(
-        "border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
-      {...props}
+    <FormControl 
+      size={size === "sm" ? "small" : "medium"}
+      disabled={context.disabled}
+      sx={{ 
+        minWidth: 160,
+        '& .MuiOutlinedInput-root': {
+          height: size === "sm" ? 32 : 36,
+        }
+      }}
     >
-      {children}
-      <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-4 opacity-50" />
-      </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
+      <MuiSelect
+        value={context.value || ""}
+        onChange={handleChange}
+        displayEmpty
+        IconComponent={ExpandMore}
+        disabled={context.disabled}
+        name={context.name}
+        aria-label={props["aria-label"]}
+        sx={{
+          '& .MuiSelect-select': {
+            display: 'flex',
+            alignItems: 'center',
+            fontSize: '0.875rem',
+            py: size === "sm" ? 0.5 : 1,
+          },
+          '& .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'rgba(0, 0, 0, 0.23)',
+          },
+          '&:hover .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'rgba(0, 0, 0, 0.87)',
+          },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+            borderColor: 'primary.main',
+            borderWidth: 2,
+          },
+        }}
+        renderValue={(value) => {
+          if (!value) {
+            return (
+              <span style={{ color: 'rgba(0, 0, 0, 0.6)' }}>
+                {context.placeholder}
+              </span>
+            );
+          }
+          const item = context.items.find(item => item.value === value);
+          return item ? item.children : value;
+        }}
+      >
+        {context.items.map((item) => (
+          <MenuItem 
+            key={item.value} 
+            value={item.value}
+            disabled={item.disabled}
+            sx={{
+              fontSize: '0.875rem',
+              minHeight: 'auto',
+              py: 1.5,
+            }}
+          >
+            {item.children}
+          </MenuItem>
+        ))}
+      </MuiSelect>
+    </FormControl>
   );
 }
 
@@ -55,81 +182,93 @@ function SelectContent({
   children,
   position = "popper",
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
-  return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-        data-slot="select-content"
-        className={cn(
-          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md",
-          position === "popper" &&
-            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-          className
-        )}
-        position={position}
-        {...props}
-      >
-        <SelectScrollUpButton />
-        <SelectPrimitive.Viewport
-          className={cn(
-            "p-1",
-            position === "popper" &&
-              "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1"
-          )}
-        >
-          {children}
-        </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
-      </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
-  );
+}: {
+  className?: string;
+  children: React.ReactNode;
+  position?: string;
+}) {
+  // This component processes its children to extract SelectItem components
+  React.useEffect(() => {
+    const context = React.useContext(SelectContext);
+    if (!context) return;
+
+    const items: Array<{ value: string; children: React.ReactNode; disabled?: boolean }> = [];
+    
+    React.Children.forEach(children, (child) => {
+      if (React.isValidElement(child) && child.type === SelectItem) {
+        // Type assertion after validation to access props safely
+        const selectItemProps = child.props as {
+          value: string;
+          children: React.ReactNode;
+          disabled?: boolean;
+        };
+        
+        items.push({
+          value: selectItemProps.value,
+          children: selectItemProps.children,
+          disabled: selectItemProps.disabled,
+        });
+      }
+    });
+    
+    context.setItems(items);
+  }, [children]);
+
+  return null; // This component doesn't render anything - it just processes children
 }
 
 function SelectLabel({
   className,
+  children,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Label>) {
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <SelectPrimitive.Label
-      data-slot="select-label"
-      className={cn("text-muted-foreground px-2 py-1.5 text-xs", className)}
+    <div 
+      style={{ 
+        padding: '6px 16px',
+        fontSize: '0.75rem',
+        color: 'rgba(0, 0, 0, 0.6)',
+        fontWeight: 500,
+      }}
       {...props}
-    />
+    >
+      {children}
+    </div>
   );
 }
 
 function SelectItem({
   className,
   children,
+  value,
+  disabled,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
-  return (
-    <SelectPrimitive.Item
-      data-slot="select-item"
-      className={cn(
-        "focus:bg-background focus:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        className
-      )}
-      {...props}
-    >
-      <span className="absolute right-2 flex size-3.5 items-center justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-4" />
-        </SelectPrimitive.ItemIndicator>
-      </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-    </SelectPrimitive.Item>
-  );
+}: {
+  className?: string;
+  children: React.ReactNode;
+  value: string;
+  disabled?: boolean;
+}) {
+  // This component is processed by SelectContent and doesn't render directly
+  return null;
 }
 
 function SelectSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Separator>) {
+}: {
+  className?: string;
+}) {
   return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn("bg-border pointer-events-none -mx-1 my-1 h-px", className)}
+    <hr 
+      style={{
+        margin: '4px 0',
+        border: 'none',
+        borderTop: '1px solid rgba(0, 0, 0, 0.12)',
+      }}
       {...props}
     />
   );
@@ -138,37 +277,21 @@ function SelectSeparator({
 function SelectScrollUpButton({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
-  return (
-    <SelectPrimitive.ScrollUpButton
-      data-slot="select-scroll-up-button"
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
-      {...props}
-    >
-      <ChevronUpIcon className="size-4" />
-    </SelectPrimitive.ScrollUpButton>
-  );
+}: {
+  className?: string;
+}) {
+  // MUI Select handles scrolling automatically
+  return null;
 }
 
 function SelectScrollDownButton({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
-  return (
-    <SelectPrimitive.ScrollDownButton
-      data-slot="select-scroll-down-button"
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
-      {...props}
-    >
-      <ChevronDownIcon className="size-4" />
-    </SelectPrimitive.ScrollDownButton>
-  );
+}: {
+  className?: string;
+}) {
+  // MUI Select handles scrolling automatically
+  return null;
 }
 
 export {

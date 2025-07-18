@@ -1,12 +1,10 @@
 "use client";
 
 import Combobox from "@/components/Combobox";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, TextField, Typography, Box, Stack } from "@mui/material";
 import { User } from "@prisma/client";
 import React, { useMemo, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/sonner";
 
 interface TopupFormProps {
   users: User[];
@@ -30,50 +28,85 @@ const TopupForm: React.FC<TopupFormProps> = ({ users }) => {
   const handleTopup = async () => {
     if (!selectedUser || !amount) return;
 
-    const res = await fetch("/api/credits/topup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        userId: selectedUser.value,
-        amount: parseInt(amount),
-      }),
-    });
+    try {
+      const res = await fetch("/api/credits/topup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: selectedUser.value,
+          amount: parseInt(amount),
+        }),
+      });
 
-    if (res.ok) {
-      toast.success(`Added ${amount} credits to ${selectedUser.label}`);
-      setAmount("");
-    } else {
+      if (res.ok) {
+        toast.success(`Added ${amount} credits to ${selectedUser.label}`);
+        setAmount("");
+        
+        // Manually trigger credits refresh using custom browser event
+        console.log("🔄 Triggering credits refresh after topup...");
+        
+        // Dispatch custom event to notify other components about credits update
+        const creditsUpdateEvent = new CustomEvent('creditsUpdated', {
+          detail: { 
+            userId: selectedUser.value, 
+            amount: parseInt(amount) 
+          }
+        });
+        window.dispatchEvent(creditsUpdateEvent);
+        
+        console.log("✅ Dispatched creditsUpdated event");
+      } else {
+        const errorData = await res.json();
+        toast.error(errorData.error || "Failed to top up credits");
+      }
+    } catch (error) {
+      console.error("Topup error:", error);
       toast.error("Failed to top up credits");
     }
   };
 
   return (
-    <div className="p-8 max-w-xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Top Up User Credits</h1>
+    <Box
+      sx={{
+        p: 4,
+        maxWidth: 576, // equivalent to max-w-xl (36rem = 576px)
+        mx: "auto",
+        display: "flex",
+        flexDirection: "column",
+        gap: 3, // equivalent to space-y-6
+      }}
+    >
+      <Typography variant="h4" component="h1" sx={{ fontWeight: "bold" }}>
+        Top Up User Credits
+      </Typography>
 
-      <div className="space-y-2">
+      <Stack spacing={2}>
         <Combobox
           list={userOptions}
           label="user"
           text="Select a User"
           onSelect={(selected) => setSelectedUser(selected)}
         />
-      </div>
+      </Stack>
 
-      <div className="space-y-2">
-        <Label>Amount</Label>
-        <Input
-          type="number"
-          min="1"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </div>
+      <TextField
+        label="Amount"
+        type="number"
+        inputProps={{ min: 1 }}
+        value={amount}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
+        fullWidth
+      />
 
-      <Button onClick={handleTopup} disabled={!selectedUser || !amount}>
+      <Button
+        variant="contained"
+        onClick={handleTopup}
+        disabled={!selectedUser || !amount}
+        sx={{ alignSelf: "flex-start" }}
+      >
         Top Up
       </Button>
-    </div>
+    </Box>
   );
 };
 

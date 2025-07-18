@@ -1,65 +1,191 @@
 "use client"
 
 import * as React from "react"
-import * as TabsPrimitive from "@radix-ui/react-tabs"
+import { Tabs as MuiTabs, Tab as MuiTab, Box } from "@mui/material"
 
-import { cn } from "@/lib/utils"
+// Context for managing tab state
+interface TabsContextValue {
+  value: string
+  onValueChange: (value: string) => void
+}
+
+const TabsContext = React.createContext<TabsContextValue | undefined>(undefined)
+
+function useTabsContext() {
+  const context = React.useContext(TabsContext)
+  if (!context) {
+    throw new Error("Tabs components must be used within a Tabs component")
+  }
+  return context
+}
+
+interface TabsProps {
+  defaultValue?: string
+  value?: string
+  onValueChange?: (value: string) => void
+  orientation?: "horizontal" | "vertical"
+  children: React.ReactNode
+}
 
 function Tabs({
-  className,
+  defaultValue,
+  value: controlledValue,
+  onValueChange,
+  orientation = "horizontal",
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
+}: TabsProps) {
+  const [internalValue, setInternalValue] = React.useState(defaultValue || "")
+  
+  const value = controlledValue !== undefined ? controlledValue : internalValue
+  const setValue = React.useCallback((newValue: string) => {
+    if (controlledValue === undefined) {
+      setInternalValue(newValue)
+    }
+    onValueChange?.(newValue)
+  }, [controlledValue, onValueChange])
+
+  const contextValue = React.useMemo(() => ({
+    value,
+    onValueChange: setValue
+  }), [value, setValue])
+
   return (
-    <TabsPrimitive.Root
-      data-slot="tabs"
-      className={cn("flex flex-col gap-2", className)}
-      {...props}
-    />
+    <TabsContext.Provider value={contextValue}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: orientation === "vertical" ? "row" : "column",
+          gap: 2
+        }}
+        {...props}
+      >
+        {children}
+      </Box>
+    </TabsContext.Provider>
   )
+}
+
+interface TabsListProps {
+  children: React.ReactNode
+  orientation?: "horizontal" | "vertical"
 }
 
 function TabsList({
-  className,
+  children,
+  orientation = "horizontal",
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List>) {
+}: TabsListProps) {
+  const { value, onValueChange } = useTabsContext()
+
   return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      className={cn(
-        "bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]",
-        className
-      )}
+    <MuiTabs
+      value={value}
+      onChange={(_, newValue) => onValueChange(newValue)}
+      orientation={orientation}
+      sx={{
+        backgroundColor: "action.hover",
+        borderRadius: 2,
+        padding: 0.375,
+        minHeight: 36,
+        "& .MuiTabs-indicator": {
+          display: "none"
+        },
+        "& .MuiTabs-flexContainer": {
+          gap: 0.25
+        }
+      }}
       {...props}
-    />
+    >
+      {children}
+    </MuiTabs>
   )
+}
+
+interface TabsTriggerProps {
+  value: string
+  children: React.ReactNode
+  disabled?: boolean
 }
 
 function TabsTrigger({
-  className,
+  value,
+  children,
+  disabled,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+}: TabsTriggerProps) {
   return (
-    <TabsPrimitive.Trigger
-      data-slot="tabs-trigger"
-      className={cn(
-        "data-[state=active]:bg-background dark:data-[state=active]:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 text-foreground dark:text-muted-foreground inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
+    <MuiTab
+      value={value}
+      label={children}
+      disabled={disabled}
+      sx={{
+        minHeight: "calc(100% - 2px)",
+        borderRadius: 1.5,
+        border: "1px solid transparent",
+        paddingX: 2,
+        paddingY: 1,
+        fontSize: "0.875rem",
+        fontWeight: 500,
+        textTransform: "none",
+        whiteSpace: "nowrap",
+        transition: "all 0.2s ease-in-out",
+        color: "text.primary",
+        "&.Mui-selected": {
+          backgroundColor: "background.paper",
+          color: "text.primary",
+          boxShadow: 1
+        },
+        "&:hover:not(.Mui-selected)": {
+          backgroundColor: "action.hover"
+        },
+        "&.Mui-disabled": {
+          opacity: 0.5,
+          pointerEvents: "none"
+        },
+        "& .MuiTab-wrapper": {
+          flexDirection: "row",
+          gap: 1.5
+        }
+      }}
       {...props}
     />
   )
 }
 
+interface TabsContentProps {
+  value: string
+  children: React.ReactNode
+  forceMount?: boolean
+}
+
 function TabsContent({
-  className,
+  value: contentValue,
+  children,
+  forceMount = false,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Content>) {
+}: TabsContentProps) {
+  const { value: activeValue } = useTabsContext()
+  const isActive = activeValue === contentValue
+
+  if (!isActive && !forceMount) {
+    return null
+  }
+
   return (
-    <TabsPrimitive.Content
-      data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
+    <Box
+      role="tabpanel"
+      hidden={!isActive}
+      sx={{
+        flex: 1,
+        outline: "none",
+        ...(isActive && { display: "block" }),
+        ...(!isActive && forceMount && { display: "none" })
+      }}
       {...props}
-    />
+    >
+      {children}
+    </Box>
   )
 }
 

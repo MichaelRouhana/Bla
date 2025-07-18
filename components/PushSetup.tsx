@@ -1,6 +1,7 @@
 "use client";
 import { useSession } from "next-auth/react";
 import { useEffect } from "react";
+import { toast } from "@/components/ui/sonner";
 
 const VAPID_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!;
 
@@ -15,7 +16,7 @@ export default function PushSetup() {
       try {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
-          console.warn("Notification permission denied");
+          toast.warning("Notification permission denied. You won't receive push notifications.");
           return;
         }
 
@@ -37,9 +38,10 @@ export default function PushSetup() {
           throw new Error("Failed to store push subscription");
         }
 
-        console.log("Push subscribed:", subscription);
+        toast.success("Push notifications enabled successfully!");
       } catch (err) {
         console.error("Push subscription error:", err);
+        toast.error("Failed to enable push notifications. Please try again.");
       }
     };
 

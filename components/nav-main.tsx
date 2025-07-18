@@ -1,6 +1,7 @@
 "use client";
 
 import { type Icon } from "@tabler/icons-react";
+import { ListItemIcon } from "@mui/material";
 
 import {
   SidebarGroup,
@@ -8,8 +9,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar";
+import { useDrawer } from "@/context/DrawerContext";
 import { usePathname, useRouter } from "next/navigation";
 
 export function NavMain({
@@ -23,13 +24,10 @@ export function NavMain({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useDrawer();
   return (
     <SidebarGroup>
-      <SidebarGroupContent className="flex flex-col gap-2">
-        <SidebarMenu>
-          <SidebarMenuItem className="flex items-center gap-2"></SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => {
             const isActive = pathname === item.url;
@@ -38,17 +36,17 @@ export function NavMain({
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
                   tooltip={item.title}
+                  isActive={isActive}
                   onClick={() => {
                     if (isMobile) setOpenMobile(false);
                     router.push(item.url);
                   }}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-md transition-colors ${
-                    isActive
-                      ? "bg-[var(--sidebar-accent)] text-[var(--primary)]"
-                      : "hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-accent-foreground)]"
-                  }`}
                 >
-                  {item.icon && <item.icon />}
+                  {item.icon && (
+                    <ListItemIcon>
+                      <item.icon size={20} />
+                    </ListItemIcon>
+                  )}
                   <span>{item.title}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>

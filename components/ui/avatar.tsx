@@ -1,53 +1,89 @@
 "use client"
 
 import * as React from "react"
-import * as AvatarPrimitive from "@radix-ui/react-avatar"
+import { Avatar as MuiAvatar } from "@mui/material"
 
-import { cn } from "@/lib/utils"
+interface AvatarContextType {
+  src?: string
+  alt?: string
+  fallback?: React.ReactNode
+}
+
+const AvatarContext = React.createContext<{
+  value: AvatarContextType
+  setValue: (value: Partial<AvatarContextType>) => void
+} | null>(null)
 
 function Avatar({
   className,
+  children,
+  sx,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Root>) {
+}: React.ComponentProps<typeof MuiAvatar> & { className?: string }) {
+  const [avatarData, setAvatarData] = React.useState<AvatarContextType>({})
+  
+  const setValue = React.useCallback((value: Partial<AvatarContextType>) => {
+    setAvatarData(prev => ({ ...prev, ...value }))
+  }, [])
+
+  // Convert size-8 (32px) and other Tailwind classes to MUI sx
+  const sxStyles = {
+    width: 32,
+    height: 32,
+    flexShrink: 0,
+    position: "relative",
+    display: "flex",
+    overflow: "hidden",
+    borderRadius: "50%",
+    ...(sx as object),
+  }
+
   return (
-    <AvatarPrimitive.Root
-      data-slot="avatar"
-      className={cn(
-        "relative flex size-8 shrink-0 overflow-hidden rounded-full",
-        className
-      )}
-      {...props}
-    />
+    <AvatarContext.Provider value={{ value: avatarData, setValue }}>
+      {children}
+      <MuiAvatar
+        src={avatarData.src}
+        alt={avatarData.alt}
+        sx={sxStyles}
+        {...props}
+      >
+        {avatarData.fallback}
+      </MuiAvatar>
+    </AvatarContext.Provider>
   )
 }
 
 function AvatarImage({
   className,
+  src,
+  alt,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Image>) {
-  return (
-    <AvatarPrimitive.Image
-      data-slot="avatar-image"
-      className={cn("aspect-square size-full", className)}
-      {...props}
-    />
-  )
+}: { className?: string; src?: string; alt?: string }) {
+  const context = React.useContext(AvatarContext)
+  
+  React.useEffect(() => {
+    if (context) {
+      context.setValue({ src, alt })
+    }
+  }, [src, alt, context])
+
+  return null // This component doesn't render anything itself
 }
 
 function AvatarFallback({
   className,
+  children,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
-  return (
-    <AvatarPrimitive.Fallback
-      data-slot="avatar-fallback"
-      className={cn(
-        "bg-muted flex size-full items-center justify-center rounded-full",
-        className
-      )}
-      {...props}
-    />
-  )
+}: { className?: string; children?: React.ReactNode }) {
+  const context = React.useContext(AvatarContext)
+  
+  React.useEffect(() => {
+    if (context) {
+      context.setValue({ fallback: children })
+    }
+  }, [children, context])
+
+  return null // This component doesn't render anything itself
 }
 
 export { Avatar, AvatarImage, AvatarFallback }

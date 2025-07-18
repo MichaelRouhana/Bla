@@ -1,20 +1,18 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { useEffect } from "react";
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  Link,
+  Stack,
+} from "@mui/material";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 type AuthInputs = {
   username?: string;
@@ -23,10 +21,9 @@ type AuthInputs = {
 };
 
 export function LoginForm({
-  className,
   ...props
 }: React.ComponentProps<"div">) {
-  const { status } = useSession();
+  const { status, update } = useSession();
   const router = useRouter();
   const {
     register,
@@ -35,12 +32,18 @@ export function LoginForm({
   } = useForm<AuthInputs>();
 
   const onSubmit = async (data: AuthInputs) => {
-    signIn("credentials", {
+    const response = await signIn("credentials", {
       ...data,
       redirect: false,
-    }).then((response) => {
-      if (response?.ok && !response.error) router.push("/scans");
     });
+    
+    if (response?.ok && !response.error) {
+      // Force session update first
+      await update();
+      
+      // Force a complete page reload to ensure session synchronization
+      window.location.href = "/scans";
+    }
   };
 
   useEffect(() => {
@@ -48,72 +51,68 @@ export function LoginForm({
   }, [router, status]);
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-6 w-1/4 mx-auto justify-center h-screen",
-        className
-      )}
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 3,
+        width: '25%',
+        mx: 'auto',
+        justifyContent: 'center',
+        height: '100vh',
+      }}
       {...props}
     >
-      <Card>
+      <Card sx={{ backgroundColor: '#1c1917' }}>
         <CardHeader>
           <CardTitle>Login to your account</CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account
-          </CardDescription>
+          <CardDescription>Enter your email below to login to your account</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-3">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  {...register("email", { required: "Email is required." })}
-                />
-              </div>
-              <div className="grid gap-3">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <a
+          <Box component="form" onSubmit={handleSubmit(onSubmit)}>
+            <Stack spacing={3}>
+              <TextField
+                id="email"
+                label="Email"
+                type="email"
+                placeholder="m@example.com"
+                fullWidth
+                {...register("email", { required: "Email is required." })}
+              />
+              <Box>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+                  <Link
                     href="#"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
+                    variant="body2"
+                    sx={{ textDecoration: 'underline' }}
                   >
                     Forgot your password?
-                  </a>
-                </div>
-                <Input
+                  </Link>
+                </Box>
+                <TextField
                   id="password"
+                  label="Password"
                   type="password"
+                  fullWidth
                   {...register("password", {
                     required: "Password is required.",
                   })}
                 />
-              </div>
-              <div className="flex flex-col gap-3">
+              </Box>
+              <Stack spacing={2}>
                 <Button
                   type="submit"
-                  className="w-full"
+                  variant="contained"
+                  fullWidth
                   disabled={isSubmitting}
                 >
                   Login
                 </Button>
-                {/*<Button variant="outline" className="w-full">
-                  Login with Google
-                </Button>*/}
-              </div>
-            </div>
-            {/*<div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{" "}
-              <a href="#" className="underline underline-offset-4">
-                Sign up
-              </a>
-            </div>*/}
-          </form>
+              </Stack>
+            </Stack>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

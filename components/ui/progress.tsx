@@ -1,30 +1,32 @@
 "use client"
 
 import * as React from "react"
-import * as ProgressPrimitive from "@radix-ui/react-progress"
-
-import { cn } from "@/lib/utils"
+import { LinearProgress } from "@mui/material"
+import { alpha } from "@mui/material/styles"
 
 function Progress({
   className,
   value,
   ...props
-}: React.ComponentProps<typeof ProgressPrimitive.Root>) {
+}: {
+  className?: string;
+  value?: number;
+} & Omit<React.ComponentProps<typeof LinearProgress>, 'variant'>) {
   return (
-    <ProgressPrimitive.Root
-      data-slot="progress"
-      className={cn(
-        "bg-primary/20 relative h-2 w-full overflow-hidden rounded-full",
-        className
-      )}
+    <LinearProgress
+      variant="determinate"
+      value={value || 0}
+      sx={{
+        height: 8, // h-2 equivalent (0.5rem = 8px)
+        borderRadius: 9999, // rounded-full
+        width: "100%", // w-full
+        backgroundColor: (theme) => alpha(theme.palette.primary.main, 0.2), // bg-primary/20
+        "& .MuiLinearProgress-bar": {
+          backgroundColor: (theme) => theme.palette.primary.main, // bg-primary
+        },
+      }}
       {...props}
-    >
-      <ProgressPrimitive.Indicator
-        data-slot="progress-indicator"
-        className="bg-primary h-full w-full flex-1 transition-all"
-        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
-      />
-    </ProgressPrimitive.Root>
+    />
   )
 }
 

@@ -1,25 +1,27 @@
 "use client"
 
 import * as React from "react"
-import * as SeparatorPrimitive from "@radix-ui/react-separator"
+import { Divider } from "@mui/material"
 
-import { cn } from "@/lib/utils"
+interface SeparatorProps {
+  className?: string
+  orientation?: "horizontal" | "vertical"
+  decorative?: boolean
+  [key: string]: any
+}
 
 function Separator({
   className,
   orientation = "horizontal",
   decorative = true,
   ...props
-}: React.ComponentProps<typeof SeparatorPrimitive.Root>) {
+}: SeparatorProps) {
   return (
-    <SeparatorPrimitive.Root
-      data-slot="separator-root"
-      decorative={decorative}
+    <Divider
       orientation={orientation}
-      className={cn(
-        "bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
-        className
-      )}
+      className={className}
+      role={decorative ? "presentation" : undefined}
+      aria-hidden={decorative}
       {...props}
     />
   )

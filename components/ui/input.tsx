@@ -1,21 +1,132 @@
 import * as React from "react"
+import { TextField, TextFieldProps } from "@mui/material"
+import { styled } from "@mui/material/styles"
 
-import { cn } from "@/lib/utils"
+// Create a styled TextField that matches the original styling
+const StyledTextField = styled(TextField)(({ theme }) => ({
+  '& .MuiOutlinedInput-root': {
+    minHeight: '36px', // h-9 equivalent
+    fontSize: '0.875rem', // text-sm
+    backgroundColor: 'transparent',
+    '& fieldset': {
+      borderRadius: '6px', // rounded-md
+    },
+    '&:hover fieldset': {
+      borderColor: theme.palette.primary.main,
+    },
+    '&.Mui-focused fieldset': {
+      borderColor: theme.palette.primary.main,
+      borderWidth: '1px',
+    },
+    '&.Mui-disabled': {
+      opacity: 0.5,
+      cursor: 'not-allowed',
+    },
+  },
+  '& .MuiInputBase-input': {
+    padding: '8px 12px', // px-3 py-1 equivalent
+    '&::placeholder': {
+      color: theme.palette.text.secondary,
+      opacity: 1,
+    },
+  },
+}))
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
-        "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
-        className
-      )}
-      {...props}
-    />
-  )
+// File input styled component
+const StyledFileInput = styled('input')(({ theme }) => ({
+  display: 'block',
+  width: '100%',
+  padding: '8px 12px',
+  fontSize: '0.875rem',
+  border: `1px solid ${theme.palette.divider}`,
+  borderRadius: '6px',
+  backgroundColor: 'transparent',
+  color: theme.palette.text.primary,
+  '&:focus': {
+    outline: 'none',
+    borderColor: theme.palette.primary.main,
+  },
+  '&:disabled': {
+    opacity: 0.5,
+    cursor: 'not-allowed',
+  },
+}))
+
+interface InputProps extends Omit<React.ComponentProps<"input">, 'size'> {
+  className?: string
 }
+
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, type = "text", ...props }, ref) => {
+    // For file inputs, use native input since MUI doesn't handle file inputs well
+    if (type === "file") {
+      return (
+        <StyledFileInput
+          ref={ref}
+          type="file"
+          className={className}
+          {...props}
+        />
+      )
+    }
+
+    // Map native input props to MUI TextField props
+    const {
+      value,
+      onChange,
+      placeholder,
+      disabled,
+      id,
+      name,
+      autoComplete,
+      autoFocus,
+      defaultValue,
+      min,
+      max,
+      step,
+      accept,
+      multiple,
+      required,
+      pattern,
+      minLength,
+      maxLength,
+      ...otherProps
+    } = props
+
+    const textFieldProps: TextFieldProps = {
+      type,
+      variant: "outlined",
+      size: "small",
+      fullWidth: true,
+      className,
+      inputRef: ref,
+      value,
+      onChange,
+      placeholder,
+      disabled,
+      id,
+      name,
+      autoComplete,
+      autoFocus,
+      defaultValue,
+      required,
+      inputProps: {
+        min,
+        max,
+        step,
+        accept,
+        multiple,
+        pattern,
+        minLength,
+        maxLength,
+        ...otherProps,
+      },
+    }
+
+    return <StyledTextField {...textFieldProps} />
+  }
+)
+
+Input.displayName = "Input"
 
 export { Input }

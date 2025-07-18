@@ -1,105 +1,173 @@
 "use client";
 
 import * as React from "react";
+import {
+  Table as MuiTable,
+  TableHead as MuiTableHead,
+  TableBody as MuiTableBody,
+  TableFooter as MuiTableFooter,
+  TableRow as MuiTableRow,
+  TableCell as MuiTableCell,
+  TableContainer,
+  Paper,
+} from "@mui/material";
 
-import { cn } from "@/lib/utils";
-
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({ sx, ...props }: React.ComponentProps<typeof MuiTable> & { sx?: object }) {
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+    <TableContainer
+      component={Paper}
+      sx={{
+        position: 'relative',
+        width: '100%',
+        overflowX: 'auto',
+        ...sx
+      }}
     >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm text-center", className)}
+      <MuiTable
+        sx={{
+          width: '100%',
+          captionSide: 'bottom',
+          fontSize: '0.875rem',
+          textAlign: 'center',
+        }}
         {...props}
       />
-    </div>
+    </TableContainer>
   );
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+function TableHeader({ sx, ...props }: React.ComponentProps<typeof MuiTableHead> & { sx?: object }) {
   return (
-    <thead
-      data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+    <MuiTableHead
+      sx={{
+        '& tr': {
+          borderBottom: '1px solid',
+          borderBottomColor: 'divider',
+        },
+        ...sx
+      }}
       {...props}
     />
   );
 }
 
-function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+function TableBody({ sx, ...props }: React.ComponentProps<typeof MuiTableBody> & { sx?: object }) {
   return (
-    <tbody
-      data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-b border-l", className)}
+    <MuiTableBody
+      sx={{
+        '& tr:last-child': {
+          borderBottom: '1px solid',
+          borderBottomColor: 'divider',
+        },
+        borderLeft: '1px solid',
+        borderLeftColor: 'divider',
+        ...sx
+      }}
       {...props}
     />
   );
 }
 
-function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
+function TableFooter({ sx, ...props }: React.ComponentProps<typeof MuiTableFooter> & { sx?: object }) {
   return (
-    <tfoot
-      data-slot="table-footer"
-      className={cn(
-        "bg-muted/50 border-t font-medium [&>tr]:last:border-b-0",
-        className
-      )}
+    <MuiTableFooter
+      sx={{
+        backgroundColor: 'action.hover',
+        borderTop: '1px solid',
+        borderTopColor: 'divider',
+        fontWeight: 'medium',
+        '& > tr:last-child': {
+          borderBottom: 0,
+        },
+        ...sx
+      }}
       {...props}
     />
   );
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+function TableRow({ sx, ...props }: React.ComponentProps<typeof MuiTableRow> & { sx?: object }) {
   return (
-    <tr
-      data-slot="table-row"
-      className={cn(
-        "hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors",
-        className
-      )}
+    <MuiTableRow
+      sx={{
+        '&:hover': {
+          backgroundColor: 'action.hover',
+        },
+        '&[data-state="selected"]': {
+          backgroundColor: 'action.selected',
+        },
+        borderBottom: '1px solid',
+        borderBottomColor: 'divider',
+        transition: 'background-color 0.2s',
+        ...sx
+      }}
       {...props}
     />
   );
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+function TableHead({ sx, ...props }: React.ComponentProps<typeof MuiTableCell> & { sx?: object }) {
   return (
-    <th
-      data-slot="table-head"
-      className={cn(
-        "text-primary h-10 px-2 align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px] text-center border-b-2",
-        className
-      )}
+    <MuiTableCell
+      component="th"
+      sx={{
+        color: 'primary.main',
+        height: '2.5rem',
+        px: 1,
+        verticalAlign: 'middle',
+        fontWeight: 'medium',
+        whiteSpace: 'nowrap',
+        '&:has([role="checkbox"])': {
+          pr: 0,
+        },
+        '& [role="checkbox"]': {
+          transform: 'translateY(2px)',
+        },
+        textAlign: 'center',
+        borderBottom: '2px solid',
+        borderBottomColor: 'divider',
+        ...sx
+      }}
       {...props}
     />
   );
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({ sx, ...props }: React.ComponentProps<typeof MuiTableCell> & { sx?: object }) {
   return (
-    <td
-      data-slot="table-cell"
-      className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px] border-r-2",
-        className
-      )}
-      style={{textAlign:"left"}}
+    <MuiTableCell
+      sx={{
+        p: 1,
+        verticalAlign: 'middle',
+        whiteSpace: 'nowrap',
+        '&:has([role="checkbox"])': {
+          pr: 0,
+        },
+        '& [role="checkbox"]': {
+          transform: 'translateY(2px)',
+        },
+        borderRight: '2px solid',
+        borderRightColor: 'divider',
+        textAlign: 'left',
+        ...sx
+      }}
       {...props}
     />
   );
 }
 
 function TableCaption({
-  className,
+  sx,
   ...props
-}: React.ComponentProps<"caption">) {
+}: React.ComponentProps<"caption"> & { sx?: object }) {
   return (
     <caption
-      data-slot="table-caption"
-      className={cn("text-muted-foreground mt-4 text-sm", className)}
+      style={{
+        color: 'text.secondary',
+        marginTop: '1rem',
+        fontSize: '0.875rem',
+        ...sx
+      }}
       {...props}
     />
   );

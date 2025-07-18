@@ -1,21 +1,30 @@
 "use client"
 
 import * as React from "react"
-import * as LabelPrimitive from "@radix-ui/react-label"
-
-import { cn } from "@/lib/utils"
+import { FormLabel } from "@mui/material"
 
 function Label({
   className,
+  sx,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+}: React.ComponentProps<typeof FormLabel>) {
   return (
-    <LabelPrimitive.Root
-      data-slot="label"
-      className={cn(
-        "flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
-        className
-      )}
+    <FormLabel
+      className={className}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        fontSize: '0.875rem',
+        lineHeight: 1,
+        fontWeight: 500,
+        userSelect: 'none',
+        '&.Mui-disabled': {
+          pointerEvents: 'none',
+          opacity: 0.5,
+        },
+        ...sx,
+      }}
       {...props}
     />
   )

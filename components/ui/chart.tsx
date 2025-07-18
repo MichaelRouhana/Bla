@@ -2,8 +2,7 @@
 
 import * as React from "react"
 import * as RechartsPrimitive from "recharts"
-
-import { cn } from "@/lib/utils"
+import { Box, Typography, type BoxProps } from "@mui/material"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const
@@ -39,8 +38,9 @@ function ChartContainer({
   className,
   children,
   config,
+  sx,
   ...props
-}: React.ComponentProps<"div"> & {
+}: Omit<BoxProps, 'children'> & {
   config: ChartConfig
   children: React.ComponentProps<
     typeof RechartsPrimitive.ResponsiveContainer
@@ -51,20 +51,62 @@ function ChartContainer({
 
   return (
     <ChartContext.Provider value={{ config }}>
-      <div
+      <Box
         data-slot="chart"
         data-chart={chartId}
-        className={cn(
-          "[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border flex aspect-video justify-center text-xs [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
-          className
-        )}
+        className={className}
+        sx={{
+          display: 'flex',
+          aspectRatio: '16/9',
+          justifyContent: 'center',
+          fontSize: '0.75rem',
+          // Recharts-specific styling
+          '& .recharts-cartesian-axis-tick text': {
+            fill: 'text.secondary',
+          },
+          '& .recharts-cartesian-grid line[stroke="#ccc"]': {
+            stroke: 'divider',
+            strokeOpacity: 0.5,
+          },
+          '& .recharts-curve.recharts-tooltip-cursor': {
+            stroke: 'divider',
+          },
+          '& .recharts-polar-grid [stroke="#ccc"]': {
+            stroke: 'divider',
+          },
+          '& .recharts-radial-bar-background-sector': {
+            fill: 'action.hover',
+          },
+          '& .recharts-rectangle.recharts-tooltip-cursor': {
+            fill: 'action.hover',
+          },
+          '& .recharts-reference-line [stroke="#ccc"]': {
+            stroke: 'divider',
+          },
+          '& .recharts-dot[stroke="#fff"]': {
+            stroke: 'transparent',
+          },
+          '& .recharts-layer': {
+            outline: 'none',
+          },
+          '& .recharts-sector': {
+            outline: 'none',
+          },
+          '& .recharts-sector[stroke="#fff"]': {
+            stroke: 'transparent',
+          },
+          '& .recharts-surface': {
+            outline: 'none',
+          },
+          ...sx,
+        }}
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
         <RechartsPrimitive.ResponsiveContainer>
           {children}
         </RechartsPrimitive.ResponsiveContainer>
-      </div>
+      </Box>
     </ChartContext.Provider>
   )
 }
@@ -143,9 +185,15 @@ function ChartTooltipContent({
 
     if (labelFormatter) {
       return (
-        <div className={cn("font-medium", labelClassName)}>
+        <Typography 
+          variant="body2" 
+          sx={{ 
+            fontWeight: 500,
+            ...labelClassName && { className: labelClassName }
+          }}
+        >
           {labelFormatter(value, payload)}
-        </div>
+        </Typography>
       )
     }
 
@@ -153,7 +201,17 @@ function ChartTooltipContent({
       return null
     }
 
-    return <div className={cn("font-medium", labelClassName)}>{value}</div>
+    return (
+      <Typography 
+        variant="body2" 
+        sx={{ 
+          fontWeight: 500,
+          ...labelClassName && { className: labelClassName }
+        }}
+      >
+        {value}
+      </Typography>
+    )
   }, [
     label,
     labelFormatter,
@@ -171,26 +229,46 @@ function ChartTooltipContent({
   const nestLabel = payload.length === 1 && indicator !== "dot"
 
   return (
-    <div
-      className={cn(
-        "border-border/50 bg-background grid min-w-[8rem] items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl",
-        className
-      )}
+    <Box
+      className={className}
+      sx={{
+        border: 1,
+        borderColor: 'divider',
+        borderOpacity: 0.5,
+        bgcolor: 'background.paper',
+        display: 'grid',
+        minWidth: '8rem',
+        alignItems: 'start',
+        gap: 1.5,
+        borderRadius: 2,
+        px: 2.5,
+        py: 1.5,
+        fontSize: '0.75rem',
+        boxShadow: 3,
+      }}
     >
       {!nestLabel ? tooltipLabel : null}
-      <div className="grid gap-1.5">
+      <Box sx={{ display: 'grid', gap: 1.5 }}>
         {payload.map((item, index) => {
           const key = `${nameKey || item.name || item.dataKey || "value"}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
           const indicatorColor = color || item.payload.fill || item.color
 
           return (
-            <div
+            <Box
               key={item.dataKey}
-              className={cn(
-                "[&>svg]:text-muted-foreground flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5",
-                indicator === "dot" && "items-center"
-              )}
+              sx={{
+                display: 'flex',
+                width: '100%',
+                flexWrap: 'wrap',
+                alignItems: indicator === "dot" ? 'center' : 'stretch',
+                gap: 2,
+                '& > svg': {
+                  color: 'text.secondary',
+                  height: '10px',
+                  width: '10px',
+                },
+              }}
             >
               {formatter && item?.value !== undefined && item.name ? (
                 formatter(item.value, item.name, item, index, item.payload)
@@ -200,51 +278,74 @@ function ChartTooltipContent({
                     <itemConfig.icon />
                   ) : (
                     !hideIndicator && (
-                      <div
-                        className={cn(
-                          "shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)",
-                          {
-                            "h-2.5 w-2.5": indicator === "dot",
-                            "w-1": indicator === "line",
-                            "w-0 border-[1.5px] border-dashed bg-transparent":
-                              indicator === "dashed",
-                            "my-0.5": nestLabel && indicator === "dashed",
-                          }
-                        )}
-                        style={
-                          {
-                            "--color-bg": indicatorColor,
-                            "--color-border": indicatorColor,
-                          } as React.CSSProperties
-                        }
+                      <Box
+                        sx={{
+                          flexShrink: 0,
+                          borderRadius: '2px',
+                          border: 1,
+                          borderColor: indicatorColor,
+                          bgcolor: indicatorColor,
+                          ...(indicator === "dot" && {
+                            height: '10px',
+                            width: '10px',
+                          }),
+                          ...(indicator === "line" && {
+                            width: '4px',
+                          }),
+                          ...(indicator === "dashed" && {
+                            width: 0,
+                            borderWidth: '1.5px',
+                            borderStyle: 'dashed',
+                            bgcolor: 'transparent',
+                            ...(nestLabel && { my: 0.5 }),
+                          }),
+                        }}
+                        style={{
+                          '--color-bg': indicatorColor,
+                          '--color-border': indicatorColor,
+                        } as React.CSSProperties}
                       />
                     )
                   )}
-                  <div
-                    className={cn(
-                      "flex flex-1 justify-between leading-none",
-                      nestLabel ? "items-end" : "items-center"
-                    )}
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flex: 1,
+                      justifyContent: 'space-between',
+                      lineHeight: 1,
+                      alignItems: nestLabel ? 'end' : 'center',
+                    }}
                   >
-                    <div className="grid gap-1.5">
+                    <Box sx={{ display: 'grid', gap: 1.5 }}>
                       {nestLabel ? tooltipLabel : null}
-                      <span className="text-muted-foreground">
+                      <Typography
+                        variant="body2"
+                        sx={{ color: 'text.secondary' }}
+                      >
                         {itemConfig?.label || item.name}
-                      </span>
-                    </div>
+                      </Typography>
+                    </Box>
                     {item.value && (
-                      <span className="text-foreground font-mono font-medium tabular-nums">
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: 'text.primary',
+                          fontFamily: 'monospace',
+                          fontWeight: 500,
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
                         {item.value.toLocaleString()}
-                      </span>
+                      </Typography>
                     )}
-                  </div>
+                  </Box>
                 </>
               )}
-            </div>
+            </Box>
           )
         })}
-      </div>
-    </div>
+      </Box>
+    </Box>
   )
 }
 
@@ -268,39 +369,54 @@ function ChartLegendContent({
   }
 
   return (
-    <div
-      className={cn(
-        "flex items-center justify-center gap-4",
-        verticalAlign === "top" ? "pb-3" : "pt-3",
-        className
-      )}
+    <Box
+      className={className}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+        ...(verticalAlign === "top" ? { pb: 3 } : { pt: 3 }),
+      }}
     >
       {payload.map((item) => {
         const key = `${nameKey || item.dataKey || "value"}`
         const itemConfig = getPayloadConfigFromPayload(config, item, key)
 
         return (
-          <div
+          <Box
             key={item.value}
-            className={cn(
-              "[&>svg]:text-muted-foreground flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3"
-            )}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+              '& > svg': {
+                color: 'text.secondary',
+                height: '12px',
+                width: '12px',
+              },
+            }}
           >
             {itemConfig?.icon && !hideIcon ? (
               <itemConfig.icon />
             ) : (
-              <div
-                className="h-2 w-2 shrink-0 rounded-[2px]"
-                style={{
-                  backgroundColor: item.color,
+              <Box
+                sx={{
+                  height: '8px',
+                  width: '8px',
+                  flexShrink: 0,
+                  borderRadius: '2px',
+                  bgcolor: item.color,
                 }}
               />
             )}
-            {itemConfig?.label}
-          </div>
+            <Typography variant="body2">
+              {itemConfig?.label}
+            </Typography>
+          </Box>
         )
       })}
-    </div>
+    </Box>
   )
 }
 

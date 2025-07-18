@@ -10,6 +10,7 @@ const nextConfig = {
         pathname: "/v0/b/**",
       },
     ],
+    unoptimized: true,
   },
 };
 

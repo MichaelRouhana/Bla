@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { type Icon } from "@tabler/icons-react";
+import { ListItemIcon } from "@mui/material";
 
 import {
   SidebarGroup,
@@ -9,8 +10,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar";
+import { useDrawer } from "@/context/DrawerContext";
 import { usePathname, useRouter } from "next/navigation";
 
 export function NavSecondary({
@@ -25,7 +26,7 @@ export function NavSecondary({
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useDrawer();
 
   return (
     <SidebarGroup {...props}>
@@ -38,17 +39,17 @@ export function NavSecondary({
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
                   tooltip={item.title}
+                  isActive={isActive}
                   onClick={() => {
                     if (isMobile) setOpenMobile(false);
                     router.push(item.url);
                   }}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-md transition-colors ${
-                    isActive
-                      ? "bg-[var(--sidebar-accent)] text-[var(--primary)]"
-                      : "hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-accent-foreground)]"
-                  }`}
                 >
-                  {item.icon && <item.icon />}
+                  {item.icon && (
+                    <ListItemIcon>
+                      <item.icon size={20} />
+                    </ListItemIcon>
+                  )}
                   <span>{item.title}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>

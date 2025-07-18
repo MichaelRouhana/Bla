@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Box, Container, Divider, Stack, Typography } from "@mui/material";
 import { Sparkles, Info } from "lucide-react";
 
 const updates = [
@@ -37,43 +37,47 @@ const updates = [
 
 export default function GetHelpPage() {
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold mb-6 flex items-center gap-2">
-        <Info className="w-6 h-6 text-primary" />
-        Get Help & Latest Updates (v2.0)
-      </h1>
+    <Container maxWidth="md" sx={{ py: 10, px: 4 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 6 }}>
+        <Info size={24} color="currentColor" style={{ color: 'var(--mui-palette-primary-main)' }} />
+        <Typography variant="h3" component="h1" sx={{ fontWeight: 'bold' }}>
+          Get Help & Latest Updates (v2.0)
+        </Typography>
+      </Box>
 
-      <Separator className="mb-6" />
+      <Divider sx={{ mb: 6 }} />
 
-      <div className="space-y-6">
+      <Stack spacing={6}>
         {updates.map((update, index) => (
           <Card key={index}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-primary">
-                <Sparkles className="w-4 h-4 text-muted-foreground" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, color: 'primary.main' }}>
+                <Sparkles size={16} color="currentColor" style={{ color: 'var(--mui-palette-text-secondary)' }} />
                 {update.title}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground mb-2">
+              <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
                 {update.description}
-              </p>
-              <p className="text-xs text-right text-muted-foreground italic">
+              </Typography>
+              <Typography variant="caption" sx={{ textAlign: 'right', color: 'text.secondary', fontStyle: 'italic', display: 'block' }}>
                 {update.date}
-              </p>
+              </Typography>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Stack>
 
-      <div className="mt-10 text-center">
-        <Separator className="my-6" />
-        <h2 className="text-lg font-semibold mb-2">Need more help?</h2>
-        <p className="text-sm text-muted-foreground mb-4">
+      <Box sx={{ mt: 10, textAlign: 'center' }}>
+        <Divider sx={{ my: 6 }} />
+        <Typography variant="h6" component="h2" sx={{ fontWeight: 600, mb: 2 }}>
+          Need more help?
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 4 }}>
           If you are experiencing issues or have suggestions, feel free to reach
           out to our team.
-        </p>
-      </div>
-    </div>
+        </Typography>
+      </Box>
+    </Container>
   );
 }

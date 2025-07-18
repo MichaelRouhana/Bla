@@ -1,48 +1,91 @@
 import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { cva, type VariantProps } from "class-variance-authority";
+import { Chip, ChipProps } from "@mui/material";
 
-import { cn } from "@/lib/utils";
+type BadgeVariant = "default" | "secondary" | "destructive" | "outline" | "warning";
 
-const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
-  {
-    variants: {
-      variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-        destructive:
-          "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/70",
-        outline:
-          "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        warning:
-          "border-transparent bg-yellow-400 text-yellow-950 [a&]:hover:bg-yellow-500",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-);
+interface BadgeProps extends Omit<ChipProps, 'variant' | 'color' | 'children'> {
+  variant?: BadgeVariant;
+  children?: React.ReactNode;
+}
 
 function Badge({
-  className,
-  variant,
-  asChild = false,
+  variant = "default",
+  children,
+  sx,
   ...props
-}: React.ComponentProps<"span"> &
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : "span";
+}: BadgeProps) {
+  // Extract icon from children if present
+  const childrenArray = React.Children.toArray(children);
+  const iconChild = childrenArray.find(child => 
+    React.isValidElement(child) && 
+    typeof child.type === 'function' && 
+    child.type.name?.includes('Icon')
+  );
+  const textContent = childrenArray.filter(child => child !== iconChild).join('');
+
+  // Map our variants to MUI props
+  const getChipProps = (variant: BadgeVariant) => {
+    switch (variant) {
+      case "default":
+        return {
+          color: "primary" as const,
+          variant: "filled" as const,
+        };
+      case "secondary":
+        return {
+          color: "default" as const,
+          variant: "filled" as const,
+        };
+      case "destructive":
+        return {
+          color: "error" as const,
+          variant: "filled" as const,
+        };
+      case "outline":
+        return {
+          color: "default" as const,
+          variant: "outlined" as const,
+        };
+      case "warning":
+        return {
+          color: "warning" as const,
+          variant: "filled" as const,
+        };
+      default:
+        return {
+          color: "primary" as const,
+          variant: "filled" as const,
+        };
+    }
+  };
+
+  const chipProps = getChipProps(variant);
 
   return (
-    <Comp
-      data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
+    <Chip
+      {...chipProps}
+      icon={iconChild as React.ReactElement}
+      label={textContent}
+      size="small"
+      sx={{
+        height: 'auto',
+        minHeight: '20px',
+        fontSize: '0.75rem',
+        fontWeight: 500,
+        '& .MuiChip-label': {
+          paddingX: 1,
+          paddingY: 0.25,
+        },
+        '& .MuiChip-icon': {
+          fontSize: '0.75rem',
+          marginLeft: 0.5,
+        },
+        ...sx,
+      }}
       {...props}
     />
   );
 }
 
-export { Badge, badgeVariants };
+export { Badge };
+export type { BadgeProps };

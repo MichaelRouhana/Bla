@@ -1,6 +1,7 @@
 "use client";
 
 import { type Icon } from "@tabler/icons-react";
+import { ListItemIcon } from "@mui/material";
 
 import {
   SidebarGroup,
@@ -20,16 +21,19 @@ export function NavDocuments({
   }[];
 }) {
   return (
-    <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+    <SidebarGroup>
       <SidebarGroupLabel>Adon Scans</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => (
           <SidebarMenuItem key={item.name}>
-            <SidebarMenuButton asChild>
-              <a href={item.url}>
-                <item.icon />
-                <span>{item.name}</span>
-              </a>
+            <SidebarMenuButton
+              tooltip={item.name}
+              onClick={() => window.location.href = item.url}
+            >
+              <ListItemIcon>
+                <item.icon size={20} />
+              </ListItemIcon>
+              <span>{item.name}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}

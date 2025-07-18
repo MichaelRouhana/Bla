@@ -1,102 +1,211 @@
 import { IconTrendingDown, IconTrendingUp } from "@tabler/icons-react"
-
+import { 
+  Card, 
+  CardContent, 
+  CardHeader, 
+  Typography, 
+  Box
+} from "@mui/material"
 import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 
 export function SectionCards() {
   return (
-    <div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Total Revenue</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            $1,250.00
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <IconTrendingUp />
-              +12.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Trending up this month <IconTrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">
-            Visitors for the last 6 months
-          </div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>New Customers</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            1,234
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <IconTrendingDown />
-              -20%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Down 20% this period <IconTrendingDown className="size-4" />
-          </div>
-          <div className="text-muted-foreground">
-            Acquisition needs attention
-          </div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Active Accounts</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            45,678
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <IconTrendingUp />
-              +12.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Strong user retention <IconTrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Engagement exceed targets</div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Growth Rate</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            4.5%
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <IconTrendingUp />
-              +4.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Steady performance increase <IconTrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Meets growth projections</div>
-        </CardFooter>
-      </Card>
-    </div>
+    <Box sx={{ px: { xs: 2, lg: 3 } }}>
+      <Box 
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: 'repeat(2, 1fr)',
+            xl: 'repeat(4, 1fr)'
+          },
+          gap: 2
+        }}
+      >
+        <Card 
+          sx={{
+            background: 'linear-gradient(to top, rgba(25, 118, 210, 0.05), rgba(255, 255, 255, 0.8))',
+            boxShadow: 1,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column'
+          }}
+        >
+          <CardHeader sx={{ pb: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              Total Revenue
+            </Typography>
+            <Typography 
+              variant="h4" 
+              component="h3" 
+              sx={{ 
+                fontWeight: 600,
+                fontFeatureSettings: '"tnum"',
+                fontSize: { xs: '1.5rem', sm: '2rem' }
+              }}
+            >
+              $1,250.00
+            </Typography>
+            <Box sx={{ mt: 1 }}>
+              <Badge variant="outline">
+                <IconTrendingUp />
+                +12.5%
+              </Badge>
+            </Box>
+          </CardHeader>
+          <CardContent sx={{ pt: 0, mt: 'auto' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  Trending up this month
+                </Typography>
+                <IconTrendingUp size={16} />
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Visitors for the last 6 months
+              </Typography>
+            </Box>
+          </CardContent>
+        </Card>
+
+        <Card 
+          sx={{
+            background: 'linear-gradient(to top, rgba(25, 118, 210, 0.05), rgba(255, 255, 255, 0.8))',
+            boxShadow: 1,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column'
+          }}
+        >
+          <CardHeader sx={{ pb: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              New Customers
+            </Typography>
+            <Typography 
+              variant="h4" 
+              component="h3" 
+              sx={{ 
+                fontWeight: 600,
+                fontFeatureSettings: '"tnum"',
+                fontSize: { xs: '1.5rem', sm: '2rem' }
+              }}
+            >
+              1,234
+            </Typography>
+            <Box sx={{ mt: 1 }}>
+              <Badge variant="outline">
+                <IconTrendingDown />
+                -20%
+              </Badge>
+            </Box>
+          </CardHeader>
+          <CardContent sx={{ pt: 0, mt: 'auto' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  Down 20% this period
+                </Typography>
+                <IconTrendingDown size={16} />
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Acquisition needs attention
+              </Typography>
+            </Box>
+          </CardContent>
+        </Card>
+
+        <Card 
+          sx={{
+            background: 'linear-gradient(to top, rgba(25, 118, 210, 0.05), rgba(255, 255, 255, 0.8))',
+            boxShadow: 1,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column'
+          }}
+        >
+          <CardHeader sx={{ pb: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              Active Accounts
+            </Typography>
+            <Typography 
+              variant="h4" 
+              component="h3" 
+              sx={{ 
+                fontWeight: 600,
+                fontFeatureSettings: '"tnum"',
+                fontSize: { xs: '1.5rem', sm: '2rem' }
+              }}
+            >
+              45,678
+            </Typography>
+            <Box sx={{ mt: 1 }}>
+              <Badge variant="outline">
+                <IconTrendingUp />
+                +12.5%
+              </Badge>
+            </Box>
+          </CardHeader>
+          <CardContent sx={{ pt: 0, mt: 'auto' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  Strong user retention
+                </Typography>
+                <IconTrendingUp size={16} />
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Engagement exceed targets
+              </Typography>
+            </Box>
+          </CardContent>
+        </Card>
+
+        <Card 
+          sx={{
+            background: 'linear-gradient(to top, rgba(25, 118, 210, 0.05), rgba(255, 255, 255, 0.8))',
+            boxShadow: 1,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column'
+          }}
+        >
+          <CardHeader sx={{ pb: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              Growth Rate
+            </Typography>
+            <Typography 
+              variant="h4" 
+              component="h3" 
+              sx={{ 
+                fontWeight: 600,
+                fontFeatureSettings: '"tnum"',
+                fontSize: { xs: '1.5rem', sm: '2rem' }
+              }}
+            >
+              4.5%
+            </Typography>
+            <Box sx={{ mt: 1 }}>
+              <Badge variant="outline">
+                <IconTrendingUp />
+                +4.5%
+              </Badge>
+            </Box>
+          </CardHeader>
+          <CardContent sx={{ pt: 0, mt: 'auto' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  Steady performance increase
+                </Typography>
+                <IconTrendingUp size={16} />
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                Meets growth projections
+              </Typography>
+            </Box>
+          </CardContent>
+        </Card>
+      </Box>
+    </Box>
   )
 }
