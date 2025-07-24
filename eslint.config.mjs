@@ -11,6 +11,15 @@ const compat = new FlatCompat({
 
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+  {
+    ignores: [
+      "node_modules",
+      "public/sw.js",
+      "next-env.d.ts",
+      ".next",
+      "components/ui/**" // originally present in your config
+    ],
+  },
 ];
 
 export default eslintConfig;

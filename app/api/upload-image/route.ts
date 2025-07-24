@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     // Create uploads directory if it doesn't exist
     try {
       await writeFile(filePath, buffer);
-    } catch (error) {
+    } catch {
       // Try to create directory if it doesn't exist
       const { mkdir } = await import("fs/promises");
       await mkdir(uploadDir, { recursive: true });

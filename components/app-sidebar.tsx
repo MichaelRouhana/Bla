@@ -1,7 +1,6 @@
 "use client"
 
 import React from "react"
-import { useDrawer } from "@/context/DrawerContext"
 import { useSession } from "next-auth/react"
 import { usePathname } from "next/navigation"
 import {
@@ -11,13 +10,11 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Divider,
   Avatar,
   Typography,
   IconButton,
   Menu,
   MenuItem,
-  ListItem,
 } from "@mui/material"
 import {
   Logout as LogoutIcon,
@@ -30,6 +27,7 @@ import {
   IconUsersGroup,
   IconBraces,
   IconLogs,
+  IconChartLine,
   IconSettings,
   IconHelp,
 } from "@tabler/icons-react"
@@ -68,6 +66,12 @@ const data = {
       permissions: ["config:description_add"],
     },
     {
+      title: "Analytics",
+      url: "/analytics",
+      icon: IconChartLine,
+      permissions: [],
+    },
+    {
       title: "Logs",
       url: "/logs",
       icon: IconLogs,
@@ -81,9 +85,8 @@ const data = {
 }
 
 export function AppSidebar() {
-  const { data: session, status } = useSession()
+  const { data: session } = useSession()
   const pathname = usePathname()
-  const { open } = useDrawer()
 
   // Use session data directly instead of copying to global object
   const userPermissions = session?.user.permissions ?? []
@@ -247,19 +250,19 @@ function NavUserMenuContainer({ userName, userEmail, userAvatar }: { userName: s
             <Typography variant="body2" noWrap>
               {userName}
             </Typography>
-          <Typography
-            variant="caption"
-            sx={{
-              color: "#a1a1aa",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              maxWidth:200,
-            }}
-            noWrap
-          >
-            {userEmail}
-          </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "#a1a1aa",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                maxWidth:200,
+              }}
+              noWrap
+            >
+              {userEmail}
+            </Typography>
 
           </Box>
         </Box>
@@ -287,51 +290,6 @@ function NavUserMenuContainer({ userName, userEmail, userAvatar }: { userName: s
             minWidth: 200,
             borderRadius: 2,
             boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
-          },
-        }}
-        anchorOrigin={{ vertical: "top", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "left" }}
-      >
-        <MenuItem>
-          <ListItemIcon>
-            <NotificationsIcon fontSize="small" sx={{ color: "#f2f2f2" }} />
-          </ListItemIcon>
-          Notifications
-        </MenuItem>
-        <MenuItem onClick={() => signOut()}>
-          <ListItemIcon>
-            <LogoutIcon fontSize="small" sx={{ color: "#f2f2f2" }} />
-          </ListItemIcon>
-          Log out
-        </MenuItem>
-      </Menu>
-    </>
-  )
-}
-
-// 🔻 Extracted Menu (so it doesn’t re-render excessively)
-function NavUserMenu() {
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null)
-  const open = Boolean(anchorEl)
-
-  return (
-    <>
-      <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} sx={{ color: "#f2f2f2" }}>
-        <MoreVertIcon fontSize="small" />
-      </IconButton>
-
-      <Menu
-        anchorEl={anchorEl}
-        open={open}
-        onClose={() => setAnchorEl(null)}
-        onClick={() => setAnchorEl(null)}
-        PaperProps={{
-          sx: {
-            bgcolor: "#0c0a09",
-            color: "#f2f2f2",
-            mt: 1,
-            minWidth: 200,
-            borderRadius: 2,
           },
         }}
         anchorOrigin={{ vertical: "top", horizontal: "right" }}

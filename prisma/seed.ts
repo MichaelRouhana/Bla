@@ -9,6 +9,11 @@ const allPermissions = [
   "user:create",
   "user:delete",
   "user:patch",
+  "user:update",
+  "user:view_all",
+  "dashboard:view",
+  "config:description_add",
+  "config:description_delete",
 ];
 
 const superAdminEmails = [
@@ -51,15 +56,19 @@ async function main() {
     });
   }
 
-  // 3. Create USER role and assign scan-only permissions
+  // 3. Create USER role and assign appropriate permissions
   const userRole = await prisma.role.upsert({
     where: { name: "USER" },
     update: {},
     create: { name: "USER" },
   });
 
-  const scanPerms = all.filter((p) => p.name.startsWith("scan:"));
-  for (const perm of scanPerms) {
+  // Users get scan permissions and dashboard view permission
+  const userPermissions = all.filter((p) => 
+    p.name.startsWith("scan:") || p.name === "dashboard:view"
+  );
+  
+  for (const perm of userPermissions) {
     await prisma.rolePermission.upsert({
       where: {
         roleId_permissionId: {
@@ -90,6 +99,9 @@ async function main() {
   }
 
   console.log("Seed completed ✅");
+  console.log(`Created ${allPermissions.length} permissions`);
+  console.log("SUPER_ADMIN role: All permissions");
+  console.log("USER role: Scan permissions + dashboard:view");
 }
 
 main()

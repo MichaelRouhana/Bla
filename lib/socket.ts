@@ -30,7 +30,7 @@ if (socket) {
   let hasConnected = false;
   let hasShownWarning = false;
   
-  socket.on("connect_error", (error) => {
+  socket.on("connect_error", () => {
     if (!hasConnected && !hasShownWarning) {
       console.warn("Socket.IO server not available - Real-time features disabled. This is normal if no backend server is running.");
       hasShownWarning = true;

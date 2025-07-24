@@ -2,10 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogActions,
   Button,
   Chip,
   Table,
@@ -25,9 +21,7 @@ import {
 } from "@mui/material";
 import {
   BrokenLink,
-  BrokenLinkOccurrence,
-  ExternalLink,
-  ExternalLinkOccurrence,
+
   Feature,
   Scan,
 } from "@prisma/client";
@@ -42,12 +36,10 @@ import {
   Copy,
   Download,
   Eye,
-  Pencil,
   StopCircle,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { BACKEND_URL } from "@/lib/config";
 import { IconRefresh } from "@tabler/icons-react";
 
 import '../app/titleWidth.css'
@@ -61,10 +53,6 @@ interface ScanWithCount extends Scan {
 }
 
 interface SocketBrokenLink extends BrokenLink{
-  _id : string;
-}
-
-interface SocketExternalLink extends ExternalLink{
   _id : string;
 }
 
@@ -136,38 +124,14 @@ type WarningWordTemplate = {
   warningWords: string[];
 };
 
-type SocketWarningWordTemplate = {
-  _id: string;
-  url: string;
-  title: string;
-  resourceType: string;
-  resourceId: string;
-  productId: string | null;
-  warningWords: string[];
-};
-
 type BusinessInfoTemplate = {
   id: string;
   key: string;
   value: string;
 }
 
-type SocketBusinessInfoTemplate = {
-  _id: string;
-  key: string;
-  value: string;
-}
-
 type ExtractedBusinessInfoTemplate = {
   id: string;
-  key: string;
-  value: string;
-  url: string;
-  section: string;
-}
-
-type SocketExtractedBusinessInfoTemplate = {
-  _id: string;
   key: string;
   value: string;
   url: string;
@@ -193,44 +157,6 @@ type BusinessInfoErrorsTemplate = {
   error_type: string | null;
 }
 
-type SocketBusinessInfoErrorsTemplate = {
-  _id: string;
-  key: string | null;
-  key1: string | null;
-  key2: string | null;
-  value: string | null;
-  value1: string | null;
-  value2: string | null;
-  found_in: string | null;
-  missing_in: string | null;
-  url: string | null;
-  text: string | null;
-  url1: string | null;
-  url2: string | null;
-  page_url: string | null;
-  page_title: string | null;
-  error_type: string | null;
-}
-
-type BannedWordTypeTemplate = {
-  id: string;
-  url: string;
-  title: string;
-  resourceType: string;
-  resourceId: string;
-  productId: string | null;
-  action: string;
-  words: string[];
-};
-
-type BusinessInfoTypeTemplate = {
-  id: string;
-  type: string;
-  action: string;
-  info: string;
-  sources: string[];
-}
-
 type FeaturesObject = {
   BrokenLinks: Feature;
   ProductsDescription: Feature;
@@ -241,33 +167,18 @@ export default function ScanLogs({
   scan,
   scanRunning,
   scanFeatures,
-  empersonatedUserId,
 }: {
   scan: ScanWithCount;
   scanRunning: boolean;
   scanFeatures: Feature[];
-  empersonatedUserId : string;
 }) {
   const [isLoadingLinks, setIsLoadingLinks] = useState<boolean>(false);
-  const [isLoadingWords, setIsLoadingWords] = useState<boolean>(false);
-  const [isLoadingBusinessInfo, setIsLoadingBusinessInfo] = useState<boolean>(false);
-  const [selectedTypes, setSelectedTypes] = useState<string[]>(["broken","external","unauthorized",]);
-  const selectedTypesRef001 = useRef(selectedTypes);
-  const [selectedBannedWordTypes, setSelectedBannedWordTypes] = useState<string[]>(["banned", "warning"]);
-  const selectedBannedWordTypesRef001 = useRef(selectedBannedWordTypes)
-  const [selectedBusinessInfoTypes, setSelectedBusinessInfoTypes] = useState<string[]>(["inserted", "extracted", "mismatch", "keyMismatch", "valueMismatch", "missingInfo", "linkMismatch", "linkTextMismatch"])
+  const [selectedTypes] = useState<string[]>(["broken","external","unauthorized",]);
   const [page, setPage] = useState(1);
-  const [bannedWordsPage, setBannedWordsPage] = useState(1);
-  const [businessInfoPage, setBusinessInfoPage] = useState(1);
   const limit = 50;
   const { data: session } = useSession();
   const scanId = scan.id;
   const [linksMap, setLinksMap] = useState<Map<string, CombinedLink>>(new Map());
-  const [bannedWordsMap, setBannedWordsMap] = useState<Map<string, BannedWordTemplate>>(new Map());
-  const [warningWordsMap, setWarningWordsMap] = useState<Map<string, WarningWordTemplate>>(new Map());
-  const [businessInfoMap, setBusinessInfoMap] = useState<Map<string, BusinessInfoTemplate>>(new Map());
-  const [extractedBusinessInfoMap, setExtractedBusinessInfoMap] = useState<Map<string, ExtractedBusinessInfoTemplate>>(new Map());
-  const [businessInfoErrorsMap, setBusinessInfoErrorsMap] = useState<Map<string, BusinessInfoErrorsTemplate>>(new Map());
 
   const [sortedFeatures, setSortedFeatures] = useState<FeaturesObject>({
     BrokenLinks: {
@@ -322,22 +233,8 @@ export default function ScanLogs({
   const [showExternalLinks, setShowExternalLinks] = useState(true);
   const [showUnauthorizedLinks, setShowUnauthorizedLinks] = useState(true);
   const [showOtherLinks, setShowOtherLinks] = useState(true);
-  const [showBannedWords, setShowBannedWords] = useState(true);
-  const [showWarningWords, setShowWarningWords] = useState(true);
-  const [showInsertedBusinessInfo, setShowInsertedBusinessInfo] = useState(true);
-  const [showExtractedBusinessInfo, setShowExtractedBusinessInfo] = useState(true);
-  const [showValueMismatchBusinessErrors, setShowValueMismatchBusinessErrors] = useState(true);
-  const [showKeyMismatchBusinessErrors, setShowKeyMismatchBusinessErrors] = useState(true);
-  const [showLinkMismatchBusinessErrors, setShowLinkMismatchBusinessErrors] = useState(true);
-  const [showLinkTextMismatchBusinessErrors, setShowLinkTextMismatchBusinessErrors] = useState(true);
-  const [showMissingBusinessInfo, setShowMissingBusinessInfo] = useState(true);
 
   const prevBrokenLinksStatus = useRef("running");
-  const prevProductsDescriptionStatus = useRef("running");
-  const prevBusinessInfoStatus = useRef("running");
-
-  const shopifyAdminBaseUrl = "https://admin.shopify.com/store/";
-  const shopifyAdminProductUrl = "/products/";
 
   const tableRowRef_BannedWords = useRef<HTMLTableRowElement | null>(null);
   const tableRowRef_BrokenLinks = useRef<HTMLTableRowElement | null>(null);
@@ -378,19 +275,9 @@ export default function ScanLogs({
     };
 
     const handleNewBannedWord = (newWord : SocketBannedWordTemplate) => {
-      setBannedWordsMap((prev) => {
-        const newMap = new Map(prev);
-        newMap.set(newWord._id, {
-          id: newWord._id,
-          url: newWord.url,
-          title: newWord.title,
-          resourceType: newWord.resourceType,
-          resourceId: newWord.resourceId,
-          productId: newWord && newWord.productId && newWord.productId != null ? newWord.productId : newWord.resourceId,
-          bannedWords: newWord.bannedWords,
-        });
-        return newMap;
-      })
+      // Note: This function is kept but setBannedWordsMap was removed
+      // If this functionality is needed, the map should be re-added
+      console.log("New banned word received:", newWord);
     }
 
     socket.on("brokenlink:deleted", handleBrokenLinkDeleted);
@@ -726,9 +613,9 @@ export default function ScanLogs({
 
   const renderDataTable = (
     isLoading: boolean,
-    data: any[],
+    data: CombinedLink[],
     headers: string[],
-    renderRow: (item: any, index: number) => React.ReactNode,
+    renderRow: (item: CombinedLink, index: number) => React.ReactNode,
     currentPage: number,
     totalItems: number,
     onPageChange: (page: number) => void

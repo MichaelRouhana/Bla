@@ -17,7 +17,7 @@ interface LayoutShellProps {
 export function LayoutShell({ children }: LayoutShellProps) {
   const { status } = useSession()
   const pathname = usePathname()
-  const { open, isMobile } = useDrawer()
+  const { open } = useDrawer()
 
   // Always show login page layout for the login route
   const isLoginPage = pathname === "/"

@@ -96,8 +96,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(notification, { status: 201 });
-  } catch {
-    console.error("[NOTIFICATION_POST_ERROR]");
+  } catch (error) {
+    console.error("[NOTIFICATION_POST_ERROR]", error);
     return NextResponse.json(
       { error: "Failed to create notification" },
       { status: 500 }

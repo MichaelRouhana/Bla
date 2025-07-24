@@ -6,6 +6,7 @@ const protectedRoutes = {
   "/config": ["config:description_add"],
   "/logs": ["user:delete"],
   "/topup": ["topup:send"],
+  "/analytics": ["dashboard:view"],
 };
 
 export default withAuth({
@@ -39,5 +40,6 @@ export const config = {
     "/users/:path*",
     "/config/:path*",
     "/logs/:path*",
+    "/analytics/:path*",
   ],
 };

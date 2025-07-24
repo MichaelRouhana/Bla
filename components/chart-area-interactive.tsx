@@ -13,6 +13,7 @@ import {
   FormControl,
   ToggleButton,
   ToggleButtonGroup,
+  SelectChangeEvent,
 } from "@mui/material"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -166,7 +167,7 @@ export function ChartAreaInteractive() {
     }
   }
 
-  const handleSelectChange = (event: any) => {
+  const handleSelectChange = (event: SelectChangeEvent<string>) => {
     setTimeRange(event.target.value)
   }
 

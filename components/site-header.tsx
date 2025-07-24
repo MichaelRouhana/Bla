@@ -7,13 +7,12 @@ import {
   Typography, 
   Popover, 
   IconButton,
-  Badge,
   Avatar,
   FormLabel
 } from "@mui/material"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { signOut, useSession } from "next-auth/react"
-import Image from "next/image"
+
 import { Bell } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, useCallback } from "react"
@@ -27,7 +26,7 @@ interface SocketNotification extends Notification {
   _id: string
 }
 
-export function SiteHeader({ disableBottomBorder = false }: { disableBottomBorder?: boolean }) {
+export function SiteHeader() {
   const { data: session, status } = useSession()
   const pathname = usePathname()
   const [notifications, setNotifications] = useState<Notification[]>([])

@@ -638,8 +638,8 @@ function ScansPage() {
                   </IconButton>
                 </TableCell>
                 <TableCell sx={{ color: "#f2f2f2", bgcolor: "#0c0a09" }}>
-                  <Link href={scan.storeUrl} passHref>
-                    <Typography component="a" noWrap sx={{ color: "#f2f2f2" }}>
+                  <Link href={scan.storeUrl}>
+                    <Typography noWrap sx={{ color: "#f2f2f2", cursor: "pointer", "&:hover": { textDecoration: "underline" } }}>
                       {scan.storeUrl}
                     </Typography>
                   </Link>
@@ -683,7 +683,6 @@ function ScansPage() {
                         (f) => f.scanId === scan.id && f.status === "running"
                       )}
                       scanFeatures={features.filter((f) => f.scanId === scan.id)}
-                      empersonatedUserId={empersonatedUserId}
                     />
                   </TableCell>
                 </TableRow>
