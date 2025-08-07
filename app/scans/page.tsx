@@ -62,7 +62,7 @@ interface ScanWithCount extends Scan {
 const darkTheme = createTheme({
   palette: {
     mode: "dark",
-    background: { default: "#0c0a09", paper: "#0c0a09" },
+    background: { default: "#0c0a09", paper: "#1c1917" },
     text: { primary: "#f2f2f2" },
     primary: { main: "#b2ff94" },
     divider: "rgba(255,255,255,0.12)",
@@ -73,6 +73,8 @@ const darkTheme = createTheme({
         paper: {
           borderRadius: 12,
           minWidth: 512,
+          bgcolor: "#1c1917",
+          color: "#f2f2f2",
         },
       },
     },
@@ -418,9 +420,9 @@ function ScansPage() {
           sx={{
             width: 48,
             height: 48,
-            bgcolor: "#b2ff94",
-            color: "#0c0a09",
-            "&:hover": { bgcolor: "#a8f681" },
+            bgcolor: "var(--primary)",
+            color: "var(--primary-foreground)",
+            "&:hover": { bgcolor: "var(--primary)", opacity: 0.8 },
           }}
         >
           <AddIcon sx={{ fontSize: 28 }} />
@@ -434,11 +436,11 @@ function ScansPage() {
           sx={{
             minWidth: 240,
             "& .MuiOutlinedInput-root": {
-              bgcolor: "#171717",
-              "& fieldset": { borderColor: "#292524" },
-              "&:hover fieldset": { borderColor: "#b2ff94" },
-              "&.Mui-focused fieldset": { borderColor: "#b2ff94" },
-              input: { color: "#f2f2f2" },
+              bgcolor: "var(--input)",
+              "& fieldset": { borderColor: "var(--border)" },
+              "&:hover fieldset": { borderColor: "var(--ring)" },
+              "&.Mui-focused fieldset": { borderColor: "var(--ring)" },
+              input: { color: "var(--foreground)" },
             },
           }}
         />
@@ -446,7 +448,7 @@ function ScansPage() {
 
       {/* NEW SCAN DIALOG */}
       <Dialog open={openDialog} onClose={() => setOpenDialog(false)}>
-        <DialogTitle sx={{ color: "#f2f2f2", px: 2, pt: 1 }}>
+        <DialogTitle sx={{ color: "var(--foreground)", px: 2, pt: 1 }}>
           Start a new scan
           <IconButton
             onClick={() => setOpenDialog(false)}
@@ -454,7 +456,7 @@ function ScansPage() {
               position: "absolute",
               right: 8,
               top: 8,
-              color: "#f2f2f2",
+              color: "var(--foreground)",
             }}
           >
             <CloseIcon />
@@ -472,12 +474,12 @@ function ScansPage() {
             onChange={(e) => setStoreUrl(e.target.value)}
             sx={{
               mb: 2,
-              "& .MuiInputLabel-root": { color: "#f2f2f2" },
+              "& .MuiInputLabel-root": { color: "var(--foreground)" },
               "& .MuiOutlinedInput-root": {
-                "& fieldset": { borderColor: "#b2ff94" },
-                "&:hover fieldset": { borderColor: "#b2ff94" },
-                "&.Mui-focused fieldset": { borderColor: "#b2ff94" },
-                input: { color: "#f2f2f2" },
+                "& fieldset": { borderColor: "var(--ring)" },
+                "&:hover fieldset": { borderColor: "var(--ring)" },
+                "&.Mui-focused fieldset": { borderColor: "var(--ring)" },
+                input: { color: "var(--foreground)" },
               },
             }}
           />
@@ -492,7 +494,7 @@ function ScansPage() {
                 />
               }
               label="All"
-              sx={{ color: "#f2f2f2" }}
+              sx={{ color: "var(--foreground)" }}
             />
             <FormControlLabel
               control={
@@ -503,7 +505,7 @@ function ScansPage() {
                 />
               }
               label="Broken / External Links"
-              sx={{ color: "#f2f2f2" }}
+              sx={{ color: "var(--foreground)" }}
             />
             <FormControlLabel
               control={
@@ -514,7 +516,7 @@ function ScansPage() {
                 />
               }
               label="Pages Text"
-              sx={{ color: "#f2f2f2" }}
+              sx={{ color: "var(--foreground)" }}
             />
             <FormControlLabel
               control={
@@ -525,7 +527,7 @@ function ScansPage() {
                 />
               }
               label="Business Info"
-              sx={{ color: "#f2f2f2" }}
+              sx={{ color: "var(--foreground)" }}
             />
           </FormGroup>
         </DialogContent>
@@ -565,8 +567,8 @@ function ScansPage() {
             p: 4,
           }}
         >
-          <CircularProgress sx={{ color: "#b2ff94" }} />
-          <Typography sx={{ color: "#f2f2f2" }}>
+          <CircularProgress sx={{ color: "var(--primary)" }} />
+          <Typography sx={{ color: "var(--foreground)" }}>
             Restarting scan for {restartingScanId}…
           </Typography>
         </DialogContent>
@@ -574,11 +576,11 @@ function ScansPage() {
 
       {/* TABLE */}
 
-<TableContainer component={Paper} sx={{ bgcolor: "#0c0a09", boxShadow: "none" }}>
-  <Table size="small" sx={{ bgcolor: "#0c0a09" }}>
-    <TableHead sx={{ bgcolor: "#0c0a09" }}>
-      <TableRow sx={{ bgcolor: "#0c0a09" }}>
-        <TableCell sx={{ bgcolor: "#0c0a09", borderColor: "rgba(255,255,255,0.12)" }} />
+<TableContainer component={Paper} sx={{ bgcolor: "var(--background)", boxShadow: "none" }}>
+  <Table size="small" sx={{ bgcolor: "var(--background)" }}>
+    <TableHead sx={{ bgcolor: "var(--background)" }}>
+      <TableRow sx={{ bgcolor: "var(--background)" }}>
+        <TableCell sx={{ bgcolor: "var(--background)", borderColor: "var(--border)" }} />
         {[
           "URL",
           "Scans",
@@ -593,9 +595,9 @@ function ScansPage() {
             key={h}
             align={h === "URL" ? "left" : "center"}
             sx={{
-              color: "#f2f2f2",
-              bgcolor: "#0c0a09",
-              borderColor: "rgba(255,255,255,0.12)",
+              color: "var(--foreground)",
+              bgcolor: "var(--background)",
+              borderColor: "var(--border)",
             }}
           >
             {h}
@@ -605,8 +607,8 @@ function ScansPage() {
     </TableHead>
     <TableBody>
       {filteredScans.length === 0 ? (
-        <TableRow sx={{ bgcolor: "#0c0a09" }}>
-          <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#f2f2f2" }}>
+        <TableRow sx={{ bgcolor: "var(--background)" }}>
+          <TableCell colSpan={9} align="center" sx={{ py: 4, color: "var(--foreground)" }}>
             No scans yet. Click the + button below to start your first scan.
           </TableCell>
         </TableRow>
@@ -619,16 +621,16 @@ function ScansPage() {
                 hover
                 onClick={() => setExpandedScanId(scan.id === expandedScanId ? null : scan.id)}
                 sx={{
-                  bgcolor: "#0c0a09",
+                  bgcolor: "var(--background)",
                   ...(scan.status === "running"
                     ? { animation: "glow 2s ease-in-out infinite" }
                     : {}),
                 }}
               >
-                <TableCell sx={{ bgcolor: "#0c0a09" }}>
+                <TableCell sx={{ bgcolor: "var(--background)" }}>
                   <IconButton
                     size="small"
-                    sx={{ color: "#f2f2f2" }}
+                    sx={{ color: "var(--foreground)" }}
                     onClick={(e) => {
                       e.stopPropagation()
                       setExpandedScanId(scan.id === expandedScanId ? null : scan.id)
@@ -637,46 +639,46 @@ function ScansPage() {
                     {expandedScanId === scan.id ? <ChevronUpIcon /> : <ChevronDownIcon />}
                   </IconButton>
                 </TableCell>
-                <TableCell sx={{ color: "#f2f2f2", bgcolor: "#0c0a09" }}>
+                <TableCell sx={{ color: "var(--foreground)", bgcolor: "var(--background)" }}>
                   <Link href={scan.storeUrl}>
-                    <Typography noWrap sx={{ color: "#f2f2f2", cursor: "pointer", "&:hover": { textDecoration: "underline" } }}>
+                    <Typography noWrap sx={{ color: "var(--foreground)", cursor: "pointer", "&:hover": { textDecoration: "underline" } }}>
                       {scan.storeUrl}
                     </Typography>
                   </Link>
                 </TableCell>
-                <TableCell align="center" sx={{ color: "#f2f2f2", bgcolor: "#0c0a09" }}>
+                <TableCell align="center" sx={{ color: "var(--foreground)", bgcolor: "var(--background)" }}>
                   {scan.scans}
                 </TableCell>
-                <TableCell align="center" sx={{ color: "#f2f2f2", bgcolor: "#0c0a09" }}>
+                <TableCell align="center" sx={{ color: "var(--foreground)", bgcolor: "var(--background)" }}>
                   {scan.totalChecked}
                 </TableCell>
-                <TableCell align="center" sx={{ color: "#f2f2f2", bgcolor: "#0c0a09" }}>
+                <TableCell align="center" sx={{ color: "var(--foreground)", bgcolor: "var(--background)" }}>
                   {scan.pagesFound}
                 </TableCell>
-                <TableCell align="center" sx={{ color: "#f2f2f2", bgcolor: "#0c0a09" }}>
+                <TableCell align="center" sx={{ color: "var(--foreground)", bgcolor: "var(--background)" }}>
                   {scan.productsCount || 0}
                 </TableCell>
-                <TableCell align="center" sx={{ bgcolor: "#0c0a09" }}>
+                <TableCell align="center" sx={{ bgcolor: "var(--background)" }}>
                   {scan.scans <= 0 ? (
-                    <Typography sx={{ color: "#f2f2f2" }}>–</Typography>
+                    <Typography sx={{ color: "var(--foreground)" }}>–</Typography>
                   ) : scan.status === "running" ? (
-                    <CircularProgress size={20} sx={{ color: "#b2ff94" }} />
+                    <CircularProgress size={20} sx={{ color: "var(--primary)" }} />
                   ) : scan.brokenLinkErrors > 0 ? (
-                    <CancelIcon sx={{ color: "#ff4c4c" }} />
+                    <CancelIcon sx={{ color: "var(--destructive)" }} />
                   ) : (
-                    <CheckCircleIcon sx={{ color: "#b2ff94" }} />
+                    <CheckCircleIcon sx={{ color: "var(--primary)" }} />
                   )}
                 </TableCell>
-                <TableCell align="center" sx={{ color: "#f2f2f2", bgcolor: "#0c0a09" }}>
+                <TableCell align="center" sx={{ color: "var(--foreground)", bgcolor: "var(--background)" }}>
                   {scan.brokenLinkErrors || 0}
                 </TableCell>
-                <TableCell align="center" sx={{ color: "#f2f2f2", bgcolor: "#0c0a09" }}>
+                <TableCell align="center" sx={{ color: "var(--foreground)", bgcolor: "var(--background)" }}>
                   {scan.productsErrors || 0}
                 </TableCell>
               </TableRow>
               {expandedScanId === scan.id && (
-                <TableRow sx={{ bgcolor: "#0c0a09" }}>
-                  <TableCell colSpan={9} sx={{ p: 0, border: 0, bgcolor: "#0c0a09" }}>
+                <TableRow sx={{ bgcolor: "var(--background)" }}>
+                  <TableCell colSpan={9} sx={{ p: 0, border: 0, bgcolor: "var(--background)" }}>
                     <ScanLogs
                       scan={scan}
                       scanRunning={features.some(

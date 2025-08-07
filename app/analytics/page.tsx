@@ -25,7 +25,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Chip,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -33,94 +32,17 @@ import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import {
   IconUsers,
   IconScan,
-  IconBugOff,
   IconCoins,
-  IconClock,
   IconTrendingUp,
 } from "@tabler/icons-react";
 
-const darkTheme = createTheme({
-  palette: {
-    mode: "dark",
-    background: { default: "#0c0a09", paper: "#0c0a09" },
-    text: { primary: "#f2f2f2" },
-    primary: { main: "#b2ff94" },
-    divider: "rgba(255,255,255,0.12)",
-  },
-  components: {
-    MuiCard: {
-      styleOverrides: {
-        root: {
-          backgroundColor: "#171717",
-          borderRadius: 12,
-          border: "1px solid #292524",
-        },
-      },
-    },
-    MuiTextField: {
-      styleOverrides: {
-        root: {
-          "& .MuiOutlinedInput-root": {
-            backgroundColor: "#171717",
-            borderRadius: 8,
-            "& fieldset": {
-              borderColor: "#292524",
-            },
-            "&:hover fieldset": {
-              borderColor: "#b2ff94",
-            },
-            "&.Mui-focused fieldset": {
-              borderColor: "#b2ff94",
-            },
-          },
-          "& .MuiInputLabel-root": {
-            color: "#a1a1aa",
-          },
-          "& .MuiInputBase-input": {
-            color: "#f2f2f2",
-          },
-        },
-      },
-    },
-  },
-});
-
-interface DashboardData {
-  role: "admin" | "user";
-  data: AdminData | UserData;
-}
-
-interface AdminData {
-  totalUsers: number;
-  totalScans: number;
-  scansThisWeek: number;
-  averageScansPerUser: number;
-  topUsers: Array<{
-    user: { id: string; name: string | null; email: string };
-    scanCount: number;
-    creditsRemaining: number;
-    creditsSpent: number;
-  }>;
-  linkErrorRate: number;
-  totalCreditsUsed: number;
-  featureBreakdown: Array<{
-    featureName: string;
-    count: number;
-  }>;
-}
-
-interface UserData {
-  totalScansPerformed: number;
-  remainingTokens: number;
-  estimatedScansLeft: number;
-  averageCreditsPerScan: number;
-}
-
-export default function AnalyticsPage() {
+// Theme-aware component
+function AnalyticsContent() {
   const { data: session } = useSession();
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDarkMode, setIsDarkMode] = useState(true);
   
   // Date range state
   const [startDate, setStartDate] = useState<Date | null>(
@@ -133,7 +55,108 @@ export default function AnalyticsPage() {
   const [urlFilter, setUrlFilter] = useState("");
   const [users, setUsers] = useState<Array<{ id: string; name: string; email: string }>>([]);
 
+  // Check current theme
+  useEffect(() => {
+    const checkTheme = () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      setIsDarkMode(isDark);
+    };
+    
+    checkTheme();
+    const observer = new MutationObserver(checkTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    
+    return () => observer.disconnect();
+  }, []);
+
+  // Create dynamic theme based on current mode
+  const theme = createTheme({
+    palette: {
+      mode: isDarkMode ? "dark" : "light",
+      background: { 
+        default: isDarkMode ? "#0c0a09" : "#ffffff", 
+        paper: isDarkMode ? "#1c1917" : "#f8fafc" 
+      },
+      text: { 
+        primary: isDarkMode ? "#f2f2f2" : "#0f172a" 
+      },
+      primary: { 
+        main: isDarkMode ? "#b2ff94" : "#10b981" 
+      },
+      divider: isDarkMode ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)",
+    },
+    components: {
+      MuiCard: {
+        styleOverrides: {
+          root: {
+            backgroundColor: isDarkMode ? "#1c1917" : "#f8fafc",
+            borderRadius: 12,
+            border: `1px solid ${isDarkMode ? "#292524" : "#e2e8f0"}`,
+          },
+        },
+      },
+      MuiTextField: {
+        styleOverrides: {
+          root: {
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: isDarkMode ? "#171717" : "#ffffff",
+              borderRadius: 8,
+              "& fieldset": {
+                borderColor: isDarkMode ? "#292524" : "#cbd5e1",
+              },
+              "&:hover fieldset": {
+                borderColor: isDarkMode ? "#b2ff94" : "#10b981",
+              },
+              "&.Mui-focused fieldset": {
+                borderColor: isDarkMode ? "#b2ff94" : "#10b981",
+              },
+            },
+            "& .MuiInputLabel-root": {
+              color: isDarkMode ? "#f2f2f2" : "#475569",
+            },
+            "& .MuiInputBase-input": {
+              color: isDarkMode ? "#f2f2f2" : "#0f172a",
+            },
+          },
+        },
+      },
+    },
+  });
+
+  interface DashboardData {
+    role: "admin" | "user";
+    data: AdminData | UserData;
+  }
+
+  interface AdminData {
+    totalUsers: number;
+    totalScans: number;
+    scansThisWeek: number;
+    averageScansPerUser: number;
+    topUsers: Array<{
+      user: { id: string; name: string | null; email: string };
+      scanCount: number;
+      creditsRemaining: number;
+      creditsSpent: number;
+    }>;
+    linkErrorRate: number;
+    totalCreditsUsed: number;
+    featureBreakdown: Array<{
+      featureName: string;
+      count: number;
+    }>;
+  }
+
+  interface UserData {
+    totalScansPerformed: number;
+    remainingTokens: number;
+    estimatedScansLeft: number;
+    averageCreditsPerScan: number;
+  }
+
   const isAdmin = dashboardData?.role === "admin";
+
+  
 
   // Fetch available users for admin filter
   useEffect(() => {
@@ -180,11 +203,46 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, [session?.user?.id, startDate, endDate, userFilter, urlFilter]);
+  }, [session?.user?.id]);
+
+  // Initial data fetch (without filters)
+  const fetchInitialData = useCallback(async () => {
+    if (!session?.user?.id) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const params = new URLSearchParams();
+      if (startDate) params.append("from", startDate.toISOString());
+      if (endDate) params.append("to", endDate.toISOString());
+
+      const response = await axios.get(`/api/dashboard?${params.toString()}`);
+      setDashboardData(response.data);
+    } catch (err: unknown) {
+      console.error("Dashboard fetch error:", err);
+      let errorMessage = "Failed to fetch dashboard data";
+      
+      if (err && typeof err === 'object' && 'response' in err) {
+        const axiosError = err as { response?: { data?: { error?: string }; status?: number } };
+        if (axiosError.response?.status === 403) {
+          errorMessage = axiosError.response.data?.error || "Access denied - insufficient permissions";
+        } else if (axiosError.response?.status === 401) {
+          errorMessage = "Session expired - please log in again";
+        } else if (axiosError.response?.data?.error) {
+          errorMessage = axiosError.response.data.error;
+        }
+      }
+      
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  }, [session?.user?.id, startDate, endDate]);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [session?.user?.id, fetchDashboardData]);
+    fetchInitialData();
+  }, [session?.user?.id]);
 
   const handleApplyFilters = () => {
     fetchDashboardData();
@@ -192,10 +250,10 @@ export default function AnalyticsPage() {
 
   if (loading) {
     return (
-      <ThemeProvider theme={darkTheme}>
+      <ThemeProvider theme={theme}>
         <CssBaseline />
         <Box px={2} py={1} display="flex" justifyContent="center" alignItems="center" minHeight="400px">
-          <CircularProgress sx={{ color: "#b2ff94" }} />
+          <CircularProgress sx={{ color: "var(--primary)" }} />
         </Box>
       </ThemeProvider>
     );
@@ -203,7 +261,7 @@ export default function AnalyticsPage() {
 
   if (error) {
     return (
-      <ThemeProvider theme={darkTheme}>
+      <ThemeProvider theme={theme}>
         <CssBaseline />
         <Box px={2} py={1}>
           <Alert severity="error" sx={{ mb: 3 }}>
@@ -240,10 +298,10 @@ export default function AnalyticsPage() {
             <IconScan size={24} />
           </Box>
           <Box>
-            <Typography variant="h5" sx={{ color: "#f2f2f2" }}>
+            <Typography variant="h5" sx={{ color: "var(--foreground)" }}>
               {data.totalScansPerformed}
             </Typography>
-            <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+            <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
               Total Scans Performed
             </Typography>
           </Box>
@@ -263,10 +321,10 @@ export default function AnalyticsPage() {
             <IconCoins size={24} />
           </Box>
           <Box>
-            <Typography variant="h5" sx={{ color: "#f2f2f2" }}>
+            <Typography variant="h5" sx={{ color: "var(--foreground)" }}>
               {data.remainingTokens}
             </Typography>
-            <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+            <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
               Remaining Tokens
             </Typography>
           </Box>
@@ -286,10 +344,10 @@ export default function AnalyticsPage() {
             <IconTrendingUp size={24} />
           </Box>
           <Box>
-            <Typography variant="h5" sx={{ color: "#f2f2f2" }}>
+            <Typography variant="h5" sx={{ color: "var(--foreground)" }}>
               {data.estimatedScansLeft}
             </Typography>
-            <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+            <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
               Estimated Scans Left
             </Typography>
           </Box>
@@ -298,14 +356,14 @@ export default function AnalyticsPage() {
 
       <Card sx={{ gridColumn: { xs: '1', md: '1 / -1' } }}>
         <CardContent>
-          <Typography variant="h6" sx={{ color: "#f2f2f2", mb: 2 }}>
+          <Typography variant="h6" sx={{ color: "var(--foreground)", mb: 2 }}>
             Scan Cost Analysis
           </Typography>
           <Box sx={{ textAlign: "center", py: 2 }}>
-            <Typography variant="h4" sx={{ color: "#b2ff94" }}>
+            <Typography variant="h4" sx={{ color: "var(--primary)" }}>
               {data.averageCreditsPerScan}
             </Typography>
-            <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+            <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
               Average Credits Per Scan
             </Typography>
           </Box>
@@ -317,18 +375,18 @@ export default function AnalyticsPage() {
   const renderAdminDashboard = (data: AdminData) => (
     <>
       {/* KPI Cards */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: {
-            xs: '1fr',
-            sm: 'repeat(2, 1fr)',
-            md: 'repeat(4, 1fr)',
-          },
-          gap: 3,
-          mb: 3,
-        }}
-      >
+              <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, 1fr)',
+              md: 'repeat(2, 1fr)',
+            },
+            gap: 3,
+            mb: 3,
+          }}
+        >
         <Card>
           <CardContent sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Box
@@ -342,10 +400,10 @@ export default function AnalyticsPage() {
               <IconUsers size={24} />
             </Box>
             <Box>
-              <Typography variant="h5" sx={{ color: "#f2f2f2" }}>
+              <Typography variant="h5" sx={{ color: "var(--foreground)" }}>
                 {data.totalUsers}
               </Typography>
-              <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+              <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
                 Total Users
               </Typography>
             </Box>
@@ -365,61 +423,17 @@ export default function AnalyticsPage() {
               <IconScan size={24} />
             </Box>
             <Box>
-              <Typography variant="h5" sx={{ color: "#f2f2f2" }}>
+              <Typography variant="h5" sx={{ color: "var(--foreground)" }}>
                 {data.totalScans}
               </Typography>
-              <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+              <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
                 Total Scans
               </Typography>
             </Box>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <Box
-              sx={{
-                p: 1,
-                borderRadius: 2,
-                bgcolor: "#10b981",
-                color: "#ffffff",
-              }}
-            >
-              <IconClock size={24} />
-            </Box>
-            <Box>
-              <Typography variant="h5" sx={{ color: "#f2f2f2" }}>
-                {data.scansThisWeek}
-              </Typography>
-              <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
-                Scans This Week
-              </Typography>
-            </Box>
-          </CardContent>
-        </Card>
 
-        <Card>
-          <CardContent sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <Box
-              sx={{
-                p: 1,
-                borderRadius: 2,
-                bgcolor: "#ef4444",
-                color: "#ffffff",
-              }}
-            >
-              <IconBugOff size={24} />
-            </Box>
-            <Box>
-              <Typography variant="h5" sx={{ color: "#f2f2f2" }}>
-                {data.linkErrorRate}%
-              </Typography>
-              <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
-                Link Error Rate
-              </Typography>
-            </Box>
-          </CardContent>
-        </Card>
       </Box>
 
       {/* Secondary Metrics */}
@@ -429,7 +443,7 @@ export default function AnalyticsPage() {
           gridTemplateColumns: {
             xs: '1fr',
             sm: 'repeat(2, 1fr)',
-            md: 'repeat(3, 1fr)',
+            md: 'repeat(2, 1fr)',
           },
           gap: 3,
           mb: 3,
@@ -437,14 +451,14 @@ export default function AnalyticsPage() {
       >
         <Card>
           <CardContent>
-            <Typography variant="h6" sx={{ color: "#f2f2f2", mb: 2 }}>
+            <Typography variant="h6" sx={{ color: "var(--foreground)", mb: 2 }}>
               Performance Metrics
             </Typography>
             <Box sx={{ textAlign: "center", py: 1 }}>
-              <Typography variant="h4" sx={{ color: "#b2ff94" }}>
+              <Typography variant="h4" sx={{ color: "var(--primary)" }}>
                 {data.averageScansPerUser}
               </Typography>
-              <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+              <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
                 Avg Scans Per User
               </Typography>
             </Box>
@@ -453,70 +467,43 @@ export default function AnalyticsPage() {
 
         <Card>
           <CardContent>
-            <Typography variant="h6" sx={{ color: "#f2f2f2", mb: 2 }}>
+            <Typography variant="h6" sx={{ color: "var(--foreground)", mb: 2 }}>
               Credits Usage
             </Typography>
             <Box sx={{ textAlign: "center", py: 1 }}>
               <Typography variant="h4" sx={{ color: "#f59e0b" }}>
                 {data.totalCreditsUsed}
               </Typography>
-              <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+              <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
                 Total Credits Used
               </Typography>
             </Box>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent>
-            <Typography variant="h6" sx={{ color: "#f2f2f2", mb: 2 }}>
-              Feature Usage
-            </Typography>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-              {data.featureBreakdown.map((feature) => (
-                <Box
-                  key={feature.featureName}
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <Typography variant="body2" sx={{ color: "#f2f2f2" }}>
-                    {feature.featureName}
-                  </Typography>
-                  <Chip
-                    label={feature.count}
-                    size="small"
-                    sx={{ bgcolor: "#292524", color: "#f2f2f2" }}
-                  />
-                </Box>
-              ))}
-            </Box>
-          </CardContent>
-        </Card>
+
       </Box>
 
       {/* Enhanced Top Users Table with Credits */}
       <Card>
         <CardContent>
-          <Typography variant="h6" sx={{ color: "#f2f2f2", mb: 2 }}>
+          <Typography variant="h6" sx={{ color: "var(--foreground)", mb: 2 }}>
             Top Users by Scan Volume
           </Typography>
           <TableContainer>
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ color: "#a1a1aa" }}>Rank</TableCell>
-                  <TableCell sx={{ color: "#a1a1aa" }}>User</TableCell>
-                  <TableCell sx={{ color: "#a1a1aa" }}>Email</TableCell>
-                  <TableCell sx={{ color: "#a1a1aa" }} align="right">
+                  <TableCell sx={{ color: "var(--muted-foreground)" }}>Rank</TableCell>
+                  <TableCell sx={{ color: "var(--muted-foreground)" }}>User</TableCell>
+                  <TableCell sx={{ color: "var(--muted-foreground)" }}>Email</TableCell>
+                  <TableCell sx={{ color: "var(--muted-foreground)" }} align="right">
                     Scans
                   </TableCell>
-                  <TableCell sx={{ color: "#a1a1aa" }} align="right">
+                  <TableCell sx={{ color: "var(--muted-foreground)" }} align="right">
                     Credits Remaining
                   </TableCell>
-                  <TableCell sx={{ color: "#a1a1aa" }} align="right">
+                  <TableCell sx={{ color: "var(--muted-foreground)" }} align="right">
                     Credits Spent
                   </TableCell>
                 </TableRow>
@@ -524,16 +511,16 @@ export default function AnalyticsPage() {
               <TableBody>
                 {data.topUsers.map((userStat, index) => (
                   <TableRow key={userStat.user.id}>
-                    <TableCell sx={{ color: "#f2f2f2" }}>
+                    <TableCell sx={{ color: "var(--foreground)" }}>
                       #{index + 1}
                     </TableCell>
-                    <TableCell sx={{ color: "#f2f2f2" }}>
+                    <TableCell sx={{ color: "var(--foreground)" }}>
                       {userStat.user.name || "Unknown"}
                     </TableCell>
-                    <TableCell sx={{ color: "#a1a1aa" }}>
+                    <TableCell sx={{ color: "var(--muted-foreground)" }}>
                       {userStat.user.email}
                     </TableCell>
-                    <TableCell sx={{ color: "#b2ff94" }} align="right">
+                    <TableCell sx={{ color: "var(--primary)" }} align="right">
                       {userStat.scanCount}
                     </TableCell>
                     <TableCell sx={{ color: "#3b82f6" }} align="right">
@@ -549,7 +536,7 @@ export default function AnalyticsPage() {
           </TableContainer>
           {data.topUsers.length === 0 && (
             <Box sx={{ textAlign: "center", py: 3 }}>
-              <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+              <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
                 No users with scans found in the selected date range
               </Typography>
             </Box>
@@ -560,21 +547,21 @@ export default function AnalyticsPage() {
   );
 
   return (
-    <ThemeProvider theme={darkTheme}>
+    <ThemeProvider theme={theme}>
       <CssBaseline />
       <LocalizationProvider dateAdapter={AdapterDateFns}>
         <Box px={2} py={1}>
-          <Typography variant="h4" sx={{ color: "#f2f2f2", mb: 3 }}>
+          <Typography variant="h4" sx={{ color: "var(--foreground)", mb: 3 }}>
             {isAdmin ? "Admin Dashboard" : "My Dashboard"}
           </Typography>
 
           {/* Date Range Picker and Filters */}
           <Card sx={{ mb: 3 }}>
             <CardContent>
-              <Typography variant="h6" sx={{ color: "#f2f2f2", mb: 2 }}>
+              <Typography variant="h6" sx={{ color: "var(--foreground)", mb: 2 }}>
                 Filters
               </Typography>
-                             <Box
+              <Box
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: {
@@ -612,12 +599,12 @@ export default function AnalyticsPage() {
                 {isAdmin && (
                   <>
                     <FormControl fullWidth size="small">
-                      <InputLabel sx={{ color: "#a1a1aa" }}>User Filter</InputLabel>
+                      <InputLabel sx={{ color: "var(--foreground)" }}>User Filter</InputLabel>
                       <Select
                         value={userFilter}
                         onChange={(e) => setUserFilter(e.target.value)}
                         label="User Filter"
-                        sx={{ color: "#f2f2f2" }}
+                        sx={{ color: "var(--foreground)" }}
                       >
                         <MenuItem value="">All Users</MenuItem>
                         {users.map((user) => (
@@ -643,9 +630,9 @@ export default function AnalyticsPage() {
                   variant="contained"
                   onClick={handleApplyFilters}
                   sx={{
-                    bgcolor: "#b2ff94",
-                    color: "#0c0a09",
-                    "&:hover": { bgcolor: "#9fed7e" },
+                    bgcolor: "var(--primary)",
+                    color: "var(--primary-foreground)",
+                    "&:hover": { bgcolor: "var(--primary)", opacity: 0.8 },
                   }}
                   fullWidth
                 >
@@ -667,4 +654,8 @@ export default function AnalyticsPage() {
       </LocalizationProvider>
     </ThemeProvider>
   );
+}
+
+export default function AnalyticsPage() {
+  return <AnalyticsContent />;
 }

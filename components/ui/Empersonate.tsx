@@ -42,29 +42,29 @@ const Empersonate: React.FC<Props> = ({ onChange, valuee }) => {
                 value={valuee}
                 onChange={handleChange}
                 sx={{
-                    backgroundColor: '#303030',
-                    color: 'white',
+                    backgroundColor: 'var(--input)',
+                    color: 'var(--foreground)',
                     '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#666',
+                        borderColor: 'var(--border)',
                     },
                     '&:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#888',
+                        borderColor: 'var(--ring)',
                     },
                     '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#aaa',
+                        borderColor: 'var(--ring)',
                     },
                     '& .MuiSelect-icon': {
-                        color: 'white',
+                        color: 'var(--foreground)',
                     },
                 }}
                 MenuProps={{
                     PaperProps: {
                         sx: {
-                            backgroundColor: '#303030',
+                            backgroundColor: 'var(--popover)',
                             '& .MuiMenuItem-root': {
-                                color: 'white',
+                                color: 'var(--popover-foreground)',
                                 '&:hover': {
-                                    backgroundColor: '#404040',
+                                    backgroundColor: 'var(--accent)',
                                 },
                             },
                         },

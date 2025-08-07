@@ -2,7 +2,6 @@
 "use client"
 
 import * as React from "react"
-import { ThemeProvider as NextThemesProvider } from "next-themes"
 import {
   ThemeProvider as MUIThemeProvider,
   createTheme,
@@ -12,7 +11,7 @@ import CssBaseline from "@mui/material/CssBaseline"
 const muiTheme = createTheme({
   palette: {
     mode: "dark",
-    background: { default: "#0c0a09", paper: "#0c0a09" },
+    background: { default: "#0c0a09", paper: "#1c1917" },
     text: { primary: "#f2f2f2" },
     primary: { main: "#b2ff94" },
     divider: "rgba(255,255,255,0.12)",
@@ -22,7 +21,7 @@ const muiTheme = createTheme({
       styleOverrides: {
         paper: {
           backgroundColor: "#18181b",
-          color: "#f2f2f2",
+          color: "#f4f4f5",
           borderRight: "none",
         },
       },
@@ -32,14 +31,13 @@ const muiTheme = createTheme({
 
 export function ThemeProvider({
   children,
-  ...props
-}: React.ComponentProps<typeof NextThemesProvider>) {
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <NextThemesProvider {...props}>
-      <MUIThemeProvider theme={muiTheme}>
-        <CssBaseline />
-        {children}
-      </MUIThemeProvider>
-    </NextThemesProvider>
+    <MUIThemeProvider theme={muiTheme}>
+      <CssBaseline />
+      {children}
+    </MUIThemeProvider>
   )
 }

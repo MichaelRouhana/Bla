@@ -28,7 +28,8 @@ const Combobox: React.FC<ComboBoxProps> = ({ list, label, text, onSelect }) => {
         sx={{ 
           display: 'block', 
           fontWeight: 500, 
-          mb: 1 
+          mb: 1,
+          color: "var(--foreground)"
         }}
       >
         {text}
@@ -49,11 +50,57 @@ const Combobox: React.FC<ComboBoxProps> = ({ list, label, text, onSelect }) => {
             placeholder={`Search ${label}`}
             variant="outlined"
             fullWidth
+            sx={{
+              "& .MuiInputLabel-root": {
+                color: "var(--foreground)",
+              },
+              "& .MuiOutlinedInput-root": {
+                backgroundColor: "var(--input)",
+                "& fieldset": {
+                  borderColor: "var(--border)",
+                },
+                "&:hover fieldset": {
+                  borderColor: "var(--ring)",
+                },
+                "&.Mui-focused fieldset": {
+                  borderColor: "var(--ring)",
+                },
+                "& input": {
+                  color: "var(--foreground)",
+                },
+                "& input::placeholder": {
+                  color: "var(--muted-foreground)",
+                  opacity: 0.7,
+                },
+              },
+              "& .MuiAutocomplete-popupIndicator": {
+                color: "var(--foreground)",
+              },
+              "& .MuiAutocomplete-clearIndicator": {
+                color: "var(--foreground)",
+              },
+            }}
           />
         )}
         noOptionsText={`No ${label.toLowerCase()} found.`}
         fullWidth
         isOptionEqualToValue={(option, value) => option.value === value.value}
+        slotProps={{
+          paper: {
+            sx: {
+              backgroundColor: "var(--popover)",
+              color: "var(--popover-foreground)",
+              "& .MuiAutocomplete-option": {
+                "&:hover": {
+                  backgroundColor: "var(--accent)",
+                },
+                "&[data-focus='true']": {
+                  backgroundColor: "var(--accent)",
+                },
+              },
+            },
+          },
+        }}
       />
     </Box>
   );

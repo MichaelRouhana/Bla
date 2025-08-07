@@ -159,7 +159,7 @@ const DisplayUsers = () => {
     <Box>
       {/* Create User Dialog */}
       <Dialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Create New User</DialogTitle>
+        <DialogTitle sx={{ color: "var(--foreground)" }}>Create New User</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ mt: 2 }}>
             <TextField
@@ -169,6 +169,30 @@ const DisplayUsers = () => {
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               fullWidth
               variant="outlined"
+              sx={{
+                "& .MuiInputLabel-root": {
+                  color: "var(--foreground)",
+                },
+                "& .MuiOutlinedInput-root": {
+                  backgroundColor: "var(--input)",
+                  "& fieldset": {
+                    borderColor: "var(--border)",
+                  },
+                  "&:hover fieldset": {
+                    borderColor: "var(--ring)",
+                  },
+                  "&.Mui-focused fieldset": {
+                    borderColor: "var(--ring)",
+                  },
+                  "& input": {
+                    color: "var(--foreground)",
+                  },
+                  "& input::placeholder": {
+                    color: "var(--muted-foreground)",
+                    opacity: 0.7,
+                  },
+                },
+              }}
             />
             <TextField
               label="Name"
@@ -177,6 +201,30 @@ const DisplayUsers = () => {
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               fullWidth
               variant="outlined"
+              sx={{
+                "& .MuiInputLabel-root": {
+                  color: "var(--foreground)",
+                },
+                "& .MuiOutlinedInput-root": {
+                  backgroundColor: "var(--input)",
+                  "& fieldset": {
+                    borderColor: "var(--border)",
+                  },
+                  "&:hover fieldset": {
+                    borderColor: "var(--ring)",
+                  },
+                  "&.Mui-focused fieldset": {
+                    borderColor: "var(--ring)",
+                  },
+                  "& input": {
+                    color: "var(--foreground)",
+                  },
+                  "& input::placeholder": {
+                    color: "var(--muted-foreground)",
+                    opacity: 0.7,
+                  },
+                },
+              }}
             />
             <TextField
               label="Password"
@@ -185,13 +233,57 @@ const DisplayUsers = () => {
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               fullWidth
               variant="outlined"
+              sx={{
+                "& .MuiInputLabel-root": {
+                  color: "var(--foreground)",
+                },
+                "& .MuiOutlinedInput-root": {
+                  backgroundColor: "var(--input)",
+                  "& fieldset": {
+                    borderColor: "var(--border)",
+                  },
+                  "&:hover fieldset": {
+                    borderColor: "var(--ring)",
+                  },
+                  "&.Mui-focused fieldset": {
+                    borderColor: "var(--ring)",
+                  },
+                  "& input": {
+                    color: "var(--foreground)",
+                  },
+                  "& input::placeholder": {
+                    color: "var(--muted-foreground)",
+                    opacity: 0.7,
+                  },
+                },
+              }}
             />
             <FormControl fullWidth>
-              <InputLabel>Role</InputLabel>
+              <InputLabel sx={{ color: "var(--foreground)" }}>Role</InputLabel>
               <Select
                 value={form.roleId}
                 label="Role"
                 onChange={(e) => setForm((prev) => ({ ...prev, roleId: e.target.value }))}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    backgroundColor: "var(--input)",
+                    "& fieldset": {
+                      borderColor: "var(--border)",
+                    },
+                    "&:hover fieldset": {
+                      borderColor: "var(--ring)",
+                    },
+                    "&.Mui-focused fieldset": {
+                      borderColor: "var(--ring)",
+                    },
+                    "& .MuiSelect-select": {
+                      color: "var(--foreground)",
+                    },
+                    "& .MuiSelect-icon": {
+                      color: "var(--foreground)",
+                    },
+                  },
+                }}
               >
                 {roles.map((role: Role) => (
                   <MenuItem value={role.id} key={role.id}>
@@ -212,17 +304,58 @@ const DisplayUsers = () => {
               onChange={(e) => setForm({ ...form, credits: e.target.value })}
               fullWidth
               variant="outlined"
+              sx={{
+                "& .MuiInputLabel-root": {
+                  color: "var(--foreground)",
+                },
+                "& .MuiOutlinedInput-root": {
+                  backgroundColor: "var(--input)",
+                  "& fieldset": {
+                    borderColor: "var(--border)",
+                  },
+                  "&:hover fieldset": {
+                    borderColor: "var(--ring)",
+                  },
+                  "&.Mui-focused fieldset": {
+                    borderColor: "var(--ring)",
+                  },
+                  "& input": {
+                    color: "var(--foreground)",
+                  },
+                  "& input::placeholder": {
+                    color: "var(--muted-foreground)",
+                    opacity: 0.7,
+                  },
+                },
+              }}
             />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCreateDialogOpen(false)} color="inherit">
+          <Button 
+            onClick={() => setCreateDialogOpen(false)} 
+            color="inherit"
+            sx={{ color: "var(--foreground)" }}
+          >
             Cancel
           </Button>
           <Button
             onClick={handleCreateUser}
             disabled={creating}
             variant="contained"
+            sx={{
+              backgroundColor: "var(--primary)",
+              color: "var(--primary-foreground)",
+              fontWeight: "bold",
+              "&:hover": {
+                backgroundColor: "var(--primary)",
+                opacity: 0.8,
+              },
+              "&:disabled": {
+                backgroundColor: "var(--muted)",
+                color: "var(--muted-foreground)",
+              },
+            }}
           >
             {creating ? "Creating..." : "Create User"}
           </Button>
@@ -238,11 +371,12 @@ const DisplayUsers = () => {
               width: 48,
               height: 48,
               borderRadius: '50%',
-              bgcolor: 'primary.main',
-              color: 'white',
+              bgcolor: 'var(--primary)',
+              color: 'var(--primary-foreground)',
               boxShadow: 2,
               '&:hover': {
-                bgcolor: 'primary.dark',
+                bgcolor: 'var(--primary)',
+                opacity: 0.8,
               },
             }}
           >
@@ -252,7 +386,31 @@ const DisplayUsers = () => {
             placeholder="Filter by user name..."
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
-            sx={{ width: 256 }}
+            sx={{ 
+              width: 256,
+              "& .MuiInputLabel-root": {
+                color: "var(--foreground)",
+              },
+              "& .MuiOutlinedInput-root": {
+                backgroundColor: "var(--input)",
+                "& fieldset": {
+                  borderColor: "var(--border)",
+                },
+                "&:hover fieldset": {
+                  borderColor: "var(--ring)",
+                },
+                "&.Mui-focused fieldset": {
+                  borderColor: "var(--ring)",
+                },
+                "& input": {
+                  color: "var(--foreground)",
+                },
+                "& input::placeholder": {
+                  color: "var(--muted-foreground)",
+                  opacity: 0.7,
+                },
+              },
+            }}
             variant="outlined"
             size="small"
           />
@@ -263,12 +421,12 @@ const DisplayUsers = () => {
       <Table sx={{ tableLayout: 'fixed' }}>
         <TableHead>
           <TableRow>
-            <TableCell sx={{ width: '150px' }}>Name</TableCell>
-            <TableCell sx={{ width: '250px', maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Email</TableCell>
-            <TableCell sx={{ width: '100px' }}>Credits</TableCell>
-            <TableCell sx={{ width: '120px' }}>Role</TableCell>
-            <TableCell sx={{ width: '100px' }}>Joined</TableCell>
-            <TableCell sx={{ width: '120px' }}>Actions</TableCell>
+            <TableCell sx={{ width: '150px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Name</TableCell>
+            <TableCell sx={{ width: '250px', maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Email</TableCell>
+            <TableCell sx={{ width: '100px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Credits</TableCell>
+            <TableCell sx={{ width: '120px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Role</TableCell>
+            <TableCell sx={{ width: '100px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Joined</TableCell>
+            <TableCell sx={{ width: '120px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -283,10 +441,10 @@ const DisplayUsers = () => {
             )
             .map((user) => (
               <TableRow key={user.id || user.email}>
-                <TableCell sx={{ width: '150px' }}>{user.name || "—"}</TableCell>
-                <TableCell sx={{ width: '250px', maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</TableCell>
-                <TableCell sx={{ width: '100px' }}>{user.credits}</TableCell>
-                <TableCell sx={{ width: '120px' }}>
+                <TableCell sx={{ width: '150px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>{user.name || "—"}</TableCell>
+                <TableCell sx={{ width: '250px', maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: "var(--foreground)", backgroundColor: "var(--background)" }}>{user.email}</TableCell>
+                <TableCell sx={{ width: '100px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>{user.credits}</TableCell>
+                <TableCell sx={{ width: '120px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>
                   {user.role &&
                     user.role.name[0] +
                       user.role.name
@@ -294,10 +452,10 @@ const DisplayUsers = () => {
                         .substring(1)
                         .replaceAll("_", " ")}
                 </TableCell>
-                <TableCell sx={{ width: '100px' }}>
+                <TableCell sx={{ width: '100px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>
                   {new Date(user.createdAt).toLocaleDateString()}
                 </TableCell>
-                <TableCell sx={{ width: '120px' }}>
+                <TableCell sx={{ width: '120px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>
                   <Stack direction="row" spacing={1}>
                     <IconButton 
                       size="small" 

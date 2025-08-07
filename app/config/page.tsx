@@ -232,7 +232,7 @@ const Page = () => {
   };
 
   return (
-    <Box sx={{ p: 4, width: '100%' }}>
+    <Box sx={{ p: 4, width: '100%', backgroundColor: "var(--background)" }}>
       {(userPermissions?.includes("config:link_add") || userPermissions?.includes("config:link_delete")) && (
         <Box sx={{ mb: 5 }}>
           <Paper 
@@ -240,8 +240,8 @@ const Page = () => {
             sx={{ 
               p: 2.5, 
               borderRadius: 2, 
-              backgroundColor: 'rgba(0, 255, 0, 0.1)',
-              border: '1px solid rgba(0, 255, 0, 0.3)',
+              backgroundColor: 'var(--card)',
+              border: '1px solid var(--border)',
               cursor: 'pointer',
               mb: 5
             }}
@@ -251,7 +251,7 @@ const Page = () => {
               <IconButton sx={{ mr: 1 }}>
                 {collapsedLinksTable ? <ExpandMore /> : <ExpandLess />}
               </IconButton>
-              <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold' }}>
+              <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: "var(--foreground)" }}>
                 Ignore Links
               </Typography>
             </Box>
@@ -261,13 +261,13 @@ const Page = () => {
             <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', md: 'row' } }}>
               {/* External Links Section */}
               <Box sx={{ flex: 1 }}>
-                <Paper elevation={1} sx={{ p: 3, height: '100%' }}>
-                  <Typography variant="h5" sx={{ mb: 3, fontWeight: 'medium' }}>
+                <Paper elevation={1} sx={{ p: 3, height: '100%', backgroundColor: 'var(--card)' }}>
+                  <Typography variant="h5" sx={{ mb: 3, fontWeight: 'medium', color: "var(--foreground)" }}>
                     External Links to Ignore
                   </Typography>
                   
                   <Box sx={{ mb: 3 }}>
-                    <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                    <Typography variant="subtitle2" sx={{ mb: 1, color: "var(--foreground)" }}>
                       Add External Link
                     </Typography>
                     <Box sx={{ display: 'flex', gap: 1 }}>
@@ -277,39 +277,71 @@ const Page = () => {
                         value={externalLink}
                         onChange={(e) => setExternalLink(e.target.value)}
                         size="small"
+                        sx={{
+                          "& .MuiInputLabel-root": {
+                            color: "var(--foreground)",
+                          },
+                          "& .MuiOutlinedInput-root": {
+                            backgroundColor: "var(--input)",
+                            "& fieldset": {
+                              borderColor: "var(--border)",
+                            },
+                            "&:hover fieldset": {
+                              borderColor: "var(--ring)",
+                            },
+                            "&.Mui-focused fieldset": {
+                              borderColor: "var(--ring)",
+                            },
+                            "& input": {
+                              color: "var(--foreground)",
+                            },
+                            "& input::placeholder": {
+                              color: "var(--muted-foreground)",
+                              opacity: 0.7,
+                            },
+                          },
+                        }}
                       />
                       <Button 
                         variant="contained" 
                         onClick={handleAddExternalLink}
-                        sx={{ whiteSpace: 'nowrap' }}
+                        sx={{ 
+                          whiteSpace: 'nowrap',
+                          backgroundColor: "#10b981",
+                          color: "#ffffff",
+                          fontWeight: "600",
+                          "&:hover": {
+                            backgroundColor: "#059669",
+                          },
+                        }}
                       >
                         Add
                       </Button>
                     </Box>
                   </Box>
 
-                  <Paper variant="outlined">
+                  <Paper variant="outlined" sx={{ backgroundColor: "var(--card)" }}>
                     <Table>
                       <TableHead>
                         <TableRow>
-                          <TableCell>External Link</TableCell>
-                          <TableCell sx={{ width: 100 }}>Action</TableCell>
+                          <TableCell sx={{ backgroundColor: "var(--card)", color: "var(--foreground)" }}>External Link</TableCell>
+                          <TableCell sx={{ width: 100, backgroundColor: "var(--card)", color: "var(--foreground)" }}>Action</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
                         {externalLinks.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={2} sx={{ textAlign: 'center' }}>
+                            <TableCell colSpan={2} sx={{ textAlign: 'center', backgroundColor: "var(--card)", color: "var(--foreground)" }}>
                               No external links added.
                             </TableCell>
                           </TableRow>
                         ) : (
                           externalLinks.map((link, index) => (
                             <TableRow key={index}>
-                              <TableCell sx={{ wordBreak: 'break-all' }}>
+                              <TableCell sx={{ wordBreak: 'break-all', backgroundColor: "var(--card)", color: "var(--foreground)" }}>
                                 {link}
                               </TableCell>
-                              <TableCell>
+                              <TableCell sx={{ backgroundColor: "var(--card)" }}>
                                 <Button
                                   variant="contained"
                                   color="error"
@@ -330,13 +362,13 @@ const Page = () => {
 
               {/* Broken Links Section */}
               <Box sx={{ flex: 1 }}>
-                <Paper elevation={1} sx={{ p: 3, height: '100%' }}>
-                  <Typography variant="h5" sx={{ mb: 3, fontWeight: 'medium' }}>
+                <Paper elevation={1} sx={{ p: 3, height: '100%', backgroundColor: 'var(--card)' }}>
+                  <Typography variant="h5" sx={{ mb: 3, fontWeight: 'medium', color: "var(--foreground)" }}>
                     Broken Links to Ignore
                   </Typography>
                   
                   <Box sx={{ mb: 3 }}>
-                    <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                    <Typography variant="subtitle2" sx={{ mb: 1, color: "var(--foreground)" }}>
                       Add Broken Link
                     </Typography>
                     <Box sx={{ display: 'flex', gap: 1 }}>
@@ -346,39 +378,71 @@ const Page = () => {
                         value={brokenLink}
                         onChange={(e) => setBrokenLink(e.target.value)}
                         size="small"
+                        sx={{
+                          "& .MuiInputLabel-root": {
+                            color: "var(--foreground)",
+                          },
+                          "& .MuiOutlinedInput-root": {
+                            backgroundColor: "var(--input)",
+                            "& fieldset": {
+                              borderColor: "var(--border)",
+                            },
+                            "&:hover fieldset": {
+                              borderColor: "var(--ring)",
+                            },
+                            "&.Mui-focused fieldset": {
+                              borderColor: "var(--ring)",
+                            },
+                            "& input": {
+                              color: "var(--foreground)",
+                            },
+                            "& input::placeholder": {
+                              color: "var(--muted-foreground)",
+                              opacity: 0.7,
+                            },
+                          },
+                        }}
                       />
                       <Button 
                         variant="contained" 
                         onClick={handleAddBrokenLink}
-                        sx={{ whiteSpace: 'nowrap' }}
+                        sx={{ 
+                          whiteSpace: 'nowrap',
+                          backgroundColor: "#10b981",
+                          color: "#ffffff",
+                          fontWeight: "600",
+                          "&:hover": {
+                            backgroundColor: "#059669",
+                          },
+                        }}
                       >
                         Add
                       </Button>
                     </Box>
                   </Box>
 
-                  <Paper variant="outlined">
+                  <Paper variant="outlined" sx={{ backgroundColor: "var(--card)" }}>
                     <Table>
                       <TableHead>
                         <TableRow>
-                          <TableCell>Broken Link</TableCell>
-                          <TableCell sx={{ width: 100 }}>Action</TableCell>
+                          <TableCell sx={{ backgroundColor: "var(--card)", color: "var(--foreground)" }}>Broken Link</TableCell>
+                          <TableCell sx={{ width: 100, backgroundColor: "var(--card)", color: "var(--foreground)" }}>Action</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
                         {brokenLinks.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={2} sx={{ textAlign: 'center' }}>
+                            <TableCell colSpan={2} sx={{ textAlign: 'center', backgroundColor: "var(--card)", color: "var(--foreground)" }}>
                               No broken links added.
                             </TableCell>
                           </TableRow>
                         ) : (
                           brokenLinks.map((link, index) => (
                             <TableRow key={index}>
-                              <TableCell sx={{ wordBreak: 'break-all' }}>
+                              <TableCell sx={{ wordBreak: 'break-all', backgroundColor: "var(--card)", color: "var(--foreground)" }}>
                                 {link}
                               </TableCell>
-                              <TableCell>
+                              <TableCell sx={{ backgroundColor: "var(--card)" }}>
                                 <Button
                                   variant="contained"
                                   color="error"
@@ -408,8 +472,8 @@ const Page = () => {
             sx={{ 
               p: 2.5, 
               borderRadius: 2, 
-              backgroundColor: 'rgba(0, 255, 0, 0.1)',
-              border: '1px solid rgba(0, 255, 0, 0.3)',
+              backgroundColor: 'var(--card)',
+              border: '1px solid var(--border)',
               cursor: 'pointer',
               mb: 5
             }}
@@ -419,15 +483,15 @@ const Page = () => {
               <IconButton sx={{ mr: 1 }}>
                 {collapsedDescriptionTable ? <ExpandMore /> : <ExpandLess />}
               </IconButton>
-              <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold' }}>
+              <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: "var(--foreground)" }}>
                 Products Description
               </Typography>
             </Box>
           </Paper>
 
           <Collapse in={!collapsedDescriptionTable}>
-            <Paper elevation={1} sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>
+            <Paper elevation={1} sx={{ p: 3, backgroundColor: 'var(--card)' }}>
+              <Typography variant="h6" sx={{ mb: 2, color: "var(--foreground)" }}>
                 Add New Word or Expression
               </Typography>
               
@@ -437,15 +501,91 @@ const Page = () => {
                   placeholder="Elevate your style"
                   value={newWordInput}
                   onChange={(e) => setNewWordInput(e.target.value)}
-                  sx={{ minWidth: 200 }}
+                  sx={{ 
+                    minWidth: 200,
+                    "& .MuiInputLabel-root": {
+                      color: "var(--foreground)",
+                    },
+                    "& .MuiOutlinedInput-root": {
+                      backgroundColor: "var(--input)",
+                      "& fieldset": {
+                        borderColor: "var(--border)",
+                      },
+                      "&:hover fieldset": {
+                        borderColor: "var(--ring)",
+                      },
+                      "&.Mui-focused fieldset": {
+                        borderColor: "var(--ring)",
+                      },
+                      "& input": {
+                        color: "var(--foreground)",
+                      },
+                      "& input::placeholder": {
+                        color: "var(--muted-foreground)",
+                        opacity: 0.7,
+                      },
+                    },
+                  }}
                 />
                 
                 <FormControl sx={{ minWidth: 120 }}>
-                  <InputLabel>Language</InputLabel>
+                  <InputLabel sx={{ color: "var(--foreground)" }}>Language</InputLabel>
                   <Select
                     value={selectedLanguage}
                     onChange={(e) => setSelectedLanguage(e.target.value)}
                     label="Language"
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        backgroundColor: "var(--input)",
+                        border: "1px solid var(--border)",
+                        "& fieldset": {
+                          borderColor: "var(--border)",
+                        },
+                        "&:hover fieldset": {
+                          borderColor: "var(--ring)",
+                        },
+                        "&.Mui-focused fieldset": {
+                          borderColor: "var(--ring)",
+                        },
+                        "& .MuiSelect-select": {
+                          color: "var(--foreground)",
+                          fontWeight: "600",
+                        },
+                        "& .MuiSelect-icon": {
+                          color: "var(--foreground)",
+                        },
+                        "& input": {
+                          color: "var(--foreground)",
+                        },
+                      },
+                      "& .MuiInputBase-input": {
+                        color: "var(--foreground)",
+                        fontWeight: "600",
+                      },
+                    }}
+                    MenuProps={{
+                      PaperProps: {
+                        sx: {
+                          backgroundColor: "var(--popover)",
+                          color: "var(--popover-foreground)",
+                          border: "1px solid var(--border)",
+                          boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+                          "& .MuiMenuItem-root": {
+                            color: "var(--popover-foreground)",
+                            fontWeight: "500",
+                            "&:hover": {
+                              backgroundColor: "var(--accent)",
+                            },
+                            "&.Mui-selected": {
+                              backgroundColor: "var(--accent)",
+                              "&:hover": {
+                                backgroundColor: "var(--accent)",
+                              },
+                            },
+                          },
+                        },
+                      },
+                    }}
                   >
                     {languages.map((lang) => (
                       <MenuItem key={lang} value={lang}>
@@ -460,37 +600,113 @@ const Page = () => {
                   color="success"
                   onClick={() => handleCreateNewWord(newWordInput, selectedLanguage)}
                   disabled={!newWordInput.trim()}
+                  sx={{
+                    backgroundColor: "#10b981",
+                    color: "#ffffff",
+                    fontWeight: "600",
+                    "&:hover": {
+                      backgroundColor: "#059669",
+                    },
+                    "&:disabled": {
+                      backgroundColor: "#d1d5db",
+                      color: "#6b7280",
+                    },
+                  }}
                 >
                   Add
                 </Button>
               </Box>
 
-              <Paper variant="outlined">
-                <Table>
+              <Paper variant="outlined" sx={{ backgroundColor: "var(--card)" }}>
+                <Table sx={{ borderCollapse: 'collapse' }}>
                   <TableHead>
                     <TableRow>
-                      <TableCell colSpan={2} sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                      <TableCell colSpan={2} sx={{ 
+                        textAlign: 'center', 
+                        fontWeight: 'bold', 
+                        backgroundColor: "var(--card)", 
+                        color: "var(--foreground)",
+                        border: '1px solid var(--border)',
+                        padding: '12px 8px',
+                        width: '12.5%'
+                      }}>
                         English
                       </TableCell>
-                      <TableCell colSpan={2} sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                      <TableCell colSpan={2} sx={{ 
+                        textAlign: 'center', 
+                        fontWeight: 'bold', 
+                        backgroundColor: "var(--card)", 
+                        color: "var(--foreground)",
+                        border: '1px solid var(--border)',
+                        padding: '12px 8px',
+                        width: '12.5%'
+                      }}>
                         French
                       </TableCell>
-                      <TableCell colSpan={2} sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                      <TableCell colSpan={2} sx={{ 
+                        textAlign: 'center', 
+                        fontWeight: 'bold', 
+                        backgroundColor: "var(--card)", 
+                        color: "var(--foreground)",
+                        border: '1px solid var(--border)',
+                        padding: '12px 8px',
+                        width: '12.5%'
+                      }}>
                         German
                       </TableCell>
-                      <TableCell colSpan={2} sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                      <TableCell colSpan={2} sx={{ 
+                        textAlign: 'center', 
+                        fontWeight: 'bold', 
+                        backgroundColor: "var(--card)", 
+                        color: "var(--foreground)",
+                        border: '1px solid var(--border)',
+                        padding: '12px 8px',
+                        width: '12.5%'
+                      }}>
                         Dutch
                       </TableCell>
-                      <TableCell colSpan={2} sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                      <TableCell colSpan={2} sx={{ 
+                        textAlign: 'center', 
+                        fontWeight: 'bold', 
+                        backgroundColor: "var(--card)", 
+                        color: "var(--foreground)",
+                        border: '1px solid var(--border)',
+                        padding: '12px 8px',
+                        width: '12.5%'
+                      }}>
                         Italian
                       </TableCell>
-                      <TableCell colSpan={2} sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                      <TableCell colSpan={2} sx={{ 
+                        textAlign: 'center', 
+                        fontWeight: 'bold', 
+                        backgroundColor: "var(--card)", 
+                        color: "var(--foreground)",
+                        border: '1px solid var(--border)',
+                        padding: '12px 8px',
+                        width: '12.5%'
+                      }}>
                         Spanish
                       </TableCell>
-                      <TableCell colSpan={2} sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                      <TableCell colSpan={2} sx={{ 
+                        textAlign: 'center', 
+                        fontWeight: 'bold', 
+                        backgroundColor: "var(--card)", 
+                        color: "var(--foreground)",
+                        border: '1px solid var(--border)',
+                        padding: '12px 8px',
+                        width: '12.5%'
+                      }}>
                         Danish
                       </TableCell>
-                      <TableCell colSpan={2} sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                      <TableCell colSpan={2} sx={{ 
+                        textAlign: 'center', 
+                        fontWeight: 'bold', 
+                        backgroundColor: "var(--card)", 
+                        color: "var(--foreground)",
+                        border: '1px solid var(--border)',
+                        padding: '12px 8px',
+                        width: '12.5%'
+                      }}>
                         Czech
                       </TableCell>
                     </TableRow>
@@ -500,19 +716,43 @@ const Page = () => {
                       <TableRow key={index}>
                         {row.map((word, inx) => (
                           <React.Fragment key={`${index}-${inx}`}>
-                            <TableCell sx={{ borderRight: 'none' }}>
-                              <Typography variant="body2" sx={{ p: 0.5 }}>
+                            <TableCell sx={{ 
+                              backgroundColor: "var(--card)", 
+                              color: "var(--foreground)",
+                              border: '1px solid var(--border)',
+                              padding: '8px',
+                              textAlign: 'center',
+                              verticalAlign: 'middle',
+                              width: '6.25%'
+                            }}>
+                              <Typography variant="body2" sx={{ 
+                                color: "var(--foreground)",
+                                fontWeight: '500',
+                                wordBreak: 'break-word'
+                              }}>
                                 {word}
                               </Typography>
                             </TableCell>
-                            <TableCell sx={{ width: 80 }}>
+                            <TableCell sx={{ 
+                              backgroundColor: "var(--card)",
+                              border: '1px solid var(--border)',
+                              padding: '8px',
+                              textAlign: 'center',
+                              verticalAlign: 'middle',
+                              width: '6.25%'
+                            }}>
                               {word && (
                                 <Button
                                   variant="contained"
                                   color="error"
                                   size="small"
                                   onClick={() => handleDeleteWord(word, languages[inx])}
-                                  sx={{ minWidth: 'auto', px: 1 }}
+                                  sx={{ 
+                                    minWidth: '60px',
+                                    height: '32px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: '600'
+                                  }}
                                 >
                                   Delete
                                 </Button>

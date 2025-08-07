@@ -39,8 +39,8 @@ export default function GetHelpPage() {
   return (
     <Container maxWidth="md" sx={{ py: 10, px: 4 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 6 }}>
-        <Info size={24} color="currentColor" style={{ color: 'var(--mui-palette-primary-main)' }} />
-        <Typography variant="h3" component="h1" sx={{ fontWeight: 'bold' }}>
+        <Info size={24} color="currentColor" style={{ color: 'var(--primary)' }} />
+        <Typography variant="h3" component="h1" sx={{ fontWeight: 'bold', color: 'var(--foreground)' }}>
           Get Help & Latest Updates (v2.0)
         </Typography>
       </Box>
@@ -49,18 +49,18 @@ export default function GetHelpPage() {
 
       <Stack spacing={6}>
         {updates.map((update, index) => (
-          <Card key={index}>
+          <Card key={index} sx={{ backgroundColor: 'var(--card)' }}>
             <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, color: 'primary.main' }}>
-                <Sparkles size={16} color="currentColor" style={{ color: 'var(--mui-palette-text-secondary)' }} />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, color: 'var(--primary)' }}>
+                <Sparkles size={16} color="currentColor" style={{ color: 'var(--muted-foreground)' }} />
                 {update.title}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+              <Typography variant="body2" sx={{ color: 'var(--muted-foreground)', mb: 2 }}>
                 {update.description}
               </Typography>
-              <Typography variant="caption" sx={{ textAlign: 'right', color: 'text.secondary', fontStyle: 'italic', display: 'block' }}>
+              <Typography variant="caption" sx={{ textAlign: 'right', color: 'var(--muted-foreground)', fontStyle: 'italic', display: 'block' }}>
                 {update.date}
               </Typography>
             </CardContent>
@@ -70,10 +70,10 @@ export default function GetHelpPage() {
 
       <Box sx={{ mt: 10, textAlign: 'center' }}>
         <Divider sx={{ my: 6 }} />
-        <Typography variant="h6" component="h2" sx={{ fontWeight: 600, mb: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ fontWeight: 600, mb: 2, color: 'var(--foreground)' }}>
           Need more help?
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 4 }}>
+        <Typography variant="body2" sx={{ color: 'var(--muted-foreground)', mb: 4 }}>
           If you are experiencing issues or have suggestions, feel free to reach
           out to our team.
         </Typography>

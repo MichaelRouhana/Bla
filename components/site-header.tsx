@@ -21,6 +21,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import socket from "@/lib/socket"
 import Empersonate from "./ui/Empersonate"
 import { useHeaderValue } from "@/context/HeaderValueContext"
+import { ThemeToggle } from "./ui/theme-toggle"
 
 interface SocketNotification extends Notification {
   _id: string
@@ -129,8 +130,8 @@ export function SiteHeader() {
         height: "var(--header-height)",
         width: "100%",
         alignItems: "center",
-        backgroundColor: "#0c0a09",
-        borderBottom: "1px solid #27272a",
+        backgroundColor: "var(--background)",
+        borderBottom: "1px solid var(--border)",
         paddingInline: "1rem",
       }}
     >
@@ -154,17 +155,18 @@ export function SiteHeader() {
         >
           <SidebarTrigger
             style={{
-              backgroundColor: "#0c0a09",
-              border: "0px solid rgba(255,255,255,0.12)",
+              backgroundColor: "var(--card)",
+              border: "1px solid var(--border)",
               padding: "15px",
               borderRadius: "6px",
+              color: "var(--foreground)",
             }}
           />
           <Divider
             orientation="vertical"
             sx={{
               height: "1.5rem",
-              borderColor: "rgba(255,255,255,0.12)",
+              borderColor: "var(--border)",
             }}
           />
           <Typography
@@ -172,14 +174,14 @@ export function SiteHeader() {
             sx={{
               whiteSpace: "nowrap",
               fontSize: "0.875rem",
-              color: "text.primary",
+              color: "var(--foreground)",
             }}
           >
             Welcome, {session?.user.username || "Guest"}!
           </Typography>
         </Box>
 
-        {/* Right side: impersonate + credits + bell + profile */}
+        {/* Right side: impersonate + credits + bell + theme toggle + profile */}
         <Box
           sx={{
             display: "flex",
@@ -194,7 +196,7 @@ export function SiteHeader() {
                 alignItems: "center",
                 gap: 0.5,
                 fontSize: "0.875rem",
-                color: "text.primary",
+                color: "var(--foreground)",
                 cursor: "inherit",
               }}
             >
@@ -217,13 +219,13 @@ export function SiteHeader() {
                 py: 0.5,
                 borderRadius: 1,
                 border: "1px solid",
-                borderColor: "divider",
-                backgroundColor: "background.paper",
+                borderColor: "var(--border)",
+                backgroundColor: "var(--card)",
                 boxShadow: 1,
                 display: "flex",
                 alignItems: "center",
                 gap: 0.5,
-                color: "primary.main",
+                color: "var(--primary)",
                 fontSize: "0.875rem",
               }}
             >
@@ -253,7 +255,7 @@ export function SiteHeader() {
                     fontWeight: "bold",
                     pointerEvents: "none",
                     fontSize: "0.875rem",
-                    color: creditDelta > 0 ? "#22c55e" : "#ef4444",
+                    color: creditDelta > 0 ? "var(--primary)" : "var(--destructive)",
                   }}
                 >
                   {creditDelta > 0 ? `+${creditDelta}` : creditDelta}
@@ -267,44 +269,46 @@ export function SiteHeader() {
             sx={{
               position: "relative",
               p: 1,
-              color: "text.primary",
+              color: "var(--foreground)",
             }}
           >
             <Bell size={18} />
             {notifications.some((n) => !n.read) && (
               <>
-                <Box
-                  sx={{
-                    position: "absolute",
-                    top: 4,
-                    right: 4,
-                    width: 8,
-                    height: 8,
-                    borderRadius: "50%",
-                    bgcolor: "primary.main",
-                    animation: "ping 1s cubic-bezier(0, 0, 0.2, 1) infinite",
-                    "@keyframes ping": {
-                      "75%, 100%": {
-                        transform: "scale(2)",
-                        opacity: 0,
+                                  <Box
+                    sx={{
+                      position: "absolute",
+                      top: 4,
+                      right: 4,
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      bgcolor: "var(--primary)",
+                      animation: "ping 1s cubic-bezier(0, 0, 0.2, 1) infinite",
+                      "@keyframes ping": {
+                        "75%, 100%": {
+                          transform: "scale(2)",
+                          opacity: 0,
+                        },
                       },
-                    },
-                  }}
-                />
-                <Box
-                  sx={{
-                    position: "absolute",
-                    top: 4,
-                    right: 4,
-                    width: 8,
-                    height: 8,
-                    borderRadius: "50%",
-                    bgcolor: "primary.main",
-                  }}
-                />
+                    }}
+                  />
+                  <Box
+                    sx={{
+                      position: "absolute",
+                      top: 4,
+                      right: 4,
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      bgcolor: "var(--primary)",
+                    }}
+                  />
               </>
             )}
           </IconButton>
+
+          <ThemeToggle />
 
           <Popover
             open={Boolean(notificationAnchorEl)}

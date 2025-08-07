@@ -13,12 +13,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
       <AuthContext>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider>
           <HeaderValueProvider>
             <DrawerProvider defaultOpen={true}>
               <ToastProvider>

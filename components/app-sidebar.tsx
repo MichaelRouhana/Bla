@@ -99,8 +99,8 @@ export function AppSidebar() {
       sx={{
         width: drawerWidth,
         height: "100vh",
-        bgcolor: "#18181b",
-        color: "#f2f2f2",
+        bgcolor: "var(--sidebar)",
+        color: "var(--sidebar-foreground)",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
@@ -129,11 +129,11 @@ export function AppSidebar() {
                   px: 2,
                   py: 1,
                   "&.Mui-selected": {
-                    backgroundColor: "#27272a",
-                    color: "#b2ff94",
+                    backgroundColor: "var(--sidebar-accent)",
+                    color: "var(--primary)",
                   },
                   "&.Mui-selected:hover": {
-                    backgroundColor: "#27272a",
+                    backgroundColor: "var(--sidebar-accent)",
                   },
                   borderRadius: "10px",
                   margin: "0 0 10px 20px",
@@ -168,11 +168,11 @@ export function AppSidebar() {
                 px: 3,
                 py: 1,
                 "&.Mui-selected": {
-                  backgroundColor: "#27272a",
-                  color: "#b2ff94",
+                  backgroundColor: "var(--sidebar-accent)",
+                  color: "var(--primary)",
                 },
                 "&.Mui-selected:hover": {
-                  backgroundColor: "#27272a",
+                  backgroundColor: "var(--sidebar-accent)",
                 },
                 borderRadius: "10px",
                 margin: "0 0 10px 20px",
@@ -195,16 +195,16 @@ export function AppSidebar() {
       </List>
 
       {/* ✅ MUI NavUser at the bottom */}
-      <Box
-        sx={{
-          px: 2,
-          pt: 1,
-          pb: 2,
-          width: "100%",
-          bgcolor: "#18181b",
-          borderTop: "1px solid #27272a",
-        }}
-      >
+              <Box
+          sx={{
+            px: 2,
+            pt: 1,
+            pb: 2,
+            width: "100%",
+            bgcolor: "var(--sidebar)",
+            borderTop: "1px solid var(--sidebar-border)",
+          }}
+        >
         <NavUserMenuContainer userName={userName} userEmail={userEmail} userAvatar={userAvatar} />
       </Box>
     </Box>
@@ -232,12 +232,12 @@ function NavUserMenuContainer({ userName, userEmail, userAvatar }: { userName: s
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          bgcolor: "#18181b",
+          bgcolor: "var(--sidebar)",
           borderRadius: 2,
           px: 2,
           py: 1,
           cursor: "pointer",
-          "&:hover": { bgcolor: "#262626" },
+          "&:hover": { bgcolor: "var(--sidebar-accent)" },
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -253,7 +253,7 @@ function NavUserMenuContainer({ userName, userEmail, userAvatar }: { userName: s
             <Typography
               variant="caption"
               sx={{
-                color: "#a1a1aa",
+                color: "var(--muted-foreground)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -272,7 +272,7 @@ function NavUserMenuContainer({ userName, userEmail, userAvatar }: { userName: s
             e.stopPropagation()
             setAnchorEl(e.currentTarget)
           }}
-          sx={{ color: "#f2f2f2" }}
+          sx={{ color: "var(--sidebar-foreground)" }}
         >
           <MoreVertIcon fontSize="small" />
         </IconButton>
@@ -285,8 +285,8 @@ function NavUserMenuContainer({ userName, userEmail, userAvatar }: { userName: s
         onClick={handleClose}
         PaperProps={{
           sx: {
-            bgcolor: "#0c0a09",
-            color: "#f2f2f2",
+            bgcolor: "var(--popover)",
+            color: "var(--popover-foreground)",
             minWidth: 200,
             borderRadius: 2,
             boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
@@ -297,13 +297,13 @@ function NavUserMenuContainer({ userName, userEmail, userAvatar }: { userName: s
       >
         <MenuItem>
           <ListItemIcon>
-            <NotificationsIcon fontSize="small" sx={{ color: "#f2f2f2" }} />
+            <NotificationsIcon fontSize="small" sx={{ color: "var(--popover-foreground)" }} />
           </ListItemIcon>
           Notifications
         </MenuItem>
         <MenuItem onClick={() => signOut()}>
           <ListItemIcon>
-            <LogoutIcon fontSize="small" sx={{ color: "#f2f2f2" }} />
+            <LogoutIcon fontSize="small" sx={{ color: "var(--popover-foreground)" }} />
           </ListItemIcon>
           Log out
         </MenuItem>

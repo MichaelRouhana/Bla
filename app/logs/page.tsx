@@ -239,19 +239,31 @@ const ScanLogsPage = () => {
             placeholder="Filter by user name..."
             variant="outlined"
             size="small"
-            sx={{ width: '100%', maxWidth: 320 }}
+            sx={{ 
+              width: '100%', 
+              maxWidth: 320,
+              "& .MuiInputLabel-root": { color: "var(--foreground)" },
+              "& .MuiOutlinedInput-root": {
+                backgroundColor: "var(--input)",
+                "& fieldset": { borderColor: "var(--border)" },
+                "&:hover fieldset": { borderColor: "var(--ring)" },
+                "&.Mui-focused fieldset": { borderColor: "var(--ring)" },
+                "& input": { color: "var(--foreground)" },
+                "& input::placeholder": { color: "var(--muted-foreground)", opacity: 0.7 },
+              },
+            }}
           />
         </Box>
 
-        <TableContainer component={Paper}>
+        <TableContainer component={Paper} sx={{ backgroundColor: "var(--card)" }}>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>User</TableCell>
-                <TableCell sx={{ width: '40%' }}>Store URL</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Completed At</TableCell>
-                <TableCell>Scans</TableCell>
+                <TableCell sx={{ color: "var(--muted-foreground)", backgroundColor: "var(--card)" }}>User</TableCell>
+                <TableCell sx={{ width: '40%', color: "var(--muted-foreground)", backgroundColor: "var(--card)" }}>Store URL</TableCell>
+                <TableCell sx={{ color: "var(--muted-foreground)", backgroundColor: "var(--card)" }}>Status</TableCell>
+                <TableCell sx={{ color: "var(--muted-foreground)", backgroundColor: "var(--card)" }}>Completed At</TableCell>
+                <TableCell sx={{ color: "var(--muted-foreground)", backgroundColor: "var(--card)" }}>Scans</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -277,20 +289,22 @@ const ScanLogsPage = () => {
                   ))
                 : scanLogs.map((log) => (
                     <TableRow key={log.id}>
-                      <TableCell>
+                      <TableCell sx={{ color: "var(--foreground)", backgroundColor: "var(--card)" }}>
                         {log.user?.name || log.user?.email || "Unknown"}
                       </TableCell>
                       <TableCell sx={{ 
                         overflow: 'hidden', 
                         textOverflow: 'ellipsis', 
                         whiteSpace: 'nowrap', 
-                        maxWidth: 320 
+                        maxWidth: 320,
+                        color: "var(--foreground)",
+                        backgroundColor: "var(--card)"
                       }}>
-                        <Link href={log.storeUrl} target="_blank">
+                        <Link href={log.storeUrl} target="_blank" style={{ color: "var(--primary)" }}>
                           {log.storeUrl}
                         </Link>
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ color: "var(--foreground)", backgroundColor: "var(--card)" }}>
                         {log.status === "running" ? (
                           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'primary.main' }}>
                             <CircularProgress size={20} sx={{ color: 'primary.main' }} />
@@ -314,9 +328,9 @@ const ScanLogsPage = () => {
                         ) : null}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell sx={{ color: "var(--foreground)", backgroundColor: "var(--card)" }}>
                         {log.status === "running" && log.createdAt ? (
-                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                          <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
                             Running for {formatDuration(log.createdAt, now)}
                           </Typography>
                         ) : log.completedAt ? (
@@ -329,7 +343,7 @@ const ScanLogsPage = () => {
                         )}
                       </TableCell>
 
-                      <TableCell>{log.scans}</TableCell>
+                      <TableCell sx={{ color: "var(--foreground)", backgroundColor: "var(--card)" }}>{log.scans}</TableCell>
                     </TableRow>
                   ))}
             </TableBody>
@@ -348,7 +362,7 @@ const ScanLogsPage = () => {
         >
           <CircleArrowLeftIcon style={{ height: 32, width: 32, color: currentPage === 1 ? 'gray' : 'primary' }} />
         </IconButton>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
           Page {currentPage} of {totalPages || 1}
         </Typography>
         <IconButton

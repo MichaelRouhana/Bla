@@ -177,7 +177,7 @@ export default function SettingsPage() {
           gap: 4,
         }}
       >
-        <Typography variant="h4" fontWeight={700}>
+        <Typography variant="h4" fontWeight={700} sx={{ color: "var(--foreground)" }}>
           Settings
         </Typography>
 
@@ -212,22 +212,35 @@ export default function SettingsPage() {
           />
 
           <Box>
-            <Typography variant="body1" fontWeight={600}>
+            <Typography variant="body1" fontWeight={600} sx={{ color: "var(--foreground)" }}>
               Change Profile Picture
             </Typography>
-            <input 
+            <Box
+              component="input"
               type="file" 
               accept="image/*"
               onChange={handleProfilePictureChange}
               disabled={saving}
+              sx={{
+                color: "var(--foreground)",
+                "&::file-selector-button": {
+                  color: "#000000",
+                },
+                "&::before": {
+                  color: "var(--foreground)",
+                },
+                "&::after": {
+                  color: "var(--foreground)",
+                }
+              }}
             />
             {selectedFile && (
-              <Typography variant="caption" color="primary.main">
+              <Typography variant="caption" sx={{ color: "var(--primary)" }}>
                 New image selected: {selectedFile.name}
               </Typography>
             )}
             <Box mt={1}>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: "var(--muted-foreground)" }}>
                 Current: {session?.user?.image || "No image"}
               </Typography>
             </Box>
@@ -235,7 +248,7 @@ export default function SettingsPage() {
         </Box>
 
         <Box sx={{ width: "100%" }}>
-          <Typography variant="subtitle2" mb={1}>
+          <Typography variant="subtitle2" mb={1} sx={{ color: "var(--foreground)" }}>
             Name
           </Typography>
           <TextField
@@ -244,6 +257,17 @@ export default function SettingsPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Enter your name"
+            sx={{
+              "& .MuiInputLabel-root": { color: "var(--foreground)" },
+              "& .MuiOutlinedInput-root": {
+                backgroundColor: "var(--input)",
+                "& fieldset": { borderColor: "var(--border)" },
+                "&:hover fieldset": { borderColor: "var(--ring)" },
+                "&.Mui-focused fieldset": { borderColor: "var(--ring)" },
+                "& input": { color: "var(--foreground)" },
+                "& input::placeholder": { color: "var(--muted-foreground)", opacity: 0.7 },
+              },
+            }}
           />
         </Box>
 

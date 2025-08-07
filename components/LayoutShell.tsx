@@ -91,7 +91,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
             display: "flex",
             flexDirection: "column",
             transition: "margin-left 0.3s ease-in-out",
-            backgroundColor: "#18181b", // Match sidebar background for seamless blend
+            backgroundColor: "var(--sidebar)", // Match sidebar background for seamless blend
           }}
         >
           {/* Unified Header + Content Section */}
@@ -115,7 +115,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
                 flexGrow: 1,
                 overflow: "auto",
                 position: "relative",
-                backgroundColor: "#0c0a09", // Content background
+                backgroundColor: "var(--background)", // Content background
               }}
             >
               {children}
