@@ -1,11 +1,14 @@
 "use client";
 
 import Combobox from "@/components/Combobox";
-import { Button, TextField, Typography, Box, Stack, Alert } from "@mui/material";
+import { Button, TextField, Typography, Box, Stack, Alert, CircularProgress } from "@mui/material";
 import { User } from "@prisma/client";
 import React, { useMemo, useState, useEffect } from "react";
 import { toast } from "@/components/ui/sonner";
 import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
+import LowCreditsAlert from "@/components/LowCreditsAlert";
+import axios from "axios";
 
 interface TopupFormProps {
   users: User[];
@@ -17,17 +20,35 @@ interface UserOption {
 }
 
 const TopupForm: React.FC<TopupFormProps> = ({ users }) => {
+  const { data: session, status } = useSession();
   const [selectedUser, setSelectedUser] = useState<UserOption | null>(null);
   const [amount, setAmount] = useState("");
   const [showCancelledMessage, setShowCancelledMessage] = useState(false);
+  const [credits, setCredits] = useState<number | null>(null);
+  const [threshold, setThreshold] = useState<number | null>(null);
   const searchParams = useSearchParams();
   
+  // Check if current user is admin (has user management permissions)
+  const isAdmin = useMemo(() => {
+    return session?.user?.permissions?.includes("user:create") || false;
+  }, [session?.user?.permissions]);
+
   const userOptions: UserOption[] = useMemo(() => {
-    return users.map((user) => ({
-      value: user.id,
-      label: user.name ?? user.email, // fallback in case name is null
-    }));
-  }, [users]);
+    if (isAdmin) {
+      // Admin sees all users
+      return users.map((user) => ({
+        value: user.id,
+        label: user.name ?? user.email,
+      }));
+    } else {
+      // Regular user only sees themselves
+      const currentUser = users.find(user => user.email === session?.user?.email);
+      return currentUser ? [{
+        value: currentUser.id,
+        label: currentUser.name ?? currentUser.email,
+      }] : [];
+    }
+  }, [users, isAdmin, session?.user?.email]);
 
   useEffect(() => {
     // Check if user was redirected back from a cancelled checkout
@@ -36,7 +57,41 @@ const TopupForm: React.FC<TopupFormProps> = ({ users }) => {
       // Hide the message after 5 seconds
       setTimeout(() => setShowCancelledMessage(false), 5000);
     }
+    
+    // Handle any other error parameters that might be passed
+    const error = searchParams.get("error");
+    if (error) {
+      toast.error(`Payment error: ${error}`);
+    }
   }, [searchParams]);
+
+  // Auto-select current user for admins, or auto-select the only option for regular users
+  useEffect(() => {
+    if (isAdmin && session?.user?.id && userOptions.length > 0) {
+      // For admins, auto-select their own account in the dropdown by user ID
+      const currentUser = userOptions.find(option => option.value === session.user.id);
+      if (currentUser) {
+        console.log("🔧 Auto-selecting admin user:", currentUser.label);
+        setSelectedUser(currentUser);
+      } else {
+        console.log("⚠️ Could not find admin user in options. Session ID:", session.user.id, "Available options:", userOptions.map(u => ({ id: u.value, label: u.label })));
+      }
+    } else if (!isAdmin && userOptions.length > 0) {
+      // For regular users, auto-select their account (only option)
+      console.log("🔧 Auto-selecting regular user:", userOptions[0].label);
+      setSelectedUser(userOptions[0]);
+    }
+  }, [isAdmin, session?.user?.id, userOptions]);
+
+  // Fetch user credits and threshold
+  useEffect(() => {
+    if (session?.user?.id) {
+      axios.get(`/api/user/get-by-id/${session.user.id}`).then((r) => {
+        setCredits(r.data.credits);
+        setThreshold(r.data.lowCreditsThreshold ?? 5);
+      });
+    }
+  }, [session?.user?.id]);
 
   const handleTopup = async () => {
     if (!selectedUser || !amount) return;
@@ -83,6 +138,25 @@ const TopupForm: React.FC<TopupFormProps> = ({ users }) => {
     }
   };
 
+  // Show loading while session is loading
+  if (status === "loading") {
+    return (
+      <Box
+        sx={{
+          p: 4,
+          maxWidth: 576,
+          mx: "auto",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "200px",
+        }}
+      >
+        <CircularProgress />
+      </Box>
+    );
+  }
+
   return (
     <Box
       sx={{
@@ -95,8 +169,17 @@ const TopupForm: React.FC<TopupFormProps> = ({ users }) => {
       }}
     >
       <Typography variant="h4" component="h1" sx={{ fontWeight: "bold", color: "var(--foreground)" }}>
-        Top Up User Credits
+        {isAdmin ? "Top Up User Credits" : "Top Up My Credits"}
       </Typography>
+
+      {/* Low Credits Alert */}
+      {credits !== null && threshold !== null && (
+        <LowCreditsAlert 
+          currentCredits={credits} 
+          threshold={threshold} 
+          variant="banner" 
+        />
+      )}
 
       {showCancelledMessage && (
         <Alert severity="info" onClose={() => setShowCancelledMessage(false)}>
@@ -104,14 +187,35 @@ const TopupForm: React.FC<TopupFormProps> = ({ users }) => {
         </Alert>
       )}
 
-      <Stack spacing={2}>
-        <Combobox
-          list={userOptions}
-          label="user"
-          text="Select a User"
-          onSelect={(selected) => setSelectedUser(selected)}
-        />
-      </Stack>
+      {isAdmin ? (
+        <Stack spacing={2}>
+          <Combobox
+            list={userOptions}
+            label="user"
+            text="Select a User"
+            value={selectedUser}
+            onSelect={(selected) => setSelectedUser(selected)}
+          />
+        </Stack>
+      ) : (
+        // For regular users, show who they're topping up for
+        selectedUser && (
+          <Box sx={{ 
+            p: 2, 
+            bgcolor: "var(--card)", 
+            border: "1px solid var(--border)", 
+            borderRadius: 1,
+            color: "var(--foreground)"
+          }}>
+            <Typography variant="body2" sx={{ color: "var(--muted-foreground)" }}>
+              Topping up credits for:
+            </Typography>
+            <Typography variant="body1" sx={{ fontWeight: "medium" }}>
+              {selectedUser.label}
+            </Typography>
+          </Box>
+        )
+      )}
 
       <TextField
         label="Amount"

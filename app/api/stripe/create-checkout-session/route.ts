@@ -86,6 +86,13 @@ export async function POST(req: Request) {
     const stripe = getStripe();
     
     console.log("🔧 Creating checkout session...");
+    
+    // Get the base URL dynamically
+    const baseUrl = process.env.NEXTAUTH_URL || 
+                   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+    
+    console.log("🔧 Using base URL:", baseUrl);
+    
     const checkoutSession = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -102,8 +109,8 @@ export async function POST(req: Request) {
         },
       ],
       mode: "payment",
-      success_url: `${process.env.NEXTAUTH_URL}/topup/success?session_id={CHECKOUT_SESSION_ID}&user_id=${userId}&amount=${amount}`,
-      cancel_url: `${process.env.NEXTAUTH_URL}/topup?cancelled=true`,
+      success_url: `${baseUrl}/topup/success?session_id={CHECKOUT_SESSION_ID}&user_id=${userId}&amount=${amount}`,
+      cancel_url: `${baseUrl}/topup?cancelled=true`,
       metadata: {
         userId: userId,
         amount: amount.toString(),

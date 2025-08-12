@@ -63,9 +63,11 @@ async function main() {
     create: { name: "USER" },
   });
 
-  // Users get scan permissions and dashboard view permission
+  // Users get scan permissions, dashboard view permission, and topup permission
   const userPermissions = all.filter((p) => 
-    p.name.startsWith("scan:") || p.name === "dashboard:view"
+    p.name.startsWith("scan:") || 
+    p.name === "dashboard:view" || 
+    p.name === "topup:send"
   );
   
   for (const perm of userPermissions) {
@@ -101,7 +103,7 @@ async function main() {
   console.log("Seed completed ✅");
   console.log(`Created ${allPermissions.length} permissions`);
   console.log("SUPER_ADMIN role: All permissions");
-  console.log("USER role: Scan permissions + dashboard:view");
+  console.log("USER role: Scan permissions + dashboard:view + topup:send");
 }
 
 main()

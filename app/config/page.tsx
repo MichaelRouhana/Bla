@@ -6,24 +6,24 @@ import { toast } from "@/components/ui/sonner";
 import {
   Box,
   Typography,
-  TextField,
-  Button,
   Paper,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
+  Button,
+  TextField,
   Collapse,
   IconButton,
+  FormControlLabel,
+  Checkbox,
 } from "@mui/material";
 import { ExpandMore, ExpandLess } from "@mui/icons-material";
-import { DescriptionWord, IgnoredBrokenLink, IgnoredExternalLink} from "@prisma/client";
+import { IgnoredBrokenLink, IgnoredExternalLink} from "@prisma/client";
 import { useSession } from "next-auth/react";
+import ConfigurationForm from "./components/ConfigurationForm";
+import ConfigurationTable, { type ExpressionRow } from "./components/ConfigurationTable";
 
 const Page = () => {
   // State for external links
@@ -33,56 +33,53 @@ const Page = () => {
   const [brokenLink, setBrokenLink] = useState("");
   const [brokenLinks, setBrokenLinks] = useState<string[]>([]);
 
-  const [englishWords, setEnglishWords] = useState<string[]>([]);
-  const [frenchWords, setFrenchWords] = useState<string[]>([]);
-  const [germanWords, setGermanWords] = useState<string[]>([]);
-  const [dutchWords, setDutchWords] = useState<string[]>([]);
-  const [italianWords, setItalianWords] = useState<string[]>([]);
-  const [spanishWords, setSpanishWords] = useState<string[]>([]);
-  const [danishWords, setDanishWords] = useState<string[]>([]);
-  const [czechWords, setCzechWords] = useState<string[]>([]);
+  // Canonical expression rows (key with language values)
+  const [expressionRows, setExpressionRows] = useState<ExpressionRow[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [exprLoading, setExprLoading] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [exprError, setExprError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [missingOnly, setMissingOnly] = useState(false);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>("asc");
 
   const {data: session} = useSession();
 
-  const [selectedLanguage, setSelectedLanguage] = useState("en");
-  const [newWordInput, setNewWordInput] = useState("");
-
-  const [collapsedLinksTable, setCollapsedLinksTable] = useState(true)
-  const [collapsedDescriptionTable, setCollapsedDescriptonTable] = useState(true)
+  const [collapsedLinksTable, setCollapsedLinksTable] = useState(true);
 
   const userPermissions = session?.user.permissions;
 
-  const languages = ["en", "fr", "de", "nl", "it", "es", "da", "cs"]
-  const languageLabels = {
-    en: "English",
-    fr: "French", 
-    de: "German",
-    nl: "Dutch",
-    it: "Italian",
-    es: "Spanish",
-    da: "Danish",
-    cs: "Czech"
+  // Fetch expressions from new API
+  const fetchExpressions = async () => {
+    try {
+      setExprLoading(true);
+      setExprError(null);
+      const params = new URLSearchParams();
+      if (searchTerm) params.set("search", searchTerm);
+      const res = await axios.get<ExpressionRow[]>(`/api/description-expressions?${params.toString()}`);
+      let data = res.data || [];
+      if (missingOnly) {
+        const langs = ["en","fr","de","nl","it","es","da","cs"] as const;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        data = data.filter((row: any) => langs.some((l) => !row[l]));
+      }
+      const sorted = [...data].sort((a, b) => sortDirection === 'asc' ? a.key.localeCompare(b.key) : b.key.localeCompare(a.key));
+      setExpressionRows(sorted);
+    } catch (e) {
+      console.error(e);
+      setExprError("Failed to load expressions");
+    } finally {
+      setExprLoading(false);
+    }
   };
 
   useEffect(() => {
     const fetchLinks = async () => {
       try {
-        const [externalRes, brokenRes, descriptionRes] = await Promise.all([
+        const [externalRes, brokenRes] = await Promise.all([
           axios.get("/api/ignore-link/external"),
           axios.get("/api/ignore-link/broken"),
-          axios.get("/api/description"),
         ]);
-
-        if(descriptionRes && descriptionRes.data){
-          setEnglishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "en").map((word: DescriptionWord) => word.word))
-          setFrenchWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "fr").map((word: DescriptionWord) => word.word))
-          setGermanWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "de").map((word: DescriptionWord) => word.word))
-          setDutchWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "nl").map((word: DescriptionWord) => word.word))
-          setItalianWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "it").map((word: DescriptionWord) => word.word))
-          setSpanishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "es").map((word: DescriptionWord) => word.word))
-          setDanishWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "da").map((word: DescriptionWord) => word.word))
-          setCzechWords(descriptionRes.data.filter((word: DescriptionWord) => word.language === "cs").map((word: DescriptionWord) => word.word))
-        }
 
         setExternalLinks(
           externalRes.data.map((l: IgnoredExternalLink) => l.url)
@@ -95,6 +92,11 @@ const Page = () => {
 
     fetchLinks();
   }, []);
+
+  useEffect(() => {
+    fetchExpressions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm, missingOnly, sortDirection]);
 
   const handleAddBrokenLink = async () => {
     const trimmed = brokenLink.trim();
@@ -144,91 +146,12 @@ const Page = () => {
     }
   };
 
-  function concatinateRows() : (string | null)[][]{
-    let index = -1;
-    const rows : (string | null)[][] = [];
-    for(let i = 0; ; i++){
-      if(englishWords.length > i || frenchWords.length > i || germanWords.length > i || dutchWords.length > i || italianWords.length > i || spanishWords.length > i || danishWords.length > i || czechWords.length > i){
-        index++;
-        rows[index] = [];
-
-        if(englishWords.length > i) {rows[index].push(englishWords[i])} else{rows[index].push("");}
-        if(frenchWords.length > i) {rows[index].push(frenchWords[i])} else{rows[index].push("");}
-        if(germanWords.length > i) {rows[index].push(germanWords[i])} else{rows[index].push("");}
-        if(dutchWords.length > i) {rows[index].push(dutchWords[i])} else{rows[index].push("");}
-        if(italianWords.length > i) {rows[index].push(italianWords[i])} else{rows[index].push("");}
-        if(spanishWords.length > i) {rows[index].push(spanishWords[i])} else{rows[index].push("");}
-        if(danishWords.length > i) {rows[index].push(danishWords[i])} else{rows[index].push("");}
-        if(czechWords.length > i) {rows[index].push(czechWords[i])} else{rows[index].push("");}
-      }
-      else{
-        break;
-      }
-      
-    }
-    return rows;
-  }
-
-  async function handleCreateNewWord(expression : string, lang : string){
-    try{
-      toast.message("Adding New Word....");
-      await axios.post(`/api/description`, {word: expression, language: lang});
-      setNewLanguages(expression, lang, "insert");
-      toast.success("Word Added Successfully");
-      setNewWordInput("");
-    }
-    catch{
-      toast.error("Failed To Add Word");
-    }
-  }
-
-  async function handleDeleteWord(word : string, language: string){
-    try{
-      toast.message("Deleting Word....");
-      await axios.delete(`/api/description`, { data: { word: word, language: language } })
-      setNewLanguages(word, language, "delete");
-      toast.success("Word Deleted Successfully")
-    }
-    catch{
-      toast.error("Failed To Delete Word")
-    }
-  }
-
-  function setNewLanguages(word : string, language : string, operation : string){
-    if(operation === "insert"){
-      if(language === "en"){ setEnglishWords((prev) => [...prev, word]) }
-      if(language === "fr"){ setFrenchWords((prev) => [...prev, word]) }
-      if(language === "de"){ setGermanWords((prev) => [...prev, word]) }
-      if(language === "nl"){ setDutchWords((prev) => [...prev, word]) }
-      if(language === "it"){ setItalianWords((prev) => [...prev, word]) }
-      if(language === "es"){ setSpanishWords((prev) => [...prev, word]) }
-      if(language === "da"){ setDanishWords((prev) => [...prev, word]) }
-      if(language === "cs"){ setCzechWords((prev) => [...prev, word]) }
-    }
-    else{ // operation === "delete"
-      if(language === "en"){ setEnglishWords((prev) => prev.filter((wordd) => wordd != word)) }
-      if(language === "fr"){ setFrenchWords((prev) => prev.filter((wordd) => wordd != word)) }
-      if(language === "de"){ setGermanWords((prev) => prev.filter((wordd) => wordd != word)) }
-      if(language === "nl"){ setDutchWords((prev) => prev.filter((wordd) => wordd != word)) }
-      if(language === "it"){ setItalianWords((prev) => prev.filter((wordd) => wordd != word)) }
-      if(language === "es"){ setSpanishWords((prev) => prev.filter((wordd) => wordd != word)) }
-      if(language === "da"){ setDanishWords((prev) => prev.filter((wordd) => wordd != word)) }
-      if(language === "cs"){ setCzechWords((prev) => prev.filter((wordd) => wordd != word)) }
-    }
-  }
+  const handleExpressionsChanged = () => {
+    fetchExpressions();
+  };
 
   const toggleLinksTable = () => {
     setCollapsedLinksTable(!collapsedLinksTable);
-    if (!collapsedLinksTable && !collapsedDescriptionTable) {
-      setCollapsedDescriptonTable(true);
-    }
-  };
-
-  const toggleDescriptionTable = () => {
-    setCollapsedDescriptonTable(!collapsedDescriptionTable);
-    if (!collapsedDescriptionTable && !collapsedLinksTable) {
-      setCollapsedLinksTable(true);
-    }
   };
 
   return (
@@ -467,306 +390,42 @@ const Page = () => {
       
       {(userPermissions?.includes("config:description_add") || userPermissions?.includes("config:description_delete")) && (
         <Box>
-          <Paper 
-            elevation={2}
+          <Typography 
+            variant="h4" 
+            component="h1" 
             sx={{ 
-              p: 2.5, 
-              borderRadius: 2, 
-              backgroundColor: 'var(--card)',
-              border: '1px solid var(--border)',
-              cursor: 'pointer',
-              mb: 5
+              fontWeight: 'bold', 
+              color: 'text.primary',
+              mb: 3,
+              textAlign: 'center'
             }}
-            onClick={toggleDescriptionTable}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <IconButton sx={{ mr: 1 }}>
-                {collapsedDescriptionTable ? <ExpandMore /> : <ExpandLess />}
-              </IconButton>
-              <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', color: "var(--foreground)" }}>
-                Products Description
-              </Typography>
-            </Box>
-          </Paper>
+            Products Description
+          </Typography>
 
-          <Collapse in={!collapsedDescriptionTable}>
-            <Paper elevation={1} sx={{ p: 3, backgroundColor: 'var(--card)' }}>
-              <Typography variant="h6" sx={{ mb: 2, color: "var(--foreground)" }}>
-                Add New Word or Expression
-              </Typography>
-              
-              <Box sx={{ display: 'flex', gap: 2, mb: 4, alignItems: 'center', flexWrap: 'wrap' }}>
-                <TextField
-                  label="Expression"
-                  placeholder="Elevate your style"
-                  value={newWordInput}
-                  onChange={(e) => setNewWordInput(e.target.value)}
-                  sx={{ 
-                    minWidth: 200,
-                    "& .MuiInputLabel-root": {
-                      color: "var(--foreground)",
-                    },
-                    "& .MuiOutlinedInput-root": {
-                      backgroundColor: "var(--input)",
-                      "& fieldset": {
-                        borderColor: "var(--border)",
-                      },
-                      "&:hover fieldset": {
-                        borderColor: "var(--ring)",
-                      },
-                      "&.Mui-focused fieldset": {
-                        borderColor: "var(--ring)",
-                      },
-                      "& input": {
-                        color: "var(--foreground)",
-                      },
-                      "& input::placeholder": {
-                        color: "var(--muted-foreground)",
-                        opacity: 0.7,
-                      },
-                    },
-                  }}
-                />
-                
-                <FormControl sx={{ minWidth: 120 }}>
-                  <InputLabel sx={{ color: "var(--foreground)" }}>Language</InputLabel>
-                  <Select
-                    value={selectedLanguage}
-                    onChange={(e) => setSelectedLanguage(e.target.value)}
-                    label="Language"
-                    sx={{
-                      "& .MuiOutlinedInput-root": {
-                        backgroundColor: "var(--input)",
-                        border: "1px solid var(--border)",
-                        "& fieldset": {
-                          borderColor: "var(--border)",
-                        },
-                        "&:hover fieldset": {
-                          borderColor: "var(--ring)",
-                        },
-                        "&.Mui-focused fieldset": {
-                          borderColor: "var(--ring)",
-                        },
-                        "& .MuiSelect-select": {
-                          color: "var(--foreground)",
-                          fontWeight: "600",
-                        },
-                        "& .MuiSelect-icon": {
-                          color: "var(--foreground)",
-                        },
-                        "& input": {
-                          color: "var(--foreground)",
-                        },
-                      },
-                      "& .MuiInputBase-input": {
-                        color: "var(--foreground)",
-                        fontWeight: "600",
-                      },
-                    }}
-                    MenuProps={{
-                      PaperProps: {
-                        sx: {
-                          backgroundColor: "var(--popover)",
-                          color: "var(--popover-foreground)",
-                          border: "1px solid var(--border)",
-                          boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
-                          "& .MuiMenuItem-root": {
-                            color: "var(--popover-foreground)",
-                            fontWeight: "500",
-                            "&:hover": {
-                              backgroundColor: "var(--accent)",
-                            },
-                            "&.Mui-selected": {
-                              backgroundColor: "var(--accent)",
-                              "&:hover": {
-                                backgroundColor: "var(--accent)",
-                              },
-                            },
-                          },
-                        },
-                      },
-                    }}
-                  >
-                    {languages.map((lang) => (
-                      <MenuItem key={lang} value={lang}>
-                        {languageLabels[lang as keyof typeof languageLabels]}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                
-                <Button 
-                  variant="contained" 
-                  color="success"
-                  onClick={() => handleCreateNewWord(newWordInput, selectedLanguage)}
-                  disabled={!newWordInput.trim()}
-                  sx={{
-                    backgroundColor: "#10b981",
-                    color: "#ffffff",
-                    fontWeight: "600",
-                    "&:hover": {
-                      backgroundColor: "#059669",
-                    },
-                    "&:disabled": {
-                      backgroundColor: "#d1d5db",
-                      color: "#6b7280",
-                    },
-                  }}
-                >
-                  Add
-                </Button>
-              </Box>
+          {/* Form controls */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
+            <TextField
+              size="small"
+              placeholder="Search by key or value..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              sx={{ minWidth: 260 }}
+            />
+            <FormControlLabel
+              control={<Checkbox checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)} />}
+              label="Show rows with missing languages"
+            />
+          </Box>
 
-              <Paper variant="outlined" sx={{ backgroundColor: "var(--card)" }}>
-                <Table sx={{ borderCollapse: 'collapse' }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell colSpan={2} sx={{ 
-                        textAlign: 'center', 
-                        fontWeight: 'bold', 
-                        backgroundColor: "var(--card)", 
-                        color: "var(--foreground)",
-                        border: '1px solid var(--border)',
-                        padding: '12px 8px',
-                        width: '12.5%'
-                      }}>
-                        English
-                      </TableCell>
-                      <TableCell colSpan={2} sx={{ 
-                        textAlign: 'center', 
-                        fontWeight: 'bold', 
-                        backgroundColor: "var(--card)", 
-                        color: "var(--foreground)",
-                        border: '1px solid var(--border)',
-                        padding: '12px 8px',
-                        width: '12.5%'
-                      }}>
-                        French
-                      </TableCell>
-                      <TableCell colSpan={2} sx={{ 
-                        textAlign: 'center', 
-                        fontWeight: 'bold', 
-                        backgroundColor: "var(--card)", 
-                        color: "var(--foreground)",
-                        border: '1px solid var(--border)',
-                        padding: '12px 8px',
-                        width: '12.5%'
-                      }}>
-                        German
-                      </TableCell>
-                      <TableCell colSpan={2} sx={{ 
-                        textAlign: 'center', 
-                        fontWeight: 'bold', 
-                        backgroundColor: "var(--card)", 
-                        color: "var(--foreground)",
-                        border: '1px solid var(--border)',
-                        padding: '12px 8px',
-                        width: '12.5%'
-                      }}>
-                        Dutch
-                      </TableCell>
-                      <TableCell colSpan={2} sx={{ 
-                        textAlign: 'center', 
-                        fontWeight: 'bold', 
-                        backgroundColor: "var(--card)", 
-                        color: "var(--foreground)",
-                        border: '1px solid var(--border)',
-                        padding: '12px 8px',
-                        width: '12.5%'
-                      }}>
-                        Italian
-                      </TableCell>
-                      <TableCell colSpan={2} sx={{ 
-                        textAlign: 'center', 
-                        fontWeight: 'bold', 
-                        backgroundColor: "var(--card)", 
-                        color: "var(--foreground)",
-                        border: '1px solid var(--border)',
-                        padding: '12px 8px',
-                        width: '12.5%'
-                      }}>
-                        Spanish
-                      </TableCell>
-                      <TableCell colSpan={2} sx={{ 
-                        textAlign: 'center', 
-                        fontWeight: 'bold', 
-                        backgroundColor: "var(--card)", 
-                        color: "var(--foreground)",
-                        border: '1px solid var(--border)',
-                        padding: '12px 8px',
-                        width: '12.5%'
-                      }}>
-                        Danish
-                      </TableCell>
-                      <TableCell colSpan={2} sx={{ 
-                        textAlign: 'center', 
-                        fontWeight: 'bold', 
-                        backgroundColor: "var(--card)", 
-                        color: "var(--foreground)",
-                        border: '1px solid var(--border)',
-                        padding: '12px 8px',
-                        width: '12.5%'
-                      }}>
-                        Czech
-                      </TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {concatinateRows().map((row, index) => (
-                      <TableRow key={index}>
-                        {row.map((word, inx) => (
-                          <React.Fragment key={`${index}-${inx}`}>
-                            <TableCell sx={{ 
-                              backgroundColor: "var(--card)", 
-                              color: "var(--foreground)",
-                              border: '1px solid var(--border)',
-                              padding: '8px',
-                              textAlign: 'center',
-                              verticalAlign: 'middle',
-                              width: '6.25%'
-                            }}>
-                              <Typography variant="body2" sx={{ 
-                                color: "var(--foreground)",
-                                fontWeight: '500',
-                                wordBreak: 'break-word'
-                              }}>
-                                {word}
-                              </Typography>
-                            </TableCell>
-                            <TableCell sx={{ 
-                              backgroundColor: "var(--card)",
-                              border: '1px solid var(--border)',
-                              padding: '8px',
-                              textAlign: 'center',
-                              verticalAlign: 'middle',
-                              width: '6.25%'
-                            }}>
-                              {word && (
-                                <Button
-                                  variant="contained"
-                                  color="error"
-                                  size="small"
-                                  onClick={() => handleDeleteWord(word, languages[inx])}
-                                  sx={{ 
-                                    minWidth: '60px',
-                                    height: '32px',
-                                    fontSize: '0.75rem',
-                                    fontWeight: '600'
-                                  }}
-                                >
-                                  Delete
-                                </Button>
-                              )}
-                            </TableCell>
-                          </React.Fragment>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Paper>
-            </Paper>
-          </Collapse>
+          <ConfigurationForm onSubmitted={handleExpressionsChanged} />
+          <ConfigurationTable 
+            rows={expressionRows}
+            total={expressionRows.length}
+            sortDirection={sortDirection}
+            onToggleSort={() => setSortDirection((p) => (p === 'asc' ? 'desc' : 'asc'))}
+            onChanged={handleExpressionsChanged}
+          />
         </Box>
       )}
     </Box>

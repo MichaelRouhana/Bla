@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
     const b = await req.json();
-    const { title, body, userId: overrideUserId } = b;
+    const { title, body, userId: overrideUserId, type } = b;
 
     if (!title || !body) {
       return NextResponse.json(
@@ -51,6 +51,8 @@ export async function POST(req: Request) {
         title,
         body,
         userId,
+        type,
+        status: "unread",
       },
     });
 

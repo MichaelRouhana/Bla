@@ -57,6 +57,7 @@ const DisplayUsers = () => {
     roleId: "",
   });
   const [creating, setCreating] = useState(false);
+  // threshold is edited inside the Edit dialog only
 
   useEffect(() => {
     if (!session?.user.id) return;
@@ -424,6 +425,7 @@ const DisplayUsers = () => {
             <TableCell sx={{ width: '150px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Name</TableCell>
             <TableCell sx={{ width: '250px', maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Email</TableCell>
             <TableCell sx={{ width: '100px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Credits</TableCell>
+            <TableCell sx={{ width: '140px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Low threshold</TableCell>
             <TableCell sx={{ width: '120px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Role</TableCell>
             <TableCell sx={{ width: '100px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Joined</TableCell>
             <TableCell sx={{ width: '120px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>Actions</TableCell>
@@ -444,6 +446,7 @@ const DisplayUsers = () => {
                 <TableCell sx={{ width: '150px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>{user.name || "—"}</TableCell>
                 <TableCell sx={{ width: '250px', maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: "var(--foreground)", backgroundColor: "var(--background)" }}>{user.email}</TableCell>
                 <TableCell sx={{ width: '100px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>{user.credits}</TableCell>
+                <TableCell sx={{ width: '140px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>{user.lowCreditsThreshold ?? 5}</TableCell>
                 <TableCell sx={{ width: '120px', color: "var(--foreground)", backgroundColor: "var(--background)" }}>
                   {user.role &&
                     user.role.name[0] +
@@ -520,19 +523,7 @@ const DisplayUsers = () => {
               fullWidth
               variant="outlined"
             />
-            <TextField
-              label="Credits"
-              placeholder="Credits"
-              type="number"
-              value={editingUser?.credits || ""}
-              onChange={(e) =>
-                setEditingUser((prev) =>
-                  prev ? { ...prev, credits: parseInt(e.target.value) } : null
-                )
-              }
-              fullWidth
-              variant="outlined"
-            />
+            {/* Credits removed from edit dialog; managed via Topup */}
             <FormControl fullWidth>
               <InputLabel>Role</InputLabel>
               <Select
@@ -554,6 +545,19 @@ const DisplayUsers = () => {
                 ))}
               </Select>
             </FormControl>
+            <TextField
+              label="Low Credits Threshold"
+              placeholder="1-100"
+              type="number"
+              value={editingUser?.lowCreditsThreshold ?? 5}
+              onChange={(e) =>
+                setEditingUser((prev) =>
+                  prev ? { ...prev, lowCreditsThreshold: parseInt(e.target.value || '0') } : null
+                )
+              }
+              fullWidth
+              variant="outlined"
+            />
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -569,7 +573,7 @@ const DisplayUsers = () => {
                 body: JSON.stringify({
                   name: editingUser.name,
                   email: editingUser.email,
-                  credits: editingUser.credits,
+                  // credits not editable here; managed via topup
                   password: editingUser.password,
                   roleId: editingUser.role?.id,
                 }),
@@ -580,10 +584,26 @@ const DisplayUsers = () => {
                 return;
               }
 
+              // Save threshold via dedicated endpoint
+              if (
+                typeof editingUser.lowCreditsThreshold === 'number' &&
+                editingUser.lowCreditsThreshold >= 1 &&
+                editingUser.lowCreditsThreshold <= 100
+              ) {
+                try {
+                  await axios.patch('/api/user/update-low-credits-threshold', {
+                    threshold: editingUser.lowCreditsThreshold,
+                    userId: editingUser.id,
+                  });
+                } catch {
+                  toast.error('Failed to update threshold');
+                }
+              } else {
+                toast.error('Threshold must be between 1 and 100');
+              }
+
               toast.success("User updated");
-              setUsers((prev) =>
-                prev.map((u) => (u.id === editingUser.id ? editingUser : u))
-              );
+              setUsers((prev) => prev.map((u) => (u.id === editingUser.id ? editingUser : u)));
               setEditingUser(null);
             }}
             variant="contained"

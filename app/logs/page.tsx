@@ -164,6 +164,7 @@ const ScanLogsPage = () => {
           image: null,
           hashedPassword: null,
           credits: 0,
+          lowCreditsThreshold: 5,
           createdAt: new Date(),
           updatedAt: new Date(),
           roleId: "",

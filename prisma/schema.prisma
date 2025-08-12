@@ -27,6 +27,8 @@ model User {
   credits            Int                 @default(1)
   creditTransactions CreditTransaction[]
   features           Feature[]
+  auditLogs          AuditLog[]
+  lowCreditsThreshold Int                @default(5)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -54,6 +56,8 @@ model Notification {
   title     String
   body      String?
   read      Boolean  @default(false)
+  status    String   @default("unread") // read/unread
+  type      String?  // low_credits, scan_completed, etc.
   createdAt DateTime @default(now())
 
   userId String @db.ObjectId
@@ -269,6 +273,25 @@ model DescriptionWord {
   createdAt DateTime @default(now())
 }
 
+// Canonical multi-language expression keyed by a unique key
+model DescriptionExpression {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  key       String   @unique
+  label     String?
+
+  en        String?
+  fr        String?
+  de        String?
+  nl        String?
+  it        String?
+  es        String?
+  da        String?
+  cs        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model CreditTransaction {
   id     String @id @default(auto()) @map("_id") @db.ObjectId
   userId String @db.ObjectId
@@ -277,6 +300,7 @@ model CreditTransaction {
   type   String
   amount Int
   reason transactionType? @default(TOPUP)
+  metadata String? // For storing additional data like Stripe session ID
 
   createdAt DateTime @default(now())
 }
@@ -309,4 +333,14 @@ model RolePermission {
 enum transactionType {
   SCAN
   TOPUP
+}
+
+model AuditLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

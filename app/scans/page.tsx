@@ -18,11 +18,9 @@ import ScanLogs from "@/components/ScanLogs";
 import { useHeaderValue } from "@/context/HeaderValueContext";
 import { Feature, Scan } from "@prisma/client";
 import { toast } from "@/components/ui/sonner";
+import LowCreditsAlert from "@/components/LowCreditsAlert";
 
 import {
-  createTheme,
-  ThemeProvider,
-  CssBaseline,
   Box,
   IconButton,
   TextField,
@@ -59,44 +57,24 @@ interface ScanWithCount extends Scan {
   };
 }
 
-const darkTheme = createTheme({
-  palette: {
-    mode: "dark",
-    background: { default: "#0c0a09", paper: "#1c1917" },
-    text: { primary: "#f2f2f2" },
-    primary: { main: "#b2ff94" },
-    divider: "rgba(255,255,255,0.12)",
-  },
-  components: {
-    MuiDialog: {
-      styleOverrides: {
-        paper: {
-          borderRadius: 12,
-          minWidth: 512,
-          bgcolor: "#1c1917",
-          color: "#f2f2f2",
-        },
-      },
-    },
-  },
-});
-
 export default function Page() {
-  return (
-    <ThemeProvider theme={darkTheme}>
-      <CssBaseline />
-      <ScansPage />
-    </ThemeProvider>
-  );
+  return <ScansPage />;
 }
 
 function ScansPage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const { value } = useHeaderValue();
 
-  const [empersonatedUserId, setEmpersonatedUserId] = useState(
-    session?.user.id.toString() || ""
-  );
+  const [empersonatedUserId, setEmpersonatedUserId] = useState("");
+  
+  // Set empersonatedUserId when session is loaded
+  useEffect(() => {
+    if (status === "authenticated" && session?.user?.id) {
+      setEmpersonatedUserId(session.user.id.toString());
+    }
+  }, [session?.user?.id, status]);
+  
+  // Override with header value if provided
   useEffect(() => {
     if (value) setEmpersonatedUserId(value);
   }, [value]);
@@ -122,6 +100,9 @@ function ScansPage() {
   const [businessInformation, setBusinessInformation] = useState(false);
 
   const [joinedRooms, setJoinedRooms] = useState<string[]>([]);
+  const [credits, setCredits] = useState<number | null>(null);
+  const [threshold, setThreshold] = useState<number | null>(null);
+  const [creditsLoading, setCreditsLoading] = useState(true);
   const dialogTriggerRef = useRef<HTMLButtonElement>(null);
 
 
@@ -135,15 +116,35 @@ function ScansPage() {
 
 
   useEffect(() => {
-    if (!empersonatedUserId) return;
+    // Don't fetch if session is still loading or no user ID
+    if (status === "loading" || !empersonatedUserId) {
+      setCreditsLoading(true);
+      return;
+    }
+    
     if (socket) {
       socket.disconnect();
     }
+    setCreditsLoading(true);
     axios.get(`/api/scans/${empersonatedUserId}`).then((r) => setScans(r.data));
     axios.get(`/api/features/${empersonatedUserId}`).then((r) =>
       setFeatures(r.data)
     );
-  }, [empersonatedUserId]);
+    axios.get(`/api/user/get-by-id/${empersonatedUserId}`).then((r) => {
+      setCredits(r.data.credits);
+      setThreshold(r.data.lowCreditsThreshold ?? 5);
+      setCreditsLoading(false);
+    });
+  }, [empersonatedUserId, status]);
+
+  // Trigger low-credits notification check when credits are loaded and below threshold
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    if (credits === null || threshold === null) return;
+    if (credits <= threshold) {
+      axios.post('/api/notifications/check-low-credits').catch(() => {});
+    }
+  }, [credits, threshold, status]);
 
   useEffect(() => {
     if (!empersonatedUserId || !socket) return;
@@ -407,6 +408,15 @@ function ScansPage() {
   return (
     <Box px={2} py={1}>
       <PushSetup />
+      
+             {/* Low Credits Alert */}
+       {status !== "loading" && !creditsLoading && credits !== null && threshold !== null && (
+         <LowCreditsAlert 
+           currentCredits={credits} 
+            threshold={threshold} 
+           variant="banner" 
+         />
+       )}
 
       <Box
         display="flex"

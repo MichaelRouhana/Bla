@@ -83,6 +83,7 @@ export async function GET(
       email: user.email,
       image: user.image,
       credits: user.credits,
+      lowCreditsThreshold: user.lowCreditsThreshold,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       role: {

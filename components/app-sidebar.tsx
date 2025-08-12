@@ -54,6 +54,12 @@ const data = {
       permissions: ["topup:send"],
     },
     {
+      title: "Notifications",
+      url: "/notifications",
+      icon: NotificationsIcon,
+      permissions: [],
+    },
+    {
       title: "Users",
       url: "/users",
       icon: IconUsersGroup,
@@ -77,6 +83,13 @@ const data = {
       icon: IconLogs,
       permissions: ["user:delete"],
     },
+    {
+      title: "Audit Logs",
+      url: "/audit-logs",
+      icon: IconLogs,
+      permissions: ["user:delete"],
+    },
+
   ],
   navSecondary: [
     { title: "Settings", url: "/settings", icon: IconSettings },

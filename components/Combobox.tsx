@@ -12,13 +12,19 @@ interface ComboBoxProps {
   list: { value: string; label: string }[];
   label: string;
   text: string;
+  value?: boxFormat | null;
   onSelect: (client: boxFormat) => void;
 }
 
-const Combobox: React.FC<ComboBoxProps> = ({ list, label, text, onSelect }) => {
+const Combobox: React.FC<ComboBoxProps> = ({ list, label, text, value, onSelect }) => {
   const [selectedItem, setSelectedItem] = React.useState<boxFormat | null>(
-    null
+    value || null
   );
+
+  // Update internal state when value prop changes
+  React.useEffect(() => {
+    setSelectedItem(value || null);
+  }, [value]);
 
   return (
     <Box>

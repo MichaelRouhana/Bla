@@ -47,19 +47,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Payment not completed" }, { status: 400 });
     }
 
-    // Check if this Stripe session has already been processed to prevent duplicate credits
+    // Check if this specific Stripe session has already been processed
     console.log("🔍 Checking if this Stripe session was already processed...");
     
-    // Look for very recent transactions (only to prevent immediate race conditions)
-    const recentTransactions = await prisma.creditTransaction.findMany({
+    // Look for very recent transactions to prevent race conditions
+    const existingTransaction = await prisma.creditTransaction.findFirst({
       where: {
         AND: [
           { userId: userId },
           { reason: "TOPUP" },
           { amount: amount },
-          { 
+          {
             createdAt: {
-              gte: new Date(Date.now() - 60 * 1000) // Within last 1 minute only
+              gte: new Date(Date.now() - 2 * 1000) // Within last 2 seconds only (very strict)
             }
           }
         ]
@@ -69,13 +69,13 @@ export async function POST(req: Request) {
       }
     });
 
-    console.log("💾 Recent transactions found:", recentTransactions.length);
+    console.log("💾 Existing transaction found:", !!existingTransaction);
     
-    // Only block if we have a very recent transaction (immediate race condition)
-    if (recentTransactions.length > 0) {
-      const timeDiff = Date.now() - recentTransactions[0].createdAt.getTime();
-      if (timeDiff < 15 * 1000) { // Less than 15 seconds ago (immediate race condition)
-        console.log("❌ Immediate duplicate detected, blocking");
+    // Only block if we have a very recent transaction (true race condition)
+    if (existingTransaction) {
+      const timeDiff = Date.now() - existingTransaction.createdAt.getTime();
+      if (timeDiff < 1000) { // Less than 1 second ago - definitely a race condition
+        console.log("❌ Race condition detected, blocking");
         return NextResponse.json({ error: "Payment already processed" }, { status: 400 });
       } else {
         console.log("✅ Previous transaction found but enough time passed, allowing");
@@ -135,6 +135,28 @@ export async function POST(req: Request) {
                 reason: "TOPUP",
               },
             },
+          },
+        });
+
+        // Get the recipient's name for the audit log
+        const recipient = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true, email: true }
+        });
+
+        // Log audit event for successful Stripe payment
+        await prisma.auditLog.create({
+          data: {
+            action: "Top-up completed",
+            details: JSON.stringify({
+              amount: amount,
+              payment_method: "Stripe",
+              target_user_id: userId,
+              recipient_name: recipient?.name || "Unknown",
+              recipient_email: recipient?.email || "Unknown",
+              stripe_session_id: sessionId,
+            }),
+            userId: session.user.id,
           },
         });
       });

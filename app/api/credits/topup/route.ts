@@ -63,5 +63,31 @@ export async function POST(req: Request) {
     },
   });
 
+  // Log audit event for top-up completion
+  try {
+    // Get the recipient's name for the audit log
+    const recipient = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, email: true }
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        action: "Top-up completed",
+        details: JSON.stringify({
+          amount: amount,
+          payment_method: "Manual",
+          target_user_id: userId,
+          recipient_name: recipient?.name || "Unknown",
+          recipient_email: recipient?.email || "Unknown",
+        }),
+        userId: session.user.id,
+      },
+    });
+  } catch (error) {
+    console.error("Error creating audit log:", error);
+    // Don't fail the topup if audit logging fails
+  }
+
   return NextResponse.json({ success: true });
 }

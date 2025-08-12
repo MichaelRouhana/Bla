@@ -23,6 +23,8 @@ export function applyTheme(theme: 'light' | 'dark') {
   
   try {
     localStorage.setItem('theme', theme)
+    // Dispatch custom event for Material UI theme provider
+    window.dispatchEvent(new CustomEvent('themeChange'))
   } catch {
     // Ignore localStorage errors
   }

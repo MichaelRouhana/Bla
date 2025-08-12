@@ -8,14 +8,49 @@ import axios from "axios";
 import { CircularProgress, Box } from "@mui/material";
 
 function TopupContent() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!session?.user.id) return;
+    if (status === "loading" || !session?.user.id) {
+      setLoading(true);
+      return;
+    }
 
-    axios.get("/api/users").then((res) => setUsers(res.data));
-  }, [session?.user.id]);
+    // Check if user is admin (has user:create permission)
+    const isAdmin = session?.user?.permissions?.includes("user:create") || false;
+
+    if (isAdmin) {
+      // Admin can see all users
+      axios.get("/api/users").then((res) => {
+        setUsers(res.data);
+        setLoading(false);
+      });
+    } else {
+      // Regular user gets their own data from the topup-specific endpoint
+      axios.get("/api/user/current-for-topup").then((res) => {
+        setUsers(res.data);
+        setLoading(false);
+      });
+    }
+  }, [session?.user.id, session?.user?.permissions, status]);
+
+  // Show loading while session is loading or users are being fetched
+  if (loading || status === "loading") {
+    return (
+      <Box 
+        sx={{ 
+          display: "flex", 
+          justifyContent: "center", 
+          alignItems: "center", 
+          minHeight: "200px" 
+        }}
+      >
+        <CircularProgress />
+      </Box>
+    );
+  }
 
   return <TopupForm users={users} />;
 }

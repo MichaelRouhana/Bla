@@ -5,35 +5,28 @@ import {
   Box, 
   Divider, 
   Typography, 
-  Popover, 
-  IconButton,
   Avatar,
   FormLabel
 } from "@mui/material"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { signOut, useSession } from "next-auth/react"
 
-import { Bell } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useEffect, useState, useCallback } from "react"
-import { Notification } from "@prisma/client"
 import { motion, AnimatePresence } from "framer-motion"
 import socket from "@/lib/socket"
 import Empersonate from "./ui/Empersonate"
 import { useHeaderValue } from "@/context/HeaderValueContext"
 import { ThemeToggle } from "./ui/theme-toggle"
+import NotificationBadge from "./NotificationBadge"
 
-interface SocketNotification extends Notification {
-  _id: string
-}
+
 
 export function SiteHeader() {
   const { data: session, status } = useSession()
   const pathname = usePathname()
-  const [notifications, setNotifications] = useState<Notification[]>([])
   const [credits, setCredits] = useState<number | null>(null)
   const [creditDelta, setCreditDelta] = useState<number | null>(null)
-  const [notificationAnchorEl, setNotificationAnchorEl] = useState<HTMLElement | null>(null)
   const { value, setValue } = useHeaderValue()
 
   useEffect(() => {
@@ -55,11 +48,7 @@ export function SiteHeader() {
       })
     })
 
-    socket.on("notification:new", (n: SocketNotification) => {
-      setNotifications((prev) =>
-        prev.find((x) => x.id === n._id) ? prev : [{ ...n, id: n._id }, ...prev]
-      )
-    })
+
 
     return () => {
       if (socket) {
@@ -82,12 +71,7 @@ export function SiteHeader() {
         console.error("Failed to fetch user data:", r1.status)
       }
       
-      const r2 = await fetch("/api/notifications")
-      if (r2.ok) {
-        setNotifications(await r2.json())
-      } else {
-        console.error("Failed to fetch notifications:", r2.status)
-      }
+
     } catch (error) {
       console.error("Error fetching user data:", error)
     }
@@ -112,13 +96,7 @@ export function SiteHeader() {
     }
   }, [fetchUserData])
 
-  const handleNotificationClick = (event: React.MouseEvent<HTMLElement>) => {
-    setNotificationAnchorEl(event.currentTarget)
-  }
 
-  const handleNotificationClose = () => {
-    setNotificationAnchorEl(null)
-  }
 
   if (pathname === "/") return null
 
@@ -264,84 +242,11 @@ export function SiteHeader() {
             </AnimatePresence>
           </Box>
 
-          <IconButton
-            onClick={handleNotificationClick}
-            sx={{
-              position: "relative",
-              p: 1,
-              color: "var(--foreground)",
-            }}
-          >
-            <Bell size={18} />
-            {notifications.some((n) => !n.read) && (
-              <>
-                                  <Box
-                    sx={{
-                      position: "absolute",
-                      top: 4,
-                      right: 4,
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
-                      bgcolor: "var(--primary)",
-                      animation: "ping 1s cubic-bezier(0, 0, 0.2, 1) infinite",
-                      "@keyframes ping": {
-                        "75%, 100%": {
-                          transform: "scale(2)",
-                          opacity: 0,
-                        },
-                      },
-                    }}
-                  />
-                  <Box
-                    sx={{
-                      position: "absolute",
-                      top: 4,
-                      right: 4,
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
-                      bgcolor: "var(--primary)",
-                    }}
-                  />
-              </>
-            )}
-          </IconButton>
+          <NotificationBadge />
 
           <ThemeToggle />
 
-          <Popover
-            open={Boolean(notificationAnchorEl)}
-            anchorEl={notificationAnchorEl}
-            onClose={handleNotificationClose}
-            anchorOrigin={{
-              vertical: "bottom",
-              horizontal: "right",
-            }}
-            transformOrigin={{
-              vertical: "top",
-              horizontal: "right",
-            }}
-            PaperProps={{
-              sx: {
-                width: 320,
-                maxHeight: 384,
-                overflowY: "auto",
-                p: 2,
-                "& > *": {
-                  mb: 2,
-                },
-                "& > *:last-child": {
-                  mb: 0,
-                },
-              },
-            }}
-          >
-            {/* Notifications content here */}
-            <Typography variant="body2" color="text.secondary">
-              No new notifications
-            </Typography>
-          </Popover>
+
 
           <Avatar
             src={session?.user.image || "/placeholder.png"}
