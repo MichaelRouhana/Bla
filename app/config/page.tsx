@@ -18,12 +18,47 @@ import {
   IconButton,
   FormControlLabel,
   Checkbox,
+  Tabs,
+  Tab,
 } from "@mui/material";
 import { ExpandMore, ExpandLess } from "@mui/icons-material";
 import { IgnoredBrokenLink, IgnoredExternalLink} from "@prisma/client";
 import { useSession } from "next-auth/react";
 import ConfigurationForm from "./components/ConfigurationForm";
 import ConfigurationTable, { type ExpressionRow } from "./components/ConfigurationTable";
+
+interface TabPanelProps {
+  children?: React.ReactNode;
+  index: number;
+  value: number;
+}
+
+function TabPanel(props: TabPanelProps) {
+  const { children, value, index, ...other } = props;
+
+  return (
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`config-tabpanel-${index}`}
+      aria-labelledby={`config-tab-${index}`}
+      {...other}
+    >
+      {value === index && (
+        <Box sx={{ py: 3, px: 2 }}>
+          {children}
+        </Box>
+      )}
+    </div>
+  );
+}
+
+function a11yProps(index: number) {
+  return {
+    id: `config-tab-${index}`,
+    'aria-controls': `config-tabpanel-${index}`,
+  };
+}
 
 const Page = () => {
   // State for external links
@@ -42,6 +77,9 @@ const Page = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [missingOnly, setMissingOnly] = useState(false);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>("asc");
+
+  // Tab state
+  const [tabValue, setTabValue] = useState(0);
 
   const {data: session} = useSession();
 
@@ -154,8 +192,17 @@ const Page = () => {
     setCollapsedLinksTable(!collapsedLinksTable);
   };
 
+  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+    setTabValue(newValue);
+  };
+
   return (
-    <Box sx={{ p: 4, width: '100%', backgroundColor: "var(--background)" }}>
+    <Box sx={{ 
+      p: 4, 
+      width: '100%', 
+      backgroundColor: "var(--background)",
+      minHeight: "100vh"
+    }}>
       {(userPermissions?.includes("config:link_add") || userPermissions?.includes("config:link_delete")) && (
         <Box sx={{ mb: 5 }}>
           <Paper 
@@ -166,7 +213,8 @@ const Page = () => {
               backgroundColor: 'var(--card)',
               border: '1px solid var(--border)',
               cursor: 'pointer',
-              mb: 5
+              mb: 5,
+              boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
             }}
             onClick={toggleLinksTable}
           >
@@ -184,7 +232,13 @@ const Page = () => {
             <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', md: 'row' } }}>
               {/* External Links Section */}
               <Box sx={{ flex: 1 }}>
-                <Paper elevation={1} sx={{ p: 3, height: '100%', backgroundColor: 'var(--card)' }}>
+                <Paper elevation={1} sx={{ 
+                  p: 3, 
+                  height: '100%', 
+                  backgroundColor: 'var(--card)',
+                  border: '1px solid var(--border)',
+                  boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                }}>
                   <Typography variant="h5" sx={{ mb: 3, fontWeight: 'medium', color: "var(--foreground)" }}>
                     External Links to Ignore
                   </Typography>
@@ -285,7 +339,13 @@ const Page = () => {
 
               {/* Broken Links Section */}
               <Box sx={{ flex: 1 }}>
-                <Paper elevation={1} sx={{ p: 3, height: '100%', backgroundColor: 'var(--card)' }}>
+                <Paper elevation={1} sx={{ 
+                  p: 3, 
+                  height: '100%', 
+                  backgroundColor: 'var(--card)',
+                  border: '1px solid var(--border)',
+                  boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+                }}>
                   <Typography variant="h5" sx={{ mb: 3, fontWeight: 'medium', color: "var(--foreground)" }}>
                     Broken Links to Ignore
                   </Typography>
@@ -395,7 +455,7 @@ const Page = () => {
             component="h1" 
             sx={{ 
               fontWeight: 'bold', 
-              color: 'text.primary',
+              color: 'var(--foreground)',
               mb: 3,
               textAlign: 'center'
             }}
@@ -403,29 +463,69 @@ const Page = () => {
             Products Description
           </Typography>
 
-          {/* Form controls */}
-          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
-            <TextField
-              size="small"
-              placeholder="Search by key or value..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              sx={{ minWidth: 260 }}
-            />
-            <FormControlLabel
-              control={<Checkbox checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)} />}
-              label="Show rows with missing languages"
-            />
-          </Box>
+          <Paper elevation={1} sx={{ 
+            borderRadius: 2, 
+            backgroundColor: 'var(--card)',
+            border: '1px solid var(--border)',
+            boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+          }}>
+            <Box sx={{ borderBottom: 1, borderColor: 'var(--border)' }}>
+              <Tabs 
+                value={tabValue} 
+                onChange={handleTabChange} 
+                aria-label="configuration tabs"
+                sx={{
+                  '& .MuiTab-root': {
+                    color: 'var(--muted-foreground)',
+                    fontWeight: 500,
+                    '&.Mui-selected': {
+                      color: 'var(--primary)',
+                      fontWeight: 600,
+                    },
+                    '&:hover': {
+                      color: 'var(--foreground)',
+                    },
+                  },
+                  '& .MuiTabs-indicator': {
+                    backgroundColor: 'var(--primary)',
+                    height: 3,
+                  },
+                }}
+              >
+                <Tab label="Add New Word" {...a11yProps(0)} />
+                <Tab label="View Expressions" {...a11yProps(1)} />
+              </Tabs>
+            </Box>
 
-          <ConfigurationForm onSubmitted={handleExpressionsChanged} />
-          <ConfigurationTable 
-            rows={expressionRows}
-            total={expressionRows.length}
-            sortDirection={sortDirection}
-            onToggleSort={() => setSortDirection((p) => (p === 'asc' ? 'desc' : 'asc'))}
-            onChanged={handleExpressionsChanged}
-          />
+            <TabPanel value={tabValue} index={0}>
+              <ConfigurationForm onSubmitted={handleExpressionsChanged} />
+            </TabPanel>
+
+            <TabPanel value={tabValue} index={1}>
+              {/* Form controls */}
+              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
+                <TextField
+                  size="small"
+                  placeholder="Search by key or value..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  sx={{ minWidth: 260 }}
+                />
+                <FormControlLabel
+                  control={<Checkbox checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)} />}
+                  label="Show rows with missing languages"
+                />
+              </Box>
+
+              <ConfigurationTable 
+                rows={expressionRows}
+                total={expressionRows.length}
+                sortDirection={sortDirection}
+                onToggleSort={() => setSortDirection((p) => (p === 'asc' ? 'desc' : 'asc'))}
+                onChanged={handleExpressionsChanged}
+              />
+            </TabPanel>
+          </Paper>
         </Box>
       )}
     </Box>

@@ -7,6 +7,7 @@ import {
   createTheme,
 } from "@mui/material/styles"
 import CssBaseline from "@mui/material/CssBaseline"
+import { usePathname } from "next/navigation"
 
 export function ThemeProvider({
   children,
@@ -14,6 +15,7 @@ export function ThemeProvider({
   children: React.ReactNode
 }) {
   const [mode, setMode] = React.useState<'light' | 'dark'>('dark')
+  const pathname = usePathname()
 
   React.useEffect(() => {
     // Check for theme preference on mount
@@ -55,10 +57,12 @@ export function ThemeProvider({
     }
   }, [])
 
+  const effectiveMode: 'light' | 'dark' = pathname === '/' ? 'dark' : mode
+
   const muiTheme = React.useMemo(() => createTheme({
     palette: {
-      mode,
-      ...(mode === 'light' ? {
+      mode: effectiveMode,
+      ...(effectiveMode === 'light' ? {
         background: { 
           default: "#ffffff", 
           paper: "#ffffff" 
@@ -77,20 +81,20 @@ export function ThemeProvider({
         },
         divider: "rgba(255,255,255,0.12)",
       }),
-      primary: { main: "#b2ff94" },
+      primary: { main: effectiveMode === 'dark' ? "#b2ff94" : "#10b981" },
     },
     components: {
       MuiDrawer: {
         styleOverrides: {
           paper: {
-            backgroundColor: mode === 'light' ? "#ffffff" : "#18181b",
-            color: mode === 'light' ? "#1a1a1a" : "#f4f4f5",
+            backgroundColor: effectiveMode === 'light' ? "#ffffff" : "#18181b",
+            color: effectiveMode === 'light' ? "#1a1a1a" : "#f4f4f5",
             borderRight: "none",
           },
         },
       },
     },
-  }), [mode])
+  }), [effectiveMode])
 
   return (
     <MUIThemeProvider theme={muiTheme}>

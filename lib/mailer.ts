@@ -23,7 +23,6 @@ export async function sendMail(options: { to: string; subject: string; html?: st
     let nodemailer: { createTransport: (opts: Record<string, unknown>) => Transporter } | null = null;
     try {
       // Load nodemailer via eval(require) so Next build doesn't try to resolve it
-      // eslint-disable-next-line no-eval
       const req = eval('require');
       const mod = req('nodemailer');
       nodemailer = mod as { createTransport: (opts: Record<string, unknown>) => Transporter };

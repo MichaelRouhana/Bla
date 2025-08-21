@@ -54,16 +54,16 @@ const data = {
       permissions: ["topup:send"],
     },
     {
-      title: "Notifications",
-      url: "/notifications",
-      icon: NotificationsIcon,
-      permissions: [],
-    },
-    {
       title: "Users",
       url: "/users",
       icon: IconUsersGroup,
       permissions: ["user:create"],
+    },
+    {
+      title: "Roles",
+      url: "/admin/roles",
+      icon: IconSettings,
+      permissions: ["role:manage"],
     },
     {
       title: "Configuration",

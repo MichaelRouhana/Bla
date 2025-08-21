@@ -54,7 +54,7 @@ const getButtonSx = (variant: string = "default", size: string = "default") => {
   // Variant-specific styles
   const variantSx = {
     default: {
-      backgroundColor: "#b2ff94", // Primary green
+      backgroundColor: "var(--primary)", // Use theme primary
       color: "#000",
       boxShadow: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
       "&:hover": {
@@ -96,7 +96,7 @@ const getButtonSx = (variant: string = "default", size: string = "default") => {
     },
     link: {
       backgroundColor: "transparent",
-      color: "#b2ff94",
+      color: "var(--primary)",
       textDecoration: "underline",
       textUnderlineOffset: "4px",
       "&:hover": {
@@ -201,7 +201,7 @@ export default function ButtonTest() {
               },
             }}
           >
-            <RefreshCw style={{ color: "#b2ff94", width: "1.5rem", height: "1.5rem" }} />
+            <RefreshCw style={{ color: "var(--primary)", width: "1.5rem", height: "1.5rem" }} />
           </Button>
           
           {/* From Logbox pattern */}

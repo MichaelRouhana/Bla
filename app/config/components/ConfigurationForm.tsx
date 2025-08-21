@@ -78,7 +78,9 @@ export default function ConfigurationForm({ onSubmitted }: ConfigurationFormProp
         p: 3, 
         mb: 3,
         borderRadius: 2,
-        backgroundColor: 'background.paper'
+        backgroundColor: 'var(--card)',
+        border: '1px solid var(--border)',
+        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
       }}
     >
       <Typography 
@@ -86,7 +88,7 @@ export default function ConfigurationForm({ onSubmitted }: ConfigurationFormProp
         sx={{ 
           mb: 3, 
           fontWeight: 600,
-          color: 'text.primary'
+          color: 'var(--foreground)'
         }}
       >
         Add New Word or Expression

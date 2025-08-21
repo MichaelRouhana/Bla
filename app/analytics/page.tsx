@@ -203,7 +203,7 @@ function AnalyticsContent() {
     } finally {
       setLoading(false);
     }
-  }, [session?.user?.id]);
+  }, [session?.user?.id, startDate, endDate, userFilter, urlFilter]);
 
   // Initial data fetch (without filters)
   const fetchInitialData = useCallback(async () => {
@@ -242,7 +242,7 @@ function AnalyticsContent() {
 
   useEffect(() => {
     fetchInitialData();
-  }, [session?.user?.id]);
+  }, [fetchInitialData]);
 
   const handleApplyFilters = () => {
     fetchDashboardData();
@@ -291,7 +291,7 @@ function AnalyticsContent() {
             sx={{
               p: 1,
               borderRadius: 2,
-              bgcolor: "#b2ff94",
+              bgcolor: isDarkMode ? "#b2ff94" : "#10b981",
               color: "#0c0a09",
             }}
           >
@@ -416,7 +416,7 @@ function AnalyticsContent() {
               sx={{
                 p: 1,
                 borderRadius: 2,
-                bgcolor: "#b2ff94",
+                bgcolor: isDarkMode ? "#b2ff94" : "#10b981",
                 color: "#0c0a09",
               }}
             >

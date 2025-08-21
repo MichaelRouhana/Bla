@@ -21,7 +21,7 @@ const NotificationButton: React.FC<NotificationButtonProps> = ({ userId }) => {
     <Button 
       onClick={handleClick}
       sx={{
-        backgroundColor: "#b2ff94", // Primary green to match design system
+        backgroundColor: "var(--primary)", // Use theme primary
         color: "#000",
         fontWeight: 500,
         fontSize: "0.875rem",
@@ -32,7 +32,7 @@ const NotificationButton: React.FC<NotificationButtonProps> = ({ userId }) => {
         paddingY: "0.5rem",
         boxShadow: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
         "&:hover": {
-          backgroundColor: "#a1f082",
+          opacity: 0.9,
         },
       }}
     >

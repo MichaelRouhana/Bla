@@ -14,6 +14,7 @@ const allPermissions = [
   "dashboard:view",
   "config:description_add",
   "config:description_delete",
+  "role:manage",
 ];
 
 const superAdminEmails = [
