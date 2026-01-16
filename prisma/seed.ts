@@ -1,4 +1,6 @@
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcrypt";
+
 const prisma = new PrismaClient();
 
 const allPermissions = [
@@ -20,6 +22,7 @@ const allPermissions = [
 const superAdminEmails = [
   "charbelabounader@adontechnologies.com",
   "rawad@adontechnologies.com",
+  "admin@example.com",
 ];
 
 async function main() {
@@ -87,7 +90,28 @@ async function main() {
     });
   }
 
-  // 4. Update existing users
+  // 4. Create default admin user
+  const adminEmail = "admin@example.com";
+  const adminPassword = "admin123";
+  const hashedPassword = await bcrypt.hash(adminPassword, 12);
+
+  const adminUser = await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: {
+      roleId: superAdminRole.id,
+    },
+    create: {
+      email: adminEmail,
+      name: "Admin",
+      hashedPassword,
+      credits: 100,
+      roleId: superAdminRole.id,
+    },
+  });
+
+  console.log(`✅ Admin user created/updated: ${adminUser.email}`);
+
+  // 5. Update existing users
   const users = await prisma.user.findMany();
 
   for (const user of users) {
@@ -105,6 +129,9 @@ async function main() {
   console.log(`Created ${allPermissions.length} permissions`);
   console.log("SUPER_ADMIN role: All permissions");
   console.log("USER role: Scan permissions + dashboard:view + topup:send");
+  console.log("\n📧 Admin Login:");
+  console.log(`   Email: ${adminEmail}`);
+  console.log(`   Password: ${adminPassword}`);
 }
 
 main()
